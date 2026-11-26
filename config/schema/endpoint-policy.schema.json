@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PBI Companion - endpoint policy (machine-managed, v1)",
+  "description": "Administrator policy that pins or constrains the one LLM endpoint. Deployed to %ProgramData%\\PBICompanion\\policy\\endpoint-policy.json, writable by administrators only. It can only tighten what users may do.",
+  "$comment": "Spec: docs/architecture/llm-endpoint.md section 5. The embedded managed_endpoint is validated by endpoint.schema.json, so the no-fallback rules apply to it too.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "allow_user_endpoint", "max_egress_tier"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional editor hint pointing at this schema file."
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "allow_user_endpoint": {
+      "type": "boolean",
+      "description": "May users plug in their own endpoint, subject to user_endpoint_rules? Must be false when managed_endpoint is set."
+    },
+    "max_egress_tier": {
+      "enum": [0, 1, 2],
+      "description": "Highest egress tier any endpoint may receive on this device. 0 = AI features off; 1 = model metadata and user messages; 2 = also model data."
+    },
+    "managed_endpoint": {
+      "$ref": "endpoint.schema.json",
+      "description": "When present, this is the endpoint for every user on the device, shown read-only in Settings."
+    },
+    "user_endpoint_rules": {
+      "$ref": "#/$defs/user_endpoint_rules"
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "A managed endpoint locks the single slot: no user endpoints and no user rules.",
+      "if": { "required": ["managed_endpoint"] },
+      "then": {
+        "properties": { "allow_user_endpoint": { "const": false } },
+        "not": { "required": ["user_endpoint_rules"] }
+      }
+    },
+    {
+      "$comment": "Rules for user endpoints only make sense when user endpoints are allowed.",
+      "if": {
+        "required": ["allow_user_endpoint"],
+        "properties": { "allow_user_endpoint": { "const": false } }
+      },
+      "then": { "not": { "required": ["user_endpoint_rules"] } }
+    }
+  ],
+  "$defs": {
+    "user_endpoint_rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Every listed rule must match for a user-plugged endpoint to load. A rule that is left out does not restrict.",
+      "properties": {
+        "allowed_profiles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["personal", "enterprise"] },
+          "description": "Use [\"enterprise\"] to block personal keys on managed devices."
+        },
+        "allowed_providers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": ["anthropic", "anthropic_aws", "anthropic_google_cloud", "bedrock", "vertex", "foundry", "gateway"]
+          }
+        },
+        "allowed_base_url_hosts": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+          },
+          "description": "Exact host names (no wildcards) allowed for endpoints configured by URL: the gateway provider and Foundry base_url."
+        },
+        "allowed_models": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "allowed_auth_methods": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["api_key", "entra_id", "aws", "google_adc"] },
+          "description": "Leave out api_key to require keyless sign-in."
+        }
+      }
+    }
+  }
+}

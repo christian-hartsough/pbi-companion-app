@@ -1,0 +1,451 @@
+# PBI Companion: Enterprise Readiness Brief
+
+| | |
+|---|---|
+| **Status** | Draft v0.1, brainstorm. Not yet reviewed. |
+| **Audience** | Information security · IT and endpoint engineering · data governance and privacy · legal and procurement · BI platform owners (CoE) · AI governance |
+| **Owner** | TBD |
+| **Last updated** | 2026-11-26 |
+| **Related** | [Feature inventory](../feature-inventory.md) · [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md) · [LLM endpoint spec](../architecture/llm-endpoint.md) · [Open questions](../brainstorm/open-questions.md) |
+
+**Tags used below.** **[POC]** exists in the proof of concept, per the feature inventory. **[Planned]** proposed in this brief and not built yet. **[Open]** needs a decision, linked to the backlog.
+
+---
+
+## 1. Summary for reviewers
+
+PBI Companion is a Windows desktop app for people who build Power BI semantic models and reports. An AI agent reads the model open in Power BI Desktop and proposes changes: DAX measures, calculated columns, relationships, descriptions, report pages. The user approves each change. Microsoft's Power BI Modeling MCP server applies approved changes to the local model. Every agent tool call passes one governed choke point: allowlist, policy check, approval, snapshot, audit.
+
+| Question | Short answer | See |
+|---|---|---|
+| What does it connect to? | The Power BI Desktop model on the user's own machine, and exactly one LLM endpoint chosen by the user or the organization. | §3, §5 |
+| What leaves the device? | By default, model metadata (object names, DAX, descriptions, relationships) and the user's messages. Query results and rendered visuals leave only if policy allows Tier 2. | §4 |
+| Can we choose where it goes? | Yes. IT can pin one endpoint, for example Claude in the organization's Microsoft Foundry tenant or the organization's LLM gateway. There is no fallback endpoint. | §5 |
+| Does it phone home? | No telemetry, analytics, crash reporting or update checks. | §7 |
+| Can it change production models? | v1 works on local Desktop files only. Remote Service and Fabric connections are blocked, and files matching production patterns open read-only. | §2, §8.4 |
+| Who approves changes? | The user, per change, enforced in code. Admins can force read-only or forbid auto-approve. | §8 |
+| Can users bypass policy? | Not through the app: machine policy wins and merges only tighten. A local administrator can tamper with any desktop app, so the hard controls sit at the endpoint. | §3.2 |
+| What is stored locally? | Chat transcripts, audit and action logs, rollback snapshots, settings. Keys go in the Windows credential store. Retention is configurable. | §10 |
+| How do we turn it off? | Revoke the endpoint route or credential (immediate, organization-wide), or push a policy that disables AI features. | §8.5 |
+| What risk remains? | Prompt injection through model content, the sensitivity of metadata itself, and client-side controls on machines where users are local admins. | §15 |
+
+## 2. Scope and intended use
+
+**In scope for v1**
+- Authoring and reviewing semantic models in Power BI Desktop (`.pbix`, `.pbip`) on the user's own device. Windows 11; Windows 10 only where the organization still has Extended Security Updates, since it left mainstream support in October 2025.
+- Report authoring into PBIR (`.pbip`) projects through Report Studio.
+- Local model health checks, documentation and exports.
+
+**Out of scope for v1**
+- Models in the Power BI Service or Fabric workspaces (XMLA endpoints). Changing shared production models is a different risk profile and deserves its own review. [Planned: blocked by guard policy; [D-14](../brainstorm/open-questions.md#d-14)]
+- Data refresh, data source credentials, on-premises gateways, deployment pipelines.
+- Unattended or scheduled runs. A person is present for every session.
+- Multi-user session hosts (Azure Virtual Desktop multi-session, Citrix, RDS) until the local UI channel is hardened (§7.3). [Open: [D-15](../brainstorm/open-questions.md#d-15)]
+
+**Intended users.** BI developers and analysts who already have Power BI Desktop and edit rights to the files they open. The app sees exactly what the user's Desktop session sees. It adds no data access.
+
+**Not intended for** decisions about individuals, or as a source of truth for reported figures. Agent output is a proposal that a person reviews.
+
+## 3. Architecture and trust boundaries
+
+```mermaid
+flowchart LR
+  subgraph DEVICE["User's Windows device (user session)"]
+    UI["Companion UI"]
+    CORE["Companion core<br/>agent loop, policy engine,<br/>runtime guard, audit"]
+    MCP["Power BI Modeling MCP server<br/>(Microsoft, local process)"]
+    PBI["Power BI Desktop<br/>local Analysis Services instance"]
+    BRIDGE["Desktop bridge<br/>file identity, reload, screenshots"]
+    STORE[("Local store<br/>transcripts, logs, snapshots")]
+    CRED[("Windows credential store")]
+    POLICY[("Machine policy<br/>admin-writable folder")]
+  end
+  GW["Organization LLM gateway (optional)<br/>identity, DLP, quotas, logging"]
+  LLM["The one LLM endpoint<br/>Claude on Foundry, Bedrock, Vertex,<br/>AWS, Google Cloud or the Claude API"]
+
+  UI <--> CORE
+  CORE <--> MCP
+  MCP <--> PBI
+  CORE <--> BRIDGE
+  CORE --> STORE
+  CORE --> CRED
+  POLICY --> CORE
+  CORE -->|"HTTPS, metadata by default"| GW
+  GW --> LLM
+  CORE -.->|"direct, e.g. personal profile"| LLM
+```
+
+### 3.1 Trust boundaries
+
+| ID | Boundary | What crosses it | Control |
+|---|---|---|---|
+| TB1 | UI and core | A local channel | Must be reachable only from the launching user's session (§7.3). |
+| TB2 | Core and the MCP server / Desktop | A local process and Desktop's local Analysis Services port | The same mechanism DAX Studio and Tabular Editor use. Tool allowlist and runtime guard on every call (§8.2). |
+| TB3 | Device and LLM endpoint | HTTPS to one host | The only network egress for content (§5, §7). |
+| TB4 | Admin policy and user settings | Files on disk | Machine policy is admin-writable only and wins. Merges only tighten (§8.3). |
+
+### 3.2 What the client can and cannot guarantee
+
+Client-side controls (permission modes, the runtime guard, policy, budgets) prevent mistakes and casual misuse. They cannot stop a user with local administrator rights who sets out to modify the app. Controls that must hold against that user belong where the user cannot reach them:
+
+- **Identity:** per-user sign-in to the endpoint (Entra ID, AWS IAM Identity Center, Google identity) instead of shared keys.
+- **Gateway:** DLP, logging, a model allowlist and quotas at a gateway the organization runs.
+- **Network:** egress allowlisting to the one endpoint host.
+- **Provider:** spend limits, and retention terms in the contract.
+
+That is why the recommended enterprise pattern routes through an endpoint the organization controls (§5.4).
+
+## 4. Data inventory, classification and egress
+
+### 4.1 Data classes
+
+| Class | Examples | Leaves the device | Stored locally |
+|---|---|---|---|
+| **C0** App content | System prompts, tool schemas, the app guide, standards text | Yes, to the endpoint | In the install |
+| **C1** Model metadata | Table, column and measure names; DAX expressions; descriptions; relationships; format strings; PBIR report layout | Yes, at Tier 1 | Transcripts, snapshots, logs |
+| **C2** Model data | DAX query results the agent reads; previews attached to chat; variable evaluations; data-level relationship metrics; screenshots of rendered report pages | Only at Tier 2 | Transcripts, if it was sent |
+| **C3** User content | Chat messages, attached reference images | Yes, at Tier 1 | Transcripts |
+| **C4** Credentials | API keys, access tokens | Only as authentication to the endpoint | Windows credential store / DPAPI |
+| **C5** Operational records | Audit and action logs, usage counters | No | Logs |
+
+**Metadata is not automatically harmless.** Column names (`Salary`, `NationalID`), descriptions and literals inside DAX can be confidential, or even personal:
+
+```dax
+Key Account Revenue =
+// Illustration only: business logic that embeds a customer name and a discount threshold.
+// Sending this measure to an LLM sends both.
+CALCULATE (
+    [Revenue],
+    'Customer'[Customer Name] = "Acme Corporation",
+    'Sales'[Discount Pct] > 0.35
+)
+```
+
+Classify C1 as at least *Internal*, and as *Confidential* where object names or business logic are sensitive.
+
+**Rendered visuals are data.** Report Studio's screenshot review loop sends images of rendered report pages to the endpoint, and those images show values. The inventory does not tie this to Full Model Access, so it appears to happen in Standard mode too [verify in POC]. This brief proposes treating page screenshots as C2, Tier 2. [Planned: [D-08](../brainstorm/open-questions.md#d-08)]
+
+### 4.2 Egress tiers (dial 1): what may leave the device
+
+| Tier | Name | Content sent | POC equivalent | Enterprise baseline |
+|---|---|---|---|---|
+| 0 | AI off | Nothing | No endpoint configured | Always available |
+| 1 | Metadata | C0, C1, C3 | Standard mode | Default |
+| 2 | Metadata and data | Tier 1 plus C2 | Full Model Access | Off until a DPIA covers it; then enabled per group |
+
+**Effective tier = the lowest of** the machine policy's maximum, the endpoint's approved tier and the user's current choice. [Planned]
+
+### 4.3 Split local preview from data egress [Planned: [D-07](../brainstorm/open-questions.md#d-07)]
+
+The POC's *Full Model Access* bundles two different things:
+
+1. **Local preview.** Workshop Preview, Compare outputs and Variable evaluation run DAX queries on the device and show the results to the user. Nothing leaves the device.
+2. **Data egress.** The agent may run DAX queries and read the results, which sends C2 to the endpoint.
+
+Many organizations will approve the first long before the second. Proposal: two separate policy switches, `local_data_preview` and `max_egress_tier: 2`.
+
+### 4.4 Transparency to the user
+
+- The Context panel shows exactly what accompanies each message, with a per-block token cost, and lets the user remove items. [POC]
+- A first-run notice explains what is sent, where, and under which policy. [Planned]
+- Each request's audit record lists the content classes and sizes sent, not the content. Full payload capture is opt-in, for audits. [Planned: [D-10](../brainstorm/open-questions.md#d-10)]
+
+## 5. The LLM endpoint
+
+### 5.1 One endpoint, no fallback
+
+From [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md):
+
+- Exactly one endpoint is active. A fresh install has none.
+- The app never contacts another LLM host, never substitutes another model, and enables no provider-side model fallbacks.
+- Retries go to the same endpoint and model only, a bounded number of times.
+- When the endpoint fails, AI features pause with a clear reason. Local features keep working.
+- Changing the endpoint is explicit, audited, and starts a new conversation by default.
+
+For reviewers that means **one processor in the data-processing agreement, one cost center, one kill switch, and one model behavior to evaluate.**
+
+### 5.2 Personal and enterprise profiles
+
+| | Personal | Enterprise |
+|---|---|---|
+| Configured by | The user, in Settings | IT through machine policy, or the user importing an IT-published endpoint file |
+| Typical endpoint | Claude API with the user's own key | Claude in the organization's cloud tenant, or the organization's LLM gateway |
+| Authentication | API key, kept in Windows Credential Manager | Sign-in with the work identity (Entra ID, AWS IAM Identity Center, Google). No keys on devices. |
+| User can change it | Yes | No, when IT manages it |
+| Policy can forbid it | Yes: `allow_user_endpoint: false` blocks personal keys at work | n/a |
+
+Endpoint files contain no secrets, so IT can publish them freely. Format and flow are in the [endpoint spec](../architecture/llm-endpoint.md).
+
+### 5.3 What to require from an endpoint before approving it
+
+| Area | Ask |
+|---|---|
+| Contract | A DPA with the operator; whether customer data is used for training; the retention period or zero-data-retention terms; the subprocessor list. |
+| Operator | Who actually runs inference. It differs by host (table below). |
+| Models | Which model IDs are approved. Some models and API features carry their own retention requirements, so confirm eligibility for the exact model and features in use. |
+| Residency | Region or deployment location. Anthropic-operated hosts support a per-request `inference_geo` setting; Bedrock, Vertex and Foundry are governed by the region or deployment you choose. |
+| Identity | Per-user identity with conditional access, rather than a shared key. |
+| Observability | Usage logs on the organization's side (gateway or provider console); spend limits or quotas. |
+| Capabilities | Streaming and tool use (required); image input (Studio); prompt caching (cost). The app's preflight checks these. |
+
+| Host | Operated by | Notes |
+|---|---|---|
+| Claude API | Anthropic | API keys; `inference_geo` supported |
+| Claude Platform on AWS | Anthropic, with AWS IAM and AWS Marketplace billing | AWS SigV4 auth; same API surface as the Claude API |
+| Claude Models on Google Cloud (Anthropic managed) | Anthropic, with Google IAM and Google Cloud Marketplace billing | Google credentials only. Set up as a separate Anthropic organization, so existing retention arrangements do not carry over automatically. |
+| Amazon Bedrock | AWS | IAM; region-bound |
+| Vertex AI | Google | Google credentials; global, multi-region or regional |
+| Microsoft Foundry | Depends on deployment type: *Hosted on Azure* or *Hosted on Anthropic* | Entra ID or API key. Confirm the deployment type, and therefore whose terms apply, with procurement. |
+| Organization gateway | The organization | Inherits the terms of whatever it routes to |
+
+### 5.4 Recommended enterprise pattern
+
+Point the app at an endpoint the organization controls.
+
+- **Microsoft-centric organizations:** Claude in Microsoft Foundry with Entra ID sign-in keeps identity, billing and network policy inside the Azure tenant where Power BI already lives.
+- **Organizations with an AI gateway:** point the app at the gateway. It holds the provider credentials, applies DLP and quotas, and logs centrally. If the gateway fails over between providers, that is the gateway owner's governed decision; the app still talks only to the gateway.
+- **Personal endpoints:** fine for evaluation on non-confidential models. Disable them in production policy.
+
+## 6. Identity, authentication and secrets
+
+- Runs as the signed-in user. No service account and no elevation at runtime. [Planned: confirm installer requirements, [D-11](../brainstorm/open-questions.md#d-11)]
+- Model access is the user's own Desktop session. The app holds no data-source credentials.
+- Endpoint authentication follows §5.2. Keyless sign-in is preferred for enterprise profiles. [Planned]
+- API keys are stored with Windows DPAPI [POC] or Windows Credential Manager [Planned], and never appear in config files, logs or diagnostics bundles [POC: keys excluded from bundles]. Enterprise profiles cannot read secrets from environment variables. [Planned]
+- Sign-in tokens are cached in the user profile and protected with DPAPI. Entra ID sign-in uses the Windows account broker, so single sign-on and conditional access, including device compliance, apply. [Planned]
+- Release builds do not use plaintext `.env` files. The POC already migrates them into DPAPI storage. [POC, Planned removal]
+
+## 7. Network
+
+### 7.1 Outbound connections
+
+| Destination | When | Notes |
+|---|---|---|
+| The configured LLM endpoint | While AI features are in use | HTTPS on 443 |
+| Identity provider | Keyless sign-in only | Token acquisition and refresh |
+| MCP runtime download | First run, POC only | Enterprise builds bundle it, so there is no download. [Planned] |
+
+Nothing else: no telemetry, analytics, crash reporting or update checks. [POC]
+
+### 7.2 Corporate network compatibility [Planned]
+
+- **Proxy:** follow the Windows proxy settings by default; an explicit proxy URL is optional. PAC file support to be confirmed. [Open]
+- **TLS inspection:** trust the Windows certificate store. Python HTTP clients commonly ship their own CA bundle instead of using the Windows store, and fail behind TLS-inspecting proxies. The app must use the OS store, for example through the `truststore` package.
+- **Allowlisting:** one content host plus the identity provider, which is simple to express in a firewall or secure web gateway.
+
+### 7.3 Local UI channel [Planned, high priority]
+
+The POC serves its UI from a local Streamlit server and opens it in the browser.
+
+- **Bind to loopback only.** Streamlit listens on all network interfaces unless `server.address` is set [verify in POC launcher]. An agent that is reachable from the LAN while connected to the user's model and credentials is not acceptable. Loopback binding also avoids Windows Firewall prompts.
+- **Same user only.** On multi-session hosts every signed-in user shares the loopback interface. Use a random port and a per-launch secret that the UI must present, and reject connections without it.
+- **Browser hardening.** Keep XSRF and CORS protections on, and validate `Host` and `Origin` to defeat DNS rebinding from web pages.
+- **Alternative:** a desktop shell (for example WebView2-based) with no listening socket. [Open: [D-04](../brainstorm/open-questions.md#d-04)]
+
+### 7.4 Local model connection
+
+The MCP server connects to Power BI Desktop's local Analysis Services instance, the same mechanism DAX Studio and Tabular Editor use, so the app adds no new network exposure. Connections to remote XMLA endpoints are blocked by guard policy in v1. [Planned]
+
+## 8. Governance controls (dial 2): what may change
+
+### 8.1 Authority modes [POC]
+
+| Mode | Behavior | Enterprise baseline |
+|---|---|---|
+| Read only | Code refuses every model write. Policy can never weaken it. | Forced for production-pattern files (§8.4) |
+| Standard | The agent proposes; each write waits for the user's approval. | Default |
+| Auto-approve | Writes land without a prompt; still recorded and mostly undoable. | Disallowed |
+| Studio autonomy | A Studio session pre-approves measure and column writes. | Disallowed for the pilot, then revisited |
+
+The current mode is also given to the model so it knows, for example, that it is read-only. Enforcement stays in code. [POC]
+
+### 8.2 Code-enforced gates [POC]
+
+- **Deny-by-default tool allowlist.** 18 Power BI Modeling MCP tools are allowed. The DAX query, trace and security-role tools are excluded unless data access is enabled.
+- **Runtime guard.** Every tool call is inspected. Local file, PBIP, TMDL and BIM access through MCP tools is blocked. Writes are rejected unless approved.
+- **Single choke point.** The guard, the pre-change snapshot and the audit record wrap every call.
+- **Approval gate in code.** Setters refuse disallowed modes; accessors re-check policy.
+- **Standards enforcement.** Measure writes that violate company standards are blocked.
+- **Studio file access.** Studio edits PBIR files directly, so its file operations must be confined to the active project's report folder, with path-traversal checks. [Planned: verify in POC]
+
+### 8.3 Policy layering
+
+**POC.** Policy files (`mode_policy.json`, `guard_policy.json`, standards, skills) live in the app's `standards` folder and can be redirected with environment variables. The guard overlay can only tighten the built-in rules.
+
+**Gap.** Environment variables belong to the user. A user could point the app at a permissive mode policy and switch auto-approve or Full Model Access back on.
+
+**Proposal** [Planned: [D-06](../brainstorm/open-questions.md#d-06)]
+- A machine layer at `%ProgramData%\PBICompanion\policy\`, writable only by administrators and deployable with Intune. An ADMX template later, if Group Policy shops ask for one.
+- Every layer merges **tighten-only**: a user setting can make a rule stricter, never looser.
+- Release builds ignore policy-path environment variables when a machine policy exists.
+- At startup the app records which policy files loaded, with their SHA-256 hashes, in the audit log.
+- One managed policy with sections for endpoint, egress, modes, features, production protection, retention, logging and budgets. The endpoint section is already specified in [`endpoint-policy.schema.json`](../../config/schema/endpoint-policy.schema.json).
+
+### 8.4 Production protection [Planned]
+
+- **`prod_path_patterns`** (for example `\\fileserver\BI\Production\*` or `*_PROD.pbix`): matching files open read-only and cap egress at Tier 1. Connected-file identity is already path-based, so DEV and PROD copies with the same file name stay distinct. [POC: path-based identity]
+- **Sensitivity labels.** Respect Microsoft Purview sensitivity labels on Power BI files where they can be read; for example, *Highly Confidential* disables Tier 2 or AI entirely. [Open: [D-12](../brainstorm/open-questions.md#d-12), feasibility]
+
+### 8.5 Kill switches
+
+| Lever | Scope | Speed |
+|---|---|---|
+| Revoke the endpoint route, deployment or role assignment | Everyone | Immediate. With no fallback, there is nothing to route around it. |
+| Policy `disabled_features: ["ai"]` or `["studio"]` | Targeted devices or groups | Next policy sync and app start. [POC: `studio`; Planned: `ai`] |
+| Uninstall through Intune | Device | Next sync |
+
+## 9. Change management and recoverability
+
+- Each write takes a pre-change snapshot, writes paired decision and outcome audit events, and re-reads the target to confirm it landed. [POC]
+- One-click undo with drift detection ("edited outside the app, undo anyway?") and undo-newer-first ordering. An undo adds a `Reverted:` entry instead of rewriting history. [POC]
+- Undoable in one click: measures and columns (create, update, delete, rename, move), relationships (create, update, delete, rename), tables (update, rename), calculation items (update). Other operations are recorded with snapshots where possible. [POC]
+- **Gap:** one approval can produce several writes with no transaction boundary. Proposal: group them as a change set that applies and rolls back as a unit. [Planned]
+- **Gap:** table create and delete are not auto-undoable. [Planned]
+- Desktop changes live in the open model until the user saves the file; Studio changes write PBIR files directly. For `.pbip` projects, source control remains the system of record. The app's undo is a convenience, not a backup.
+
+## 10. Data at rest and retention
+
+| Store | Location (POC) | Classes | POC | Proposed control |
+|---|---|---|---|---|
+| Chat transcripts (up to 200) | `%LOCALAPPDATA%\PBICompanion\companion.db` | C1, C3, and C2 if Tier 2 was used | Unencrypted SQLite | Retention in days; a "do not keep transcripts" option; encryption at rest or reliance on BitLocker [Open: [D-09](../brainstorm/open-questions.md#d-09)] |
+| Audit log | `...\logs\companion_tool_audit.jsonl` | C1 payloads, C5 | Unencrypted | Redaction level; Windows Event Log copy (§11) |
+| Action log | `...\logs\companion_action_log.jsonl` | C5 | Rotates at about 2 MB | Unchanged |
+| Rollback snapshots (50 per file) | `...\snapshots\` | C1 | Unencrypted | Retention aligned with transcripts |
+| Settings | `...\settings.json` | Configuration | n/a | Unchanged |
+| Credentials | `%USERPROFILE%\.pbi_companion\credentials.dat` | C4 | DPAPI-encrypted | Windows Credential Manager [Planned] |
+
+Also proposed: a *Delete all local data* command and an uninstall option to purge everything [Planned]. The diagnostics bundle already excludes keys and makes transcripts opt-in [POC]; add a preview of what will be included before export [Planned].
+
+## 11. Logging, audit and monitoring
+
+**POC.** Paired decision and outcome events with call id, duration and status; a runtime-guard audit view; a user action log; one session id across both logs; a diagnostics bundle.
+
+**Proposed** [Planned]
+- **A Windows Event Log channel** for security-relevant events: session start, policy loaded (with hashes), endpoint configured or changed, mode changes, approvals, writes, undos, policy refusals, endpoint errors. Existing forwarders for Microsoft Sentinel, Splunk and similar tools pick these up, so no custom SIEM integration is needed.
+- **Redaction levels.** `metadata` by default: object names and operations, no DAX bodies or prompts. `full`: payloads, for investigations. [Open: [D-10](../brainstorm/open-questions.md#d-10)]
+- **Tamper evidence.** Hash-chained entries in the local JSONL logs make edits detectable. Event Log forwarding covers deletion.
+- **Per-request endpoint records.** Model, tokens, latency, status and retries. Never prompt content by default.
+
+## 12. Software supply chain and distribution
+
+**POC.** Pinned dependencies, Dependabot, a CycloneDX SBOM, CI on Windows with Python 3.12 and 3.13, a release workflow gated on the test suite and an executable smoke test, MIT license.
+
+**Proposed** [Planned]
+- **Signed binaries and installer** (Authenticode), so AppLocker and WDAC publisher rules can allow them.
+- **Bundle and pin every runtime:** Python, the Power BI Modeling MCP server (exact version and hash, no `@latest`, no first-run download) and the Desktop bridge (no global `npm install`).
+- **No executable content written to user-writable folders at runtime.** It is a common reason WDAC and EDR tools block apps.
+- **Dependency vulnerability scanning in CI**, an SBOM attached to every release, and build provenance attestations. [Open]
+- **Packaging** as MSIX or an Intune Win32 app, per-user install, updates controlled by IT, no auto-update. [Open: [D-11](../brainstorm/open-questions.md#d-11)]
+- **EDR false positives.** PyInstaller-built executables are often flagged; signing and submission to the EDR vendor go on the release checklist.
+- **A smaller dependency surface.** Call the official Anthropic SDK directly instead of going through a general-purpose agent framework. [Open: [D-05](../brainstorm/open-questions.md#d-05)]
+
+**Third-party components**
+
+| Component | Publisher | Role | Notes |
+|---|---|---|---|
+| Power BI Desktop | Microsoft | Host application, installed by the user | Unchanged by the app |
+| Power BI Modeling MCP server | Microsoft | Executes model operations | Confirm license and support status (preview or GA); pin the version |
+| Power BI Desktop bridge CLI | Microsoft (npm `@microsoft/powerbi-desktop-bridge-cli`) | File identity, reload, screenshots | Optional; confirm license and support status |
+| `skills_for_fabric` report-authoring skills | Microsoft | Studio guidance, vendored | MIT |
+| Anthropic Python SDK | Anthropic | Endpoint client | MIT [Planned] |
+| Streamlit | Snowflake | UI in the POC | Apache 2.0; future depends on [D-04](../brainstorm/open-questions.md#d-04) |
+| Python | Python Software Foundation | Runtime, bundled | PSF license |
+
+## 13. AI-specific risks and controls
+
+Mapped to the OWASP Top 10 for LLM Applications (2025).
+
+| Risk | How it shows up here | Controls |
+|---|---|---|
+| LLM01 Prompt injection | Instructions hidden in measure descriptions, DAX comments, object names, PBIR files or reference images | Approval gate in code; deny-by-default tools; runtime guard; model content framed as untrusted data in prompts; auto-approve off in the enterprise baseline |
+| LLM02 Sensitive information disclosure | Metadata or data sent to the endpoint; secrets in logs | Egress tiers; an approved endpoint; the Context panel; log redaction; keys never logged |
+| LLM03 Supply chain | A compromised dependency or MCP runtime | Pinned and hashed components; SBOM; signing; no runtime downloads |
+| LLM04 Data and model poisoning | Tampered standards or skills files steering the agent | Admin-only policy location; tighten-only merges; file hashes recorded at startup |
+| LLM05 Improper output handling | Invalid or harmful DAX or PBIR applied | Validation checks before apply; the Studio validate step; truncated or invalid tool calls never execute |
+| LLM06 Excessive agency | The agent changing more than was asked | Approval per write; Read only; production protection; Desktop-only scope; Studio file confinement |
+| LLM07 System prompt leakage | Prompt contents shown to the user | Prompts hold no secrets or access rules; enforcement lives in code |
+| LLM08 Vector and embedding weaknesses | Not applicable | No vector store. The model index search is local and rebuilt from the live model. |
+| LLM09 Misinformation | Plausible but wrong DAX | Standards checks; Compare outputs; Explain change; human approval. The user stays the author of record. |
+| LLM10 Unbounded consumption | Runaway loops or cost | Output token ceiling; timeouts; bounded retries; cost display; per-user budgets as a guardrail and provider quotas as the control |
+
+**Human oversight.** In the enterprise baseline every write is approved by a person who sees the exact change, can preview and compare it, and can undo it. Audit records name the user, the endpoint and the model for every change.
+
+## 14. Privacy and regulatory considerations
+
+*Starting points for privacy and legal teams. Not legal advice.*
+
+- **GDPR and UK GDPR.** Tier 1 usually involves little personal data, but not none (§4.1). Tier 2 is likely to process personal data from models: expect a DPIA, a DPA with the endpoint operator, residency choices and an entry in the record of processing activities.
+- **Residency** is set by the endpoint's region or deployment, plus `inference_geo` where supported. The app records the declared region with every request; it cannot verify it.
+- **EU AI Act.** A productivity assistant for BI developers does not obviously fall into the high-risk categories, and users know they are working with an AI system. Confirm with counsel.
+- **AI management frameworks.** This brief, the ADRs and the risk register are meant to feed NIST AI RMF (Govern, Map, Measure, Manage) and ISO/IEC 42001 processes. [Open: a formal mapping, if the AI governance board requires one]
+- **Regulated data** (health, financial, public sector). Keep Tier 2 off unless the endpoint is covered by the agreements those regimes require.
+
+## 15. Residual risks and known limitations
+
+| Risk | Preliminary rating | Mitigation | Status |
+|---|---|---|---|
+| Prompt injection through model content steers proposals | Medium | Human approval is the backstop; no auto-approve in the baseline; untrusted-content framing | POC and Planned |
+| Metadata itself is sensitive | Medium | Classify C1; approve the endpoint for it; production caps | Planned |
+| Client-side controls defeated by a local admin | Medium | Hard controls at the endpoint, gateway and network | By design (§3.2) |
+| Multi-write proposals have no transaction boundary | Medium | Change sets | Planned |
+| Hung tool calls are not detected live | Low | Watchdog, timeout and cancel | Planned |
+| An MCP tool error ends the agent turn | Low | Let the agent read the error and correct itself | Planned |
+| History and Undo need the Desktop bridge and a saved file | Low | Bundle the bridge; prompt to save | Planned |
+| Report usage outside the open report is invisible | Low | Bloat findings labeled advisory | POC |
+| An endpoint outage stops AI features | Accepted | Local features continue; high availability through a gateway | By design (ADR-0001) |
+
+## 16. Operations and support
+
+- **Ownership:** a product owner, a security contact and a support queue, to be named. [Open]
+- **Incident response:** pull a kill switch (§8.5), collect the diagnostics bundle, reconstruct actions from the audit trail.
+- **Failure behavior:** endpoint failures are classified and shown on the endpoint card; the app never reroutes ([spec §9](../architecture/llm-endpoint.md#9-failure-handling)).
+- **Accessibility:** target WCAG 2.2 AA and produce an Accessibility Conformance Report (VPAT) for procurement. [Planned]
+- **User guidance:** the in-app guide and *How this app works* [POC]; an acceptable-use notice on first run [Planned].
+
+## 17. Rollout path
+
+| Phase | Who | Settings | Exit criteria |
+|---|---|---|---|
+| Pilot | 5 to 10 BI developers | Tier 1, Standard mode, no Studio autonomy, DEV files only | No unresolved high findings; audit trail reviewed |
+| Limited | BI CoE and champions | As the pilot, with Studio enabled | Support load understood; cost within budget |
+| General | All BI developers with Desktop | The baseline in Appendix A; Tier 2 by group after a DPIA | Governance sign-off |
+
+**Admin checklist:** approve the endpoint (§5.3) → publish the managed policy (Appendix A) → deploy the signed package → forward the Event Log channel → communicate the acceptable-use notice → schedule a 90-day review.
+
+---
+
+## Appendix A. Enterprise baseline settings (illustrative)
+
+| Area | Setting | Baseline | Why |
+|---|---|---|---|
+| Endpoint | `managed_endpoint` | The organization's endpoint, locked | One approved processor |
+| Endpoint | `allow_user_endpoint` | `false` | No personal keys at work |
+| Endpoint | Auth method | Entra ID, IAM or Google sign-in | No secrets on devices |
+| Egress | `max_egress_tier` | `1` | Data egress needs a DPIA first |
+| Data | `local_data_preview` | The organization's choice | Nothing leaves the device |
+| Modes | Auto-approve | Disallowed | A person approves each write |
+| Modes | Studio autonomy | Disallowed in the pilot | Expand on evidence |
+| Production | `prod_path_patterns` | Production share and naming patterns | Read-only on production copies |
+| Retention | Transcripts | 30 days | Keep less stored metadata |
+| Logging | Event Log channel | On, metadata level | SIEM visibility without content |
+| Budgets | Per-user daily tokens | Set | A guardrail; the hard limit sits at the provider or gateway |
+
+The endpoint rows are specified now (see the [examples](../../config/examples/)). The other sections still need a schema. [Planned]
+
+## Appendix B. Questionnaire crosswalk
+
+Where this brief answers common vendor-security questionnaire items.
+
+| Questionnaire item | Section |
+|---|---|
+| Data flow diagram | §3 |
+| Data classification and egress | §4 |
+| Third parties and subprocessors | §5.3, §12 |
+| Authentication, SSO, MFA | §5.2, §6 |
+| Encryption in transit and at rest | §7, §10 |
+| Logging and audit | §11 |
+| Administrative controls and policy | §8 |
+| Secure development and SBOM | §12 |
+| Incident response and kill switch | §8.5, §16 |
+| AI risk management | §13, §14 |
+| Data retention and deletion | §10 |
