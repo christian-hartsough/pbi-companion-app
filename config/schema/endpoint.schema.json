@@ -1,0 +1,476 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PBI Companion - LLM endpoint profile (v1)",
+  "description": "Describes the ONE LLM endpoint the app talks to. There is deliberately no way to declare a second endpoint, a fallback or a model substitution (ADR-0001). Secrets never appear here, only references to where Windows stores them.",
+  "$comment": "Spec: docs/architecture/llm-endpoint.md. Unknown fields are rejected at every level so a fallback cannot be added by hand. Host-specific rules live in allOf; reusable shapes live in $defs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "display_name", "profile", "provider", "model", "auth"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional editor hint pointing at this schema file."
+    },
+    "schema_version": {
+      "const": 1,
+      "description": "Version of this contract. Change it only together with a migration note in the spec."
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "Human-readable name shown on the endpoint card and written to the audit log, e.g. 'Contoso - Claude in Foundry'."
+    },
+    "profile": {
+      "description": "Who the endpoint belongs to. Enterprise profiles get stricter rules, e.g. no secrets from environment variables.",
+      "oneOf": [
+        { "const": "personal", "description": "The user's own endpoint and credentials." },
+        { "const": "enterprise", "description": "An endpoint provided and governed by the user's organization." }
+      ]
+    },
+    "provider": {
+      "description": "Where Claude is hosted. Selects the official client for that host, and with it the allowed connection fields and auth methods (see allOf).",
+      "oneOf": [
+        { "const": "anthropic", "description": "Claude API, operated by Anthropic." },
+        { "const": "anthropic_aws", "description": "Claude Platform on AWS: operated by Anthropic, with AWS IAM auth and AWS billing." },
+        { "const": "anthropic_google_cloud", "description": "Claude Models on Google Cloud (Anthropic managed): operated by Anthropic, with Google IAM auth and Google billing." },
+        { "const": "bedrock", "description": "Amazon Bedrock, operated by AWS." },
+        { "const": "vertex", "description": "Google Cloud Vertex AI (Google managed), operated by Google." },
+        { "const": "foundry", "description": "Microsoft Foundry. Who operates inference depends on the deployment type." },
+        { "const": "gateway", "description": "An organization-run gateway that speaks the Anthropic Messages API." }
+      ]
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Exact model ID or deployment name in the form the host expects, e.g. 'claude-opus-5-5', or 'anthropic.claude-opus-5-5' on Bedrock. Sent verbatim on every request and never substituted."
+    },
+    "connection": {
+      "type": "object",
+      "description": "Host-specific connection fields. The allowed shape depends on 'provider' (see allOf and the connection_* definitions)."
+    },
+    "auth": {
+      "type": "object",
+      "required": ["method"],
+      "description": "How the app authenticates to the endpoint. The allowed methods depend on 'provider' (see allOf and the auth_* definitions)."
+    },
+    "network": { "$ref": "#/$defs/network" },
+    "request": { "$ref": "#/$defs/request" },
+    "data_handling": { "$ref": "#/$defs/data_handling" },
+    "display_pricing": { "$ref": "#/$defs/display_pricing" },
+    "model_substitution": {
+      "const": "never",
+      "description": "The app never swaps in another model (ADR-0001). The field exists only so the rule is visible to anyone reading the file; 'never' is the only accepted value."
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "Claude API: no connection fields; API key auth.",
+      "if": { "required": ["provider"], "properties": { "provider": { "const": "anthropic" } } },
+      "then": {
+        "properties": {
+          "connection": { "$ref": "#/$defs/connection_empty" },
+          "auth": { "$ref": "#/$defs/auth_api_key" }
+        }
+      }
+    },
+    {
+      "$comment": "Claude Platform on AWS: region plus Claude workspace; AWS SigV4 via the AWS credential chain.",
+      "if": { "required": ["provider"], "properties": { "provider": { "const": "anthropic_aws" } } },
+      "then": {
+        "required": ["connection"],
+        "properties": {
+          "connection": { "$ref": "#/$defs/connection_anthropic_aws" },
+          "auth": { "$ref": "#/$defs/auth_aws" }
+        }
+      }
+    },
+    {
+      "$comment": "Claude Models on Google Cloud (Anthropic managed): project plus Claude workspace; Google Application Default Credentials only.",
+      "if": { "required": ["provider"], "properties": { "provider": { "const": "anthropic_google_cloud" } } },
+      "then": {
+        "required": ["connection"],
+        "properties": {
+          "connection": { "$ref": "#/$defs/connection_anthropic_google_cloud" },
+          "auth": { "$ref": "#/$defs/auth_google_adc" }
+        }
+      }
+    },
+    {
+      "$comment": "Amazon Bedrock: region; AWS credential chain.",
+      "if": { "required": ["provider"], "properties": { "provider": { "const": "bedrock" } } },
+      "then": {
+        "required": ["connection"],
+        "properties": {
+          "connection": { "$ref": "#/$defs/connection_bedrock" },
+          "auth": { "$ref": "#/$defs/auth_aws" }
+        }
+      }
+    },
+    {
+      "$comment": "Vertex AI: project plus region; Google Application Default Credentials.",
+      "if": { "required": ["provider"], "properties": { "provider": { "const": "vertex" } } },
+      "then": {
+        "required": ["connection"],
+        "properties": {
+          "connection": { "$ref": "#/$defs/connection_vertex" },
+          "auth": { "$ref": "#/$defs/auth_google_adc" }
+        }
+      }
+    },
+    {
+      "$comment": "Microsoft Foundry: resource or base URL plus declared deployment type; Entra ID (preferred) or API key.",
+      "if": { "required": ["provider"], "properties": { "provider": { "const": "foundry" } } },
+      "then": {
+        "required": ["connection"],
+        "properties": {
+          "connection": { "$ref": "#/$defs/connection_foundry" },
+          "auth": {
+            "oneOf": [
+              { "$ref": "#/$defs/auth_entra_id" },
+              { "$ref": "#/$defs/auth_api_key" }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "$comment": "Organization gateway: HTTPS base URL and wire protocol; Entra ID or an API key in a configurable header.",
+      "if": { "required": ["provider"], "properties": { "provider": { "const": "gateway" } } },
+      "then": {
+        "required": ["connection"],
+        "properties": {
+          "connection": { "$ref": "#/$defs/connection_gateway" },
+          "auth": {
+            "oneOf": [
+              { "$ref": "#/$defs/auth_entra_id" },
+              { "$ref": "#/$defs/auth_api_key_gateway" }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "$comment": "Enterprise profiles may not read secrets from environment variables; use Credential Manager or DPAPI.",
+      "if": { "required": ["profile"], "properties": { "profile": { "const": "enterprise" } } },
+      "then": {
+        "properties": {
+          "auth": { "properties": { "secret_ref": { "pattern": "^(credman|dpapi):" } } }
+        }
+      }
+    },
+    {
+      "$comment": "inference_geo is a request setting honored by Anthropic-operated hosts; on Bedrock, Vertex and Foundry residency comes from the region or deployment instead. Gateways are allowed because they may front an Anthropic-operated host.",
+      "if": { "required": ["provider"], "properties": { "provider": { "enum": ["bedrock", "vertex", "foundry"] } } },
+      "then": {
+        "properties": {
+          "data_handling": { "not": { "required": ["inference_geo"] } }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "https_url": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^https://[^\\s/$.?#@][^\\s@]*$",
+      "description": "An absolute https:// URL without embedded credentials. Plain http is never accepted for an LLM endpoint."
+    },
+    "aws_region": {
+      "type": "string",
+      "pattern": "^[a-z]{2}(-[a-z]+)+-[0-9]+$",
+      "description": "AWS region, e.g. 'us-east-1'."
+    },
+    "gcp_project_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{4,28}[a-z0-9]$",
+      "description": "Google Cloud project ID, e.g. 'contoso-bi-prod'."
+    },
+    "guid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "secret_ref": {
+      "type": "string",
+      "pattern": "^(credman|dpapi|env):[^\\s]+$",
+      "description": "Where the secret is stored, never the secret itself. 'credman:<target>' = Windows Credential Manager entry; 'dpapi:<path>' = DPAPI-encrypted file; 'env:<VAR>' = environment variable (personal and developer use only)."
+    },
+
+    "connection_empty": {
+      "type": "object",
+      "additionalProperties": false,
+      "maxProperties": 0,
+      "description": "This host needs no connection fields. Leave 'connection' out, or empty."
+    },
+    "connection_anthropic_aws": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aws_region", "workspace_id"],
+      "properties": {
+        "aws_region": { "$ref": "#/$defs/aws_region" },
+        "workspace_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Claude workspace that requests are routed to."
+        }
+      }
+    },
+    "connection_anthropic_google_cloud": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_id", "workspace_id"],
+      "$comment": "The location is always 'global' on this host, so there is no region field.",
+      "properties": {
+        "project_id": { "$ref": "#/$defs/gcp_project_id" },
+        "workspace_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Claude workspace ID, from the Claude Console."
+        }
+      }
+    },
+    "connection_bedrock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aws_region"],
+      "properties": {
+        "aws_region": { "$ref": "#/$defs/aws_region" }
+      }
+    },
+    "connection_vertex": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_id", "region"],
+      "properties": {
+        "project_id": { "$ref": "#/$defs/gcp_project_id" },
+        "region": {
+          "type": "string",
+          "minLength": 1,
+          "description": "'global', a multi-region such as 'us' or 'eu', or a specific region."
+        }
+      }
+    },
+    "connection_foundry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deployment_hosting"],
+      "anyOf": [
+        { "required": ["resource"] },
+        { "required": ["base_url"] }
+      ],
+      "properties": {
+        "resource": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,62}$",
+          "description": "Foundry resource name."
+        },
+        "base_url": {
+          "$ref": "#/$defs/https_url",
+          "description": "Full endpoint URL, for resources reached through a custom domain."
+        },
+        "deployment_hosting": {
+          "description": "Declared deployment type. It decides who operates inference and whose terms apply; procurement should confirm it matches the contract.",
+          "oneOf": [
+            { "const": "azure", "description": "Hosted on Azure." },
+            { "const": "anthropic", "description": "Hosted on Anthropic." }
+          ]
+        }
+      }
+    },
+    "connection_gateway": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base_url", "protocol"],
+      "properties": {
+        "base_url": { "$ref": "#/$defs/https_url" },
+        "protocol": {
+          "const": "anthropic_messages",
+          "description": "Wire protocol the gateway speaks. v1 supports the Anthropic Messages API only. Adding a second value here is how open question D-01 option B would admit other model families."
+        },
+        "extra_headers": {
+          "type": "object",
+          "maxProperties": 10,
+          "description": "Non-secret headers for routing or attribution, e.g. an app identifier. Header names must be lowercase. Credential-bearing headers are rejected; use 'auth' instead.",
+          "propertyNames": {
+            "pattern": "^[a-z0-9-]+$",
+            "not": {
+              "enum": ["authorization", "proxy-authorization", "x-api-key", "api-key", "ocp-apim-subscription-key", "cookie"]
+            }
+          },
+          "additionalProperties": { "type": "string", "maxLength": 256 }
+        }
+      }
+    },
+
+    "auth_api_key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "secret_ref"],
+      "properties": {
+        "method": { "const": "api_key" },
+        "secret_ref": { "$ref": "#/$defs/secret_ref" }
+      }
+    },
+    "auth_api_key_gateway": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "secret_ref"],
+      "properties": {
+        "method": { "const": "api_key" },
+        "secret_ref": { "$ref": "#/$defs/secret_ref" },
+        "header": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "default": "x-api-key",
+          "description": "Header the gateway reads the key from."
+        }
+      }
+    },
+    "auth_entra_id": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "tenant_id", "client_id", "scope"],
+      "properties": {
+        "method": { "const": "entra_id" },
+        "tenant_id": {
+          "$ref": "#/$defs/guid",
+          "description": "Directory (tenant) ID."
+        },
+        "client_id": {
+          "$ref": "#/$defs/guid",
+          "description": "Application (client) ID of the public-client app registration IT creates for the app."
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Token scope for the endpoint, provided by the endpoint's administrator."
+        },
+        "login": {
+          "default": "windows_broker",
+          "oneOf": [
+            { "const": "windows_broker", "description": "Single sign-on through the Windows account broker; honors conditional access, including device compliance." },
+            { "const": "interactive_browser", "description": "System-browser sign-in, for devices where the broker is unavailable." }
+          ]
+        }
+      }
+    },
+    "auth_aws": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method"],
+      "properties": {
+        "method": { "const": "aws" },
+        "profile": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Named AWS profile, e.g. an IAM Identity Center (SSO) profile. If omitted, the standard AWS credential chain applies."
+        }
+      }
+    },
+    "auth_google_adc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method"],
+      "properties": {
+        "method": {
+          "const": "google_adc",
+          "description": "Google Application Default Credentials, e.g. after 'gcloud auth application-default login'."
+        }
+      }
+    },
+
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "proxy": {
+          "default": "system",
+          "description": "'system' follows the Windows proxy settings, 'none' connects directly, or give an explicit proxy URL. Credentials in the URL are rejected.",
+          "anyOf": [
+            { "enum": ["system", "none"] },
+            { "type": "string", "pattern": "^https?://[^\\s@]+$" }
+          ]
+        },
+        "tls_trust": {
+          "default": "os",
+          "description": "'os' trusts the Windows certificate store, which is needed behind TLS-inspecting proxies; 'bundled' uses the CA list shipped with the app.",
+          "enum": ["os", "bundled"]
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 3600,
+          "default": 300,
+          "description": "Timeout per attempt."
+        },
+        "max_retries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "default": 2,
+          "description": "Retries against this same endpoint and model only, for transient failures. 0 disables retries. A retry is never a fallback."
+        },
+        "max_output_tokens": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 128000,
+          "default": 64000,
+          "description": "Ceiling per response, not a target."
+        },
+        "effort": {
+          "enum": ["low", "medium", "high", "xhigh", "max"],
+          "description": "Optional reasoning effort for models that support it. If omitted, the model's own default applies."
+        }
+      }
+    },
+    "data_handling": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Declarations about the endpoint, recorded with every request. The app cannot verify contract terms; it can only gate features on what is declared here.",
+      "properties": {
+        "declared_retention": {
+          "default": "unknown",
+          "oneOf": [
+            { "const": "zero_data_retention", "description": "The contract states zero data retention. The app avoids API features that are not eligible for it." },
+            { "const": "standard", "description": "The provider's standard retention applies." },
+            { "const": "unknown", "description": "Not declared." }
+          ]
+        },
+        "declared_region": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Where inference is contracted to run, as stated by the endpoint owner (free text)."
+        },
+        "inference_geo": {
+          "enum": ["us", "global"],
+          "description": "Request-level inference geography. Honored by Anthropic-operated hosts only."
+        },
+        "approved_egress_tier": {
+          "default": 1,
+          "enum": [1, 2],
+          "description": "Highest egress tier this endpoint is approved to receive. 1 = model metadata and user messages; 2 = also model data (query results, rendered visuals). Machine policy can lower it further."
+        }
+      }
+    },
+    "display_pricing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input_per_mtok", "output_per_mtok"],
+      "description": "Rates used only for the in-app cost estimate. If omitted, the app shows token counts without a currency figure.",
+      "properties": {
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "default": "USD" },
+        "input_per_mtok": { "type": "number", "minimum": 0 },
+        "output_per_mtok": { "type": "number", "minimum": 0 },
+        "cache_write_per_mtok": { "type": "number", "minimum": 0 },
+        "cache_read_per_mtok": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}

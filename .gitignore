@@ -1,0 +1,39 @@
+# ---------------------------------------------------------------------------
+# Secrets and machine-local configuration: never commit these.
+# Real endpoint profiles live in %LOCALAPPDATA%\PBICompanion\ and contain only
+# secret *references*, but local copies and .env files can hold real keys.
+# ---------------------------------------------------------------------------
+.env
+.env.*
+*.local.*
+endpoint.json
+credentials.dat
+
+# ---------------------------------------------------------------------------
+# Python build and tooling output (the POC stack is Python; see D-04 / D-05).
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---------------------------------------------------------------------------
+# Node tooling (MCP runtime / Desktop bridge experiments).
+# ---------------------------------------------------------------------------
+node_modules/
+
+# ---------------------------------------------------------------------------
+# OS and editor noise.
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp

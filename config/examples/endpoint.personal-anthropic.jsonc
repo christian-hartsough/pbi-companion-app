@@ -1,0 +1,36 @@
+// Personal endpoint: your own key, straight to the Claude API.
+//
+// How it gets here: Settings > Endpoint > Plug in > "Anthropic API", paste the
+// key, Test connection, Save. The form writes this file to
+// %LOCALAPPDATA%\PBICompanion\endpoint.json and the key to Windows Credential
+// Manager. The key itself never appears in this file.
+{
+  "$schema": "../schema/endpoint.schema.json",
+  "schema_version": 1,
+  "display_name": "My Anthropic API key",
+  "profile": "personal",
+  "provider": "anthropic",
+
+  // Sent verbatim on every request; never swapped for another model.
+  "model": "claude-opus-5-5",
+
+  "auth": {
+    "method": "api_key",
+    // A pointer to the Credential Manager entry, not the key.
+    "secret_ref": "credman:PBICompanion/endpoint"
+  },
+
+  "request": {
+    "timeout_seconds": 300,     // per attempt
+    "max_retries": 2,           // same endpoint, same model: a retry is not a fallback
+    "max_output_tokens": 64000  // ceiling per response, not a target
+  },
+
+  "data_handling": {
+    "declared_retention": "standard",
+    "approved_egress_tier": 1   // metadata only; raise to 2 only for non-confidential models
+  },
+
+  // The only accepted value. Here so nobody has to read the ADR to know the rule.
+  "model_substitution": "never"
+}
