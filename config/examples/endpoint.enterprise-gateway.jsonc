@@ -1,0 +1,49 @@
+// Enterprise endpoint: the organization's own LLM gateway.
+//
+// The gateway sits between every app and the model provider. It holds the
+// provider credentials, applies DLP and quotas, logs centrally, and can be
+// switched off in one place. The app only ever sees this URL.
+//
+// If the gateway itself fails over between providers, that is the gateway
+// owner's governed decision. The app still talks to exactly one URL.
+{
+  "$schema": "../schema/endpoint.schema.json",
+  "schema_version": 1,
+  "display_name": "Contoso AI Gateway",
+  "profile": "enterprise",
+  "provider": "gateway",
+  "model": "claude-opus-5-5",          // whatever model name the gateway routes on
+
+  "connection": {
+    "base_url": "https://ai-gateway.contoso.example/anthropic",
+    "protocol": "anthropic_messages",  // v1 supports only the Anthropic Messages API
+    "extra_headers": {
+      // Non-secret attribution header for gateway reporting.
+      // Credential headers (authorization, x-api-key, ...) are rejected here.
+      "x-client-app": "pbi-companion"
+    }
+  },
+
+  "auth": {
+    "method": "entra_id",
+    "tenant_id": "00000000-0000-0000-0000-000000000000",
+    "client_id": "11111111-1111-1111-1111-111111111111",
+    "scope": "api://contoso-ai-gateway/.default",  // the gateway's own API scope
+    "login": "windows_broker"
+  },
+
+  "network": { "proxy": "system", "tls_trust": "os" },
+
+  "request": {
+    "timeout_seconds": 300,
+    "max_retries": 2
+  },
+
+  "data_handling": {
+    "declared_retention": "standard",
+    "declared_region": "Per gateway routing policy",
+    "approved_egress_tier": 1
+  },
+
+  "model_substitution": "never"
+}

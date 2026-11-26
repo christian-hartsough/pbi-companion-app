@@ -1,0 +1,30 @@
+// Enterprise endpoint: Claude in Amazon Bedrock.
+//
+// Auth uses the AWS credential chain with an IAM Identity Center (SSO) profile,
+// so people sign in with their work identity and no static AWS keys sit on the
+// device.
+{
+  "$schema": "../schema/endpoint.schema.json",
+  "schema_version": 1,
+  "display_name": "Contoso - Claude in Bedrock (us-east-1)",
+  "profile": "enterprise",
+  "provider": "bedrock",
+  "model": "anthropic.claude-opus-5-5",  // Bedrock model IDs carry the "anthropic." prefix
+
+  "connection": {
+    "aws_region": "us-east-1"
+  },
+
+  "auth": {
+    "method": "aws",
+    "profile": "contoso-bi"              // IAM Identity Center profile set up by IT
+  },
+
+  "data_handling": {
+    "declared_retention": "standard",
+    "declared_region": "us-east-1",
+    "approved_egress_tier": 1
+  },
+
+  "model_substitution": "never"
+}

@@ -1,0 +1,21 @@
+// Machine policy: people may plug in an endpoint, but only one IT has approved.
+//
+// Typical use: the organization runs a gateway per region, and each person plugs
+// in the one their team uses. Personal keys stay blocked, and sign-in is keyless.
+{
+  "$schema": "../schema/endpoint-policy.schema.json",
+  "schema_version": 1,
+  "allow_user_endpoint": true,
+  "max_egress_tier": 1,
+
+  "user_endpoint_rules": {
+    "allowed_profiles": ["enterprise"],                  // no personal endpoints on managed devices
+    "allowed_providers": ["gateway"],
+    "allowed_base_url_hosts": [                          // exact host names, no wildcards
+      "ai-gateway.contoso.example",
+      "ai-gateway-eu.contoso.example"
+    ],
+    "allowed_models": ["claude-opus-5-5", "claude-sonnet-5-5"],
+    "allowed_auth_methods": ["entra_id"]                 // keyless only
+  }
+}
