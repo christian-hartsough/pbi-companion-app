@@ -10,7 +10,7 @@ The decision backlog. Each item lists options, a recommendation and a status. Wh
 | [D-02](#d-02) | Allow same-endpoint model fallback when the model refuses? | No, keep it off | Open |
 | [D-03](#d-03) | Product and agent names | Decide before the first build | Open |
 | [D-04](#d-04) | UI shell: keep Streamlit or move to a desktop shell? | A native desktop app: Python core + TypeScript interface in a WebView2 window | Decided: [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
-| [D-05](#d-05) | How does the app talk to the model: official SDKs with our own loop, LangChain, or Pydantic AI? | Official SDKs with our own loop | Open |
+| [D-05](#d-05) | How does the app talk to the model: official SDKs with our own loop, or Pydantic AI on top of them? | Settle with the one-day bake-off (T-14); provisional lean Pydantic AI | Open |
 | [D-06](#d-06) | Machine policy delivery: ProgramData JSON, registry/ADMX, or both? | JSON first | Proposed |
 | [D-07](#d-07) | Split Full Model Access into local preview and data egress? | Yes | Proposed |
 | [D-08](#d-08) | Treat Studio page screenshots as data (Tier 2)? | Yes | Proposed |
@@ -80,26 +80,14 @@ This layer sits between our safety code and the model: every tool call the model
 | 8 | Dependencies and churn | Every package goes into the security review (SBOM) and needs updating. The POC already groups its LangChain updates in Dependabot ([inventory §25](../feature-inventory.md#25-developer--build--ci-features)). |
 | 9 | Porting the POC | The POC uses LangChain, but most of its value (guard, approvals, snapshots) is our own code either way. |
 
-**The options against those factors**
-
-| Factor | Official SDKs + our own loop | LangChain (the POC's choice) | Pydantic AI |
-|---|---|---|---|
-| Loop control | Full. The loop is a small piece of code we own. | The framework runs the loop; we hook into it. | The library runs the loop; approvals are built in (`requires_approval`). |
-| Hidden retries and fallbacks | Only what we write; SDK retries are a setting | Must be policed: fallback and retry wrappers exist | Check its retry settings [unverified] |
-| Claude-specific features | Available as soon as Anthropic ships them | Prompt caching and thinking supported; refusal handling unconfirmed | [unverified] |
-| Error detail | Typed SDK errors, directly | Wrapped | Wrapped [unverified] |
-| Every Claude host | A dedicated official client per host | Separate integration packages per host | [unverified] |
-| ChatGPT version later | We write one OpenAI adapter behind our interface: moderate work, done once | Swap the chat model class: least code | Swap the model: least code |
-| Audit and debugging | Direct | Extra layers | One extra layer |
-| Dependencies | Two vendor SDKs | Many packages | Fewer than LangChain, more than the SDKs |
-| Porting the POC | Rewrite the loop (small); governance ports | Least change | Rewrite the loop |
+**The options against those factors:** see [Official SDKs vs. Pydantic AI](../architecture/model-layer-sdks-vs-pydantic-ai.md), researched 2026-11-27. Pydantic AI runs on top of the same official Claude clients, so the choice is about who runs the agent loop and what comes built in. LangChain is off the shortlist: it puts the most layers between our safety code and the model, and adds nothing the other two lack.
 
 **Ruled out:**
 - **The Claude Agent SDK:** Claude Code as a library. It brings its own file and shell tools, and it is Claude-only.
 - **Managed Agents:** Anthropic hosts the loop and a cloud sandbox, but our tools must run on the user's machine next to Power BI Desktop.
 - **Anthropic's built-in tool-runner helper:** Claude-only, so it doesn't fit a loop that must also serve the ChatGPT version.
 
-**Recommendation: official SDKs with our own loop and our own model interface.** It wins every safety-critical factor (1 to 5, and 7). Its costs are bounded and one-off: write an OpenAI adapter when the ChatGPT version starts, and write a small loop now. The runner-up is Pydantic AI, if the ChatGPT version had to ship at the same time as Claude; verify its retry behavior and host coverage first. LangChain comes last: it puts the most layers between our safety code and the model, and it has a built-in fallback feature that ADR-0001 forbids.
+**Status: too close to call on paper.** A one-day bake-off (workboard T-14) builds the same thin slice both ways and runs five pass/fail checks. Provisional lean: Pydantic AI if it passes all five; the SDK route if it fails any safety check. An earlier version of this entry recommended the SDK route while half of Pydantic AI's column was still unverified ([PH-09](../../WORKBOARD.md#4-potholes)).
 
 Sources, checked 2026-11-27: [LangChain Anthropic integration](https://docs.langchain.com/oss/python/integrations/chat/anthropic), [LangChain prompt caching middleware](https://reference.langchain.com/python/langchain-anthropic/middleware/prompt_caching), [Pydantic AI deferred tools](https://ai.pydantic.dev/deferred-tools).
 
