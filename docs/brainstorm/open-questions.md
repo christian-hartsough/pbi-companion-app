@@ -134,7 +134,7 @@ Presets suggest `claude-opus-5-5`. The profile always names its model explicitly
 <a id="d-19"></a>
 ### D-19: Open WebUI
 
-**Decided 2026-11-27: not building on it** ([ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)). Open WebUI is a self-hosted, multi-user chat website that runs on a server. It can't reach each user's local Power BI Desktop, our approval gate, snapshots and undo would become plugins in its codebase, it is chat-only rather than a workbench, and its license requires keeping its branding unless you buy an enterprise license.
+**Decided 2026-11-27: not building on it** ([ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)). Open WebUI is a self-hosted, multi-user chat website that runs on a server. It can't reach each user's local Power BI Desktop, our approval gate, snapshots and undo would become plugins in its codebase, it is chat-only rather than a workbench, and its license requires keeping its branding unless you buy an enterprise license. Full comparison and interim guidance for people using it today: [Open WebUI vs. Option B](../architecture/open-webui-vs-option-b.md).
 
 <a id="d-20"></a>
 ### D-20: Remote editing service
