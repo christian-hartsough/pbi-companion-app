@@ -1,9 +1,9 @@
 """Live tier: the same controls against the real Claude API. Skipped unless RUN_LIVE=1.
 
-A run costs a few cents. It needs a key, either:
-- ANTHROPIC_API_KEY set in the environment, or
-- LIVE_KEY_FROM_PROXY=1 when a network proxy injects the key for api.anthropic.com
-  (the SDK then sends a dummy key, which the proxy replaces).
+A run costs a few cents. Two of the three tests need ANTHROPIC_API_KEY in the environment. In a
+Claude Code cloud session that has to be an environment variable in the environment's settings:
+network secrets can't be saved for Anthropic's own hosts (workboard PH-10). The wrong-key test needs
+no key at all.
 
 What only the real API can show: that adaptive thinking and effort are accepted through Pydantic AI,
 that a real tool-use round trip pauses for approval, and that prompt caching actually reads.
@@ -22,14 +22,14 @@ from harness.governance import Governance, GovernanceHooks, GovernedToolset
 from harness.scenario import make_agent, pbi_toolset, profile_with, read_log, stream_run
 
 LIVE = os.environ.get("RUN_LIVE") == "1"
-VIA_PROXY = os.environ.get("LIVE_KEY_FROM_PROXY") == "1"
-KEY = os.environ.get("ANTHROPIC_API_KEY") or ("dummy-replaced-by-proxy" if VIA_PROXY else None)
+KEY = os.environ.get("ANTHROPIC_API_KEY")
 
 pytestmark = [
     pytest.mark.anyio,
     pytest.mark.live,
-    pytest.mark.skipif(not (LIVE and KEY), reason="live tier: set RUN_LIVE=1 and provide a key (see module docstring)"),
+    pytest.mark.skipif(not LIVE, reason="live tier: set RUN_LIVE=1 (see module docstring)"),
 ]
+needs_key = pytest.mark.skipif(not KEY, reason="needs ANTHROPIC_API_KEY (see module docstring)")
 
 PROFILE = profile_with(max_retries=2, timeout_seconds=300, max_output_tokens=8000, effort="high")
 
@@ -40,6 +40,7 @@ STANDARD = ("Company DAX standard: name measures in Title Case; give every measu
 LONG_INSTRUCTIONS = "You review Power BI measures.\n" + STANDARD * 90
 
 
+@needs_key
 async def test_live_approval_round_trip(tmp_path):
     gov = Governance()
     model, settings = build_model(PROFILE, api_key=KEY)
@@ -60,6 +61,7 @@ async def test_live_approval_round_trip(tmp_path):
         await model.client.close()
 
 
+@needs_key
 async def test_live_prompt_caching_reads_on_the_second_request():
     model, settings = build_model(PROFILE, api_key=KEY)
     settings["anthropic_cache_instructions"] = True
@@ -72,8 +74,8 @@ async def test_live_prompt_caching_reads_on_the_second_request():
         await model.client.close()
 
 
-@pytest.mark.skipif(VIA_PROXY, reason="the proxy would replace the bad key")
 async def test_live_wrong_key_is_an_authentication_error():
+    # An explicit api_key always wins over ANTHROPIC_API_KEY, so this sends only the invalid key.
     model, settings = build_model(PROFILE, api_key="sk-ant-deliberately-invalid")
     agent = Agent(model, model_settings=settings)
     try:

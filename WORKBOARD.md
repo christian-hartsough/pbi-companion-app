@@ -27,7 +27,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 | ID | Task | Pri | Status | Needs | Links |
 |---|---|---|---|---|---|
-| T-14 | Pydantic AI limit tests. Offline suite done: 46 of 46 pass, no walls. Left: run the live tier against the real Claude API | P0 | Doing | A Claude API key (a few cents) | [Limit tests](spikes/pydantic-ai-limits/README.md) |
+| T-14 | Pydantic AI limit tests. Offline: 46 of 46 pass, no walls. Live: 1 of 3 passed (a real 401 is classified correctly); the approval round trip and the caching check need a key | P0 | Doing | `ANTHROPIC_API_KEY` as an environment variable, then a new session ([PH-10](#4-potholes)) | [Limit tests](spikes/pydantic-ai-limits/README.md), [catalog](docs/testing/README.md) |
 | T-02 | Confirm the model layer: Pydantic AI on the official SDKs unless T-14 or T-15 finds a wall. Record it as an ADR and amend ADR-0004 (Pydantic AI's model layer becomes our model interface). | P0 | Todo | T-14, T-15 | [D-05](docs/brainstorm/open-questions.md#d-05), [comparison](docs/architecture/model-layer-sdks-vs-pydantic-ai.md) |
 | T-15 | Windows check: run the limit harness against Microsoft's real Power BI Modeling MCP server with Power BI Desktop open, and package the harness as a Windows build to see its size and antivirus behavior | P0 | Todo | The Windows machine ([PH-08](#4-potholes)) | [Not yet vetted](spikes/pydantic-ai-limits/README.md#not-yet-vetted) |
 | T-12 | Define the internal model interface (messages, tools, streaming events, usage, errors) and a fake provider for tests | P1 | Todo | T-02 | [ADR-0004](docs/adr/0004-claude-first-chatgpt-later.md) |
@@ -51,6 +51,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-27 | This workboard, CLAUDE.md, and the link checker in `tools/` | Decision log row 16 |
 | 2026-11-27 | **T-01:** Claude now, a ChatGPT version later, never as a fallback | [ADR-0004](docs/adr/0004-claude-first-chatgpt-later.md), decision log row 17 |
 | 2026-11-27 | Owner fields removed from tracking (one-person project) | Decision log row 18 |
+| 2026-11-27 | Test catalog with run log, enforced by `tools/check_test_catalog.py`; first live test passed | [Test catalog](docs/testing/README.md), decision log row 21 |
 | 2026-11-27 | Pydantic AI limit suite, offline: 46 of 46 pass, no walls; rule R-14 added | [Limit tests](spikes/pydantic-ai-limits/README.md), decision log rows 19-20 |
 
 ## 2. Decisions waiting
@@ -88,6 +89,7 @@ Things that bit us, or nearly did, and the rule each one produced.
 | PH-07 | PBIP projects in OneDrive or SharePoint sync folders break: locks, half-synced projects, no merge. | PBIP lives in git ([ADR-0003](docs/adr/0003-deployment-tiers-and-file-storage.md)). |
 | PH-08 | The cloud session runs Linux. Power BI Desktop and WebView2 only run on Windows. | Windows-only work (the spike, Desktop testing) happens on the Windows machine. Keep the core testable on Linux. |
 | PH-09 | T-02 got a recommendation (official SDKs) while half of Pydantic AI's column was still marked unverified. Filling it in changed the picture: Pydantic AI runs on the same SDKs. | No recommendation until every major variable is known and vetted ([R-14](#5-working-rules)). Settle close calls with a test (T-14). |
+| PH-10 | The secure key form refused a Claude API key: credentials can't be saved as network secrets for Anthropic's own hosts, and the proxy never adds one to requests to api.anthropic.com. | A Claude API key goes in an environment variable (`ANTHROPIC_API_KEY`) in the environment's settings, where every session and command on that environment can read it. Prefer a dedicated key with a spend limit, removed when no longer needed. |
 
 ## 5. Working rules
 
@@ -103,7 +105,10 @@ Things that bit us, or nearly did, and the rule each one produced.
 **Facts and claims**
 - **R-05** Claims about outside products carry a source and a date. Unverified claims are labeled as such ([PH-05](#4-potholes)).
 - **R-06** Claims about the POC are tagged **[verify in POC]** until checked against its code ([PH-02](#4-potholes)).
-- **R-07** If a rule can be checked by a script, write the check. Today that's `tools/validate_config.py`, `tools/check_links.py`, and the Pydantic AI limit suite (`spikes/pydantic-ai-limits`), which is rerun whenever the model layer or its versions change. The no-port smoke test comes later.
+- **R-07** If a rule can be checked by a script, write the check. Today that's `tools/validate_config.py`, `tools/check_links.py`, `tools/check_test_catalog.py`, and the Pydantic AI limit suite (`spikes/pydantic-ai-limits`), which is rerun whenever the model layer or its versions change. The no-port smoke test comes later.
+
+**Testing**
+- **R-15** Every test is documented in the [test catalog](docs/testing/README.md): what it proves, the requirement it covers, and its latest result. `tools/check_test_catalog.py` enforces it.
 
 **Bugs**
 - **R-08** Every bug gets a root cause, not just a fix. If it could happen again, add a pothole and a rule or test.
@@ -122,6 +127,7 @@ Things that bit us, or nearly did, and the rule each one produced.
 ```text
 python tools/validate_config.py
 python tools/check_links.py
+python tools/check_test_catalog.py
 ```
 
 ## 6. Session notes
