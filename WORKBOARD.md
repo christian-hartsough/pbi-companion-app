@@ -1,0 +1,122 @@
+# Workboard
+
+One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
+
+- **Current phase:** 0, closing blockers ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
+- **Last updated:** 2026-11-27
+
+## How to use this board
+
+- **Start of a session:** read [Tasks](#1-tasks), [Potholes](#4-potholes) and [Working rules](#5-working-rules).
+- **During:** new work gets an ID and a priority before it starts ([R-01](#5-working-rules)).
+- **End of a session:** update statuses, move finished work to Done, add any new potholes, run the checks, commit.
+
+| Prefix | Meaning | | Priority | Meaning |
+|---|---|---|---|---|
+| T- | Task | | **P0** | Blocks other work. Do first. |
+| B- | Bug | | **P1** | Needed for the current phase |
+| PH- | Pothole (lesson learned) | | **P2** | Needed for the next phase, or reduces a known risk |
+| R- | Working rule | | **P3** | Later |
+| D- | Open question ([backlog](docs/brainstorm/open-questions.md)) | | | |
+
+Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
+
+## 1. Tasks
+
+### Now and next
+
+| ID | Task | Pri | Status | Owner | Needs | Links |
+|---|---|---|---|---|---|---|
+| T-01 | Decide which endpoints we support: Claude on any host, or any LLM. Record it as an ADR. | P0 | Todo | Project owner (Claude recommends Claude on any host) | | [D-01](docs/brainstorm/open-questions.md#d-01) |
+| T-02 | Decide the agent framework: official Anthropic SDK or LangChain. Record it as an ADR. | P0 | Todo | Project owner (Claude recommends the official SDK) | | [D-05](docs/brainstorm/open-questions.md#d-05) |
+| T-03 | Tag every feature in the inventory as v1, later or cut | P1 | Todo | Both | | [Inventory](docs/feature-inventory.md) |
+| T-04 | Run the two-day window-shell spike (pywebview vs. PyTauri) and try the chat building blocks | P1 | Todo | Claude builds; project owner runs it on Windows | T-01, T-02, a Windows machine ([PH-08](#4-potholes)) | [Plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases), [D-21](docs/brainstorm/open-questions.md#d-21), [D-22](docs/brainstorm/open-questions.md#d-22) |
+| T-05 | Add CI that runs `validate_config.py` and `check_links.py` on every push | P2 | Todo | Claude | | [R-07](#5-working-rules) |
+| T-06 | Check the brief's **[verify in POC]** items against the POC code: Streamlit binding and usage stats, Studio screenshots in Standard mode, Studio file confinement | P2 | Blocked | Project owner | Access to the POC source | [Brief §7.3](docs/enterprise/enterprise-readiness-brief.md#73-local-ui-channel) |
+| T-07 | Confirm the license and support status of Microsoft's Power BI Modeling MCP server and the Desktop bridge CLI | P2 | Todo | Claude | | [Brief §12](docs/enterprise/enterprise-readiness-brief.md#12-software-supply-chain-and-distribution) |
+| T-08 | Pick the product and agent names | P2 | Todo | Project owner | | [D-03](docs/brainstorm/open-questions.md#d-03) |
+| T-09 | Give the coworker the interim Open WebUI guidance and collect what works for him | P2 | Todo | Project owner | | [Guidance](docs/architecture/open-webui-vs-native-desktop-app.md#5-using-open-webui-today-interim-guidance) |
+| T-10 | Decide whether to allow same-endpoint refusal fallback, using pilot data | P3 | Later | Project owner | Pilot | [D-02](docs/brainstorm/open-questions.md#d-02) |
+| T-11 | Strict tier: choose how the app detects a multi-session host | P3 | Later | Claude | T-04 | [ADR-0003](docs/adr/0003-deployment-tiers-and-file-storage.md) |
+
+### Done
+
+| When | What | Where |
+|---|---|---|
+| 2026-11-26 | Repo set up; Enterprise Readiness Brief v0.1; ADR-0001 (one endpoint, no fallback); endpoint contract and validator | [Session notes](docs/brainstorm/sessions/2026-11-26-kickoff.md) |
+| 2026-11-27 | UI and hosting decisions (ADR-0002, ADR-0003); delivery plan; Open WebUI comparison; "Option B" renamed to "native desktop app" | [Session notes](docs/brainstorm/sessions/2026-11-27-ui-and-hosting.md) |
+| 2026-11-27 | This workboard, CLAUDE.md, and the link checker in `tools/` | Decision log row 16 |
+
+## 2. Decisions waiting on someone
+
+The details and recommendations are in the [backlog](docs/brainstorm/open-questions.md).
+
+| Group | Items |
+|---|---|
+| **Blocking (P0):** decide now | [D-01](docs/brainstorm/open-questions.md#d-01) endpoint scope · [D-05](docs/brainstorm/open-questions.md#d-05) agent framework |
+| **Answered by the spike** | [D-21](docs/brainstorm/open-questions.md#d-21) window shell · [D-22](docs/brainstorm/open-questions.md#d-22) chat building blocks · [D-11](docs/brainstorm/open-questions.md#d-11) packaging |
+| **Proposed:** these become decisions unless someone objects | [D-06](docs/brainstorm/open-questions.md#d-06) policy delivery · [D-07](docs/brainstorm/open-questions.md#d-07) split Full Model Access · [D-08](docs/brainstorm/open-questions.md#d-08) screenshots are data · [D-10](docs/brainstorm/open-questions.md#d-10) audit redaction · [D-17](docs/brainstorm/open-questions.md#d-17) preset model |
+| **Needs research** | [D-12](docs/brainstorm/open-questions.md#d-12) sensitivity labels · [D-13](docs/brainstorm/open-questions.md#d-13) keyless first-party auth |
+| **Later** | [D-02](docs/brainstorm/open-questions.md#d-02) refusal fallback · [D-03](docs/brainstorm/open-questions.md#d-03) names · [D-09](docs/brainstorm/open-questions.md#d-09) transcripts at rest |
+
+## 3. Bugs and fixes
+
+Every bug records its root cause, not just the fix. If it could happen again, it also gets a pothole and a rule or test ([R-08](#5-working-rules)).
+
+| ID | Found | Symptom | Root cause | Fix | Status |
+|---|---|---|---|---|---|
+| B-01 | 2026-11-27 | `validate_config.py` printed whole documents in some rejection messages | Validator messages for `not` rules echo the full instance | Messages shortened to one line | Done |
+
+## 4. Potholes
+
+Things that bit us, or nearly did, and the rule each one produced.
+
+| ID | What happened | What we do now |
+|---|---|---|
+| PH-01 | Two different things were both called "Option B": the UI choice and option B of D-01. | Name things for what they are. Letters only label options inside one question ([R-04](#5-working-rules)). |
+| PH-02 | Claims about the POC came from the feature inventory, not its code. | Tag them **[verify in POC]** until checked ([R-06](#5-working-rules), T-06). |
+| PH-03 | tabulareditor.com didn't resolve from the cloud session, so vendor pages couldn't be read. | Fall back to search results, label the findings as unverified, or ask the project owner to paste the page. |
+| PH-04 | "Fallback" meant three different things: another endpoint, another model on refusal, and a retry. | Define terms in the ADR. A retry is never a fallback ([ADR-0001](docs/adr/0001-single-llm-endpoint-no-fallback.md)). |
+| PH-05 | Outside facts move fast (preview MCP servers, Open WebUI releases, model versions), and one claim from memory was wrong: WebView2 updates through Microsoft's own updater, not Windows Update. | Cite a source and a date. Re-check before building on it ([R-05](#5-working-rules)). |
+| PH-06 | "No network port" was nearly overstated: pywebview starts its own file server when pages load from relative paths. | Prove claims with a test (the no-port smoke test, [R-07](#5-working-rules)). |
+| PH-07 | PBIP projects in OneDrive or SharePoint sync folders break: locks, half-synced projects, no merge. | PBIP lives in git ([ADR-0003](docs/adr/0003-deployment-tiers-and-file-storage.md)). |
+| PH-08 | The cloud session runs Linux. Power BI Desktop and WebView2 only run on Windows. | Windows-only work (the spike, Desktop testing) is planned for the project owner's machine. Keep the core testable on Linux. |
+
+## 5. Working rules
+
+**Planning**
+- **R-01** Work the task list top-down: finish P0 before starting P2. Anything new gets an ID and a priority before work starts.
+- **R-02** One source of truth per topic. Tasks, bugs, potholes and rules live here. Decisions live in the [decision log](docs/decisions.md). Open questions live in the [backlog](docs/brainstorm/open-questions.md). Phases live in the [delivery plan](docs/plan/delivery-plan.md). Link to them; don't copy.
+
+**Decisions**
+- **R-03** A decision isn't made until it has a row in the decision log with a one-line "why". Big ones also get an ADR.
+- **R-04** Name things for what they are ([PH-01](#4-potholes)).
+
+**Facts and claims**
+- **R-05** Claims about outside products carry a source and a date. Unverified claims are labeled as such ([PH-05](#4-potholes)).
+- **R-06** Claims about the POC are tagged **[verify in POC]** until checked against its code ([PH-02](#4-potholes)).
+- **R-07** If a rule can be checked by a script, write the check. Today that's `tools/validate_config.py` and `tools/check_links.py`; the no-port smoke test comes later.
+
+**Bugs**
+- **R-08** Every bug gets a root cause, not just a fix. If it could happen again, add a pothole and a rule or test.
+
+**Sessions**
+- **R-09** **Start:** read the tasks, potholes and rules, plus the latest session note. **End:** update this board, add a session note if anything was decided, run the checks, then commit and push.
+- **R-10** Keep the docs in sync. When a decision changes the brief, plan or spec, update them in the same commit.
+
+**Safety and style**
+- **R-11** No secrets, real customer data or real model content in the repo. Examples use Contoso and `.example` domains.
+- **R-12** The one-endpoint rule applies to tooling too: no example, script or test configures a fallback.
+- **R-13** DAX in the docs starts with the measure name (`Measure Name =`), so it pastes cleanly into Power BI.
+
+**Checks to run before committing**
+
+```text
+python tools/validate_config.py
+python tools/check_links.py
+```
+
+## 6. Session notes
+
+- [2026-11-27: Interface architecture and hosting](docs/brainstorm/sessions/2026-11-27-ui-and-hosting.md)
+- [2026-11-26: Kickoff](docs/brainstorm/sessions/2026-11-26-kickoff.md)
