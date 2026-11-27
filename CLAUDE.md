@@ -1,0 +1,29 @@
+# CLAUDE.md
+
+This repo holds the design and, later, the build of a governed AI companion for Power BI Desktop. The map is in [README.md](README.md).
+
+## Every session
+
+1. Read [WORKBOARD.md](WORKBOARD.md): the task list, the potholes and the working rules. Follow the rules.
+2. Skim the newest note in `docs/brainstorm/sessions/`.
+3. Before finishing:
+   - Update WORKBOARD.md: statuses, Done, any new potholes.
+   - Add a row to `docs/decisions.md` for any decision made, and a session note.
+   - Run the checks below.
+   - Commit and push to the session branch.
+
+## Checks
+
+```text
+python tools/validate_config.py
+python tools/check_links.py
+```
+
+## Rules that matter most (the full list is in WORKBOARD.md §5)
+
+- **One LLM endpoint, no fallback** ([ADR-0001](docs/adr/0001-single-llm-endpoint-no-fallback.md)). No code, config, example or test adds a second endpoint or a model substitution.
+- **Decisions need a row** in `docs/decisions.md` with a one-line "why".
+- **Name things for what they are.** No letter labels outside a single question.
+- **Cite outside claims.** Claims about outside products need a source and a date. Claims about the POC are tagged **[verify in POC]**.
+- **No secrets, real customer data or real model content.** Examples use Contoso and `.example` domains.
+- **This cloud session is Linux.** Power BI Desktop and WebView2 work happens on the project owner's Windows machine.
