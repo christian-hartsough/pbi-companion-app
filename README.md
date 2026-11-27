@@ -19,7 +19,8 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 
 | Path | What lives there |
 |---|---|
-| [`docs/decisions.md`](docs/decisions.md) | **Start here:** every decision so far, and why, in one table. |
+| [`WORKBOARD.md`](WORKBOARD.md) | **Start here:** prioritized tasks, bugs, potholes (lessons learned) and our working rules. |
+| [`docs/decisions.md`](docs/decisions.md) | Every decision so far, and why, in one table. |
 | [`docs/plan/delivery-plan.md`](docs/plan/delivery-plan.md) | Build plan for the native desktop app and the future Strict (cloud PC) tier. |
 | [`docs/feature-inventory.md`](docs/feature-inventory.md) | Baseline feature inventory imported from the POC: the "what". |
 | [`docs/enterprise/enterprise-readiness-brief.md`](docs/enterprise/enterprise-readiness-brief.md) | The document a security, IT or governance reviewer reads to approve the app. |
@@ -30,28 +31,26 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 | [`docs/brainstorm/sessions/`](docs/brainstorm/sessions/) | Dated notes from each working session. |
 | [`config/`](config/) | JSON Schemas and commented examples for endpoint profiles and endpoint policy. |
 | [`tools/validate_config.py`](tools/validate_config.py) | Checks the examples against the schemas and proves bad configs (including fallbacks) are rejected. |
+| [`tools/check_links.py`](tools/check_links.py) | Checks that every relative link and anchor in the docs resolves. |
+| [`CLAUDE.md`](CLAUDE.md) | Instructions Claude Code loads at the start of every session, pointing it at the workboard and rules. |
 
 ## How we work
 
 ```text
-idea -> open question (D-xx) -> decision (ADR) -> spec -> build
+idea -> open question (D-xx) -> decision (decision log + ADR if big) -> spec -> build
 ```
 
-- Brainstorm notes go in `docs/brainstorm/sessions/YYYY-MM-DD-topic.md`.
-- Anything that needs a call becomes a numbered item in `open-questions.md`, with a recommendation.
-- Once decided, it becomes an ADR. Specs and the brief link to ADRs instead of restating them.
-- Status tags used across the docs: **[POC]** exists in the proof of concept, **[Planned]** proposed here and not built, **[Open]** needs a decision.
+- The working rules, priorities and lessons learned are in [WORKBOARD.md](WORKBOARD.md#5-working-rules).
+- Status tags used across the docs: **[POC]** exists in the proof of concept, **[Planned]** proposed and not built, **[Open]** needs a decision, **[verify in POC]** not yet checked against the POC's code.
 
-## Checking the config contracts
+## Checks
 
 ```text
 pip install "jsonschema>=4.18"
 python tools/validate_config.py
+python tools/check_links.py
 ```
 
 ## Next up
 
-Phase 0 of the [delivery plan](docs/plan/delivery-plan.md):
-- Decide D-01 (Claude on any host vs. any LLM) and D-05 (official SDK vs. LangChain). Both shape the Python core.
-- Walk the feature inventory section by section and tag each feature v1 / later / cut.
-- Then run the two-day window-shell spike (pywebview vs. PyTauri).
+See the task list in [WORKBOARD.md](WORKBOARD.md#1-tasks).

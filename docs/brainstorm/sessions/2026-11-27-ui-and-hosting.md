@@ -15,6 +15,12 @@
 
 An open-source, self-hosted chat website, similar to ChatGPT, that a company runs on its own server. Many users share one installation through their browsers, and it connects to whichever AI models the admins configure. It is a shared web application, not a computer, so it can't run Power BI Desktop. A cloud PC is the opposite: a whole Windows computer per user, running any Windows app, our app included, unchanged.
 
+## Also decided
+
+- **Option B renamed** to "native desktop app", so it's named for what it is.
+- **Added an Open WebUI comparison** with interim guidance for colleagues using it today: [Open WebUI vs. the native desktop app](../../architecture/open-webui-vs-native-desktop-app.md).
+- **Started [WORKBOARD.md](../../../WORKBOARD.md)** for tasks, bugs, potholes and working rules, and added [CLAUDE.md](../../../CLAUDE.md) so every session follows them (decision log row 16).
+
 ## Next session
 
 1. Decide [D-01](../open-questions.md#d-01) and [D-05](../open-questions.md#d-05).
