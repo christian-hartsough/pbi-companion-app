@@ -24,6 +24,7 @@ from pydantic_ai.exceptions import (
     ModelConnectionError,
     ModelNotFoundError,
     ModelOverloadedError,
+    ModelQuotaExceededError,
     ModelRateLimitError,
     ModelRequestRejectedError,
     ModelTimeoutError,
@@ -128,6 +129,36 @@ async def test_client_errors_are_not_retried(tmp_path, status, expected):
         with pytest.raises(expected):
             await r.run("Hello")
         assert len(r.api.message_requests) == 1
+
+
+# --- out of credit or over a spend limit: its own error, so the user is told what to fix -------------
+
+# The exact message the real API sent for an account with no credit (live run on Windows, 2026-11-27).
+CREDIT_TOO_LOW = ("Your credit balance is too low to access the Anthropic API. "
+                  "Please go to Plans & Billing to upgrade or purchase credits.")
+
+
+@pytest.mark.parametrize(("status", "error_type", "message"), [
+    (400, "invalid_request_error", CREDIT_TOO_LOW),    # what the real API sends: a 400 known only by its message
+    (402, "billing_error", "scripted billing error"),  # the documented billing error type
+])
+async def test_out_of_credit_is_a_quota_error_and_is_not_retried(tmp_path, status, error_type, message):
+    turn = Turn(status=status, error_type=error_type, error_message=message)
+    async with rig(tmp_path, turn, profile=profile_with(max_retries=2)) as r:
+        with pytest.raises(ModelQuotaExceededError):
+            await r.run("Hello")
+        assert len(r.api.message_requests) == 1  # one request: retrying can't fix a billing problem
+
+
+async def test_spend_cap_is_a_quota_error_after_the_usual_rate_limit_retries(tmp_path):
+    # The monthly spend cap arrives as a 429 rate_limit_error. The SDK retries every 429 (bounded, same
+    # endpoint and model) before Pydantic AI names it a quota error. This pins that library default.
+    cap = Turn(status=429, error_message="scripted spend cap", headers={"retry-after-ms": "1"},
+               error_details={"error_code": "enforced_spend_limit_reached"})
+    async with rig(tmp_path, cap, cap, cap, profile=profile_with(max_retries=2)) as r:
+        with pytest.raises(ModelQuotaExceededError):
+            await r.run("Hello")
+        assert len(r.api.message_requests) == 3  # the first try plus two retries, then it stops
 
 
 async def test_overload_retries_are_bounded_and_stay_on_the_same_model(tmp_path):

@@ -73,3 +73,15 @@ An open-source, self-hosted chat website, similar to ChatGPT, that a company run
   - **Cause:** asyncio's default loop on Windows connects through `ConnectEx`, which raises no `socket.connect` audit event (B-02).
   - **Fix:** the test now also records `sock_connect` on both asyncio loop families.
   - **Why it failed instead of passing:** it requires the endpoint connection to be seen, so it failed loudly. That became rule R-16 (decision log row 24).
+
+## Live run on Windows
+
+- **Offline suite on Windows: 46 of 46** after the B-02 fix.
+- **Live tier:**
+  - The wrong-key test passed.
+  - The API refused the other two with "Your credit balance is too low to access the Anthropic API". The test account has no API credit. API use is billed in the Claude Console, separately from a Claude.ai subscription.
+- **What it taught us:** out of credit is its own failure class.
+  - Pydantic AI maps it to `ModelQuotaExceededError`, and the SDK doesn't retry it.
+  - The fake didn't have this class, so three offline cases now cover it (49 of 49 on Linux).
+  - The spec's failure table has a new `quota_exhausted` row.
+- **Instruction fixes (PH-15):** every command block now starts by changing to its folder by full path, and a line that waits for input comes last in its block.
