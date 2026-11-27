@@ -13,11 +13,14 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 3. **Metadata by default, data by policy.** Only model metadata leaves the device unless an administrator explicitly allows more.
 4. **Enforced in code, not in prompts.** Approvals, read-only mode and policy limits are checks in code paths, not instructions to the model.
 5. **Useful without AI.** Health checks, the model map, the DAX Workshop, validation and undo run locally and keep working when the endpoint does not.
+6. **No server to attack.** The interface runs in a native window with no network port ([ADR-0002](docs/adr/0002-ui-architecture-python-core-webview2.md)), one user per machine, on a laptop or a managed cloud PC ([ADR-0003](docs/adr/0003-deployment-tiers-and-file-storage.md)).
 
 ## Repository map
 
 | Path | What lives there |
 |---|---|
+| [`docs/decisions.md`](docs/decisions.md) | **Start here:** every decision so far, and why, in one table. |
+| [`docs/plan/delivery-plan.md`](docs/plan/delivery-plan.md) | Build plan for Option B and the future Strict (cloud PC) tier. |
 | [`docs/feature-inventory.md`](docs/feature-inventory.md) | Baseline feature inventory imported from the POC: the "what". |
 | [`docs/enterprise/enterprise-readiness-brief.md`](docs/enterprise/enterprise-readiness-brief.md) | The document a security, IT or governance reviewer reads to approve the app. |
 | [`docs/architecture/llm-endpoint.md`](docs/architecture/llm-endpoint.md) | Spec for the plug-in endpoint: hosts, auth, preflight, failure behavior. |
@@ -47,5 +50,7 @@ python tools/validate_config.py
 
 ## Next up
 
-- Decide D-01 (Claude on any host vs. any LLM), D-04 (UI shell) and D-05 (agent framework). They shape everything downstream.
+Phase 0 of the [delivery plan](docs/plan/delivery-plan.md):
+- Decide D-01 (Claude on any host vs. any LLM) and D-05 (official SDK vs. LangChain). Both shape the Python core.
 - Walk the feature inventory section by section and tag each feature v1 / later / cut.
+- Then run the two-day window-shell spike (pywebview vs. PyTauri).
