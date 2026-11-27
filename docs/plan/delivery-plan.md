@@ -49,9 +49,9 @@ flowchart LR
 
 | Phase | Goal | Main work | Done when |
 |---|---|---|---|
-| **0. Close blockers** | Settle what shapes the core | Decide [D-01](../brainstorm/open-questions.md#d-01) (Claude on any host or any LLM) and [D-05](../brainstorm/open-questions.md#d-05) (official SDK or LangChain) | Both recorded as ADRs |
+| **0. Close blockers** | Settle what shapes the core | [D-01](../brainstorm/open-questions.md#d-01) decided: Claude now, ChatGPT version later ([ADR-0004](../adr/0004-claude-first-chatgpt-later.md)). Decide [D-05](../brainstorm/open-questions.md#d-05) (how the app talks to the model) | D-05 recorded as an ADR |
 | **1. Spike** (2-day time box) | Pick the window shell and chat building blocks | Build the same thin slice in pywebview and in PyTauri, and try assistant-ui and CopilotKit against it (tests below) | Shell and chat approach recorded as an ADR; packaging question [D-11](../brainstorm/open-questions.md#d-11) answered |
-| **2. Core** | A headless Python core | Endpoint client with preflight and failure classes; governance ported from the POC; MCP session; local stores; the command and event API; tests with no UI | A scripted session runs end to end with no window: propose → approve → write → undo, with paired audit events |
+| **2. Core** | A headless Python core | The internal model interface ([ADR-0004](../adr/0004-claude-first-chatgpt-later.md)) with the Claude adapter and a fake provider for tests; endpoint client with preflight and failure classes; governance ported from the POC; MCP session; local stores; the command and event API; tests with no UI | A scripted session runs end to end with no window: propose → approve → write → undo, with paired audit events |
 | **3. Interface MVP** | The pilot-critical screens | Chat with approval cards, the endpoint card, **Settings > Endpoint** (plug-in flow), Workshop Focus with the Monaco DAX editor | A real Desktop model can be edited through approved changes |
 | **4. Interface parity** | The rest of the v1 inventory | Rolodex and Compare, History and Undo, the model map (ported), Health, the Relationship builder, Report Studio | Every feature tagged v1 in the inventory is present |
 | **5. Hardening (Standard tier)** | Enterprise-ready on laptops | Machine policy layer (tighten-only); signed, packaged build; bundled and pinned MCP runtime; Event Log channel; egress tiers and the Full Model Access split ([D-07](../brainstorm/open-questions.md#d-07)); first-run notice; no-port smoke test; synced-folder warning for PBIP projects | Every **[Planned]** v1 item in the brief is closed or explicitly deferred |
@@ -97,6 +97,7 @@ The same app, deployed where users can't tamper with it. It goes on the roadmap 
 
 - **Pull-request mode** ([D-20](../brainstorm/open-questions.md#d-20)): for teams on PBIP and git, a server-side agent proposes changes as pull requests, people review the diffs, and Fabric's git integration deploys to a dev workspace for validation.
 - **MCP Apps entry point:** expose the governed tools inside Claude Desktop or VS Code for power users, without replacing the app.
+- **ChatGPT version:** an OpenAI and Azure OpenAI adapter behind the same model interface, offered only after its own validation ([ADR-0004](../adr/0004-claude-first-chatgpt-later.md)).
 
 ## 5. Risks to the plan
 

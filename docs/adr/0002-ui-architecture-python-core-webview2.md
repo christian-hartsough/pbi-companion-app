@@ -2,7 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-27
-- **Deciders:** Project owner
 - **Related:** open questions [D-04](../brainstorm/open-questions.md#d-04), [D-19](../brainstorm/open-questions.md#d-19), [D-21](../brainstorm/open-questions.md#d-21), [D-22](../brainstorm/open-questions.md#d-22) · [Brief §7.3](../enterprise/enterprise-readiness-brief.md#73-local-ui-channel) · [Delivery plan](../plan/delivery-plan.md)
 
 ## Context

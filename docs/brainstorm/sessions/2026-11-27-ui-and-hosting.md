@@ -1,6 +1,5 @@
 # 2026-11-27: Interface architecture and hosting
 
-- **Participants:** project owner; Claude (pairing)
 - **Outcome:** decisions 6 to 15 in the [decision log](../../decisions.md); [ADR-0002](../../adr/0002-ui-architecture-python-core-webview2.md); [ADR-0003](../../adr/0003-deployment-tiers-and-file-storage.md); [delivery plan](../../plan/delivery-plan.md)
 
 ## Questions we worked through
@@ -20,6 +19,9 @@ An open-source, self-hosted chat website, similar to ChatGPT, that a company run
 - **Option B renamed** to "native desktop app", so it's named for what it is.
 - **Added an Open WebUI comparison** with interim guidance for colleagues using it today: [Open WebUI vs. the native desktop app](../../architecture/open-webui-vs-native-desktop-app.md).
 - **Started [WORKBOARD.md](../../../WORKBOARD.md)** for tasks, bugs, potholes and working rules, and added [CLAUDE.md](../../../CLAUDE.md) so every session follows them (decision log row 16).
+- **Claude now, a ChatGPT version later** ([ADR-0004](../../adr/0004-claude-first-chatgpt-later.md)): one model interface in the core, an OpenAI adapter later, never a fallback. Closes D-01 and T-01.
+- **Owner fields removed** from the workboard, ADRs and notes: one person works on this (decision log row 18).
+- **T-02 factors written up** in [D-05](../open-questions.md#d-05): official SDKs with our own loop recommended; Pydantic AI runner-up; LangChain last.
 
 ## Next session
 
