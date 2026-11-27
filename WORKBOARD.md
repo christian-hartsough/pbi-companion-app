@@ -27,7 +27,8 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 | ID | Task | Pri | Status | Needs | Links |
 |---|---|---|---|---|---|
-| T-02 | Decide how the app talks to the model: official SDKs with our own loop, LangChain, or Pydantic AI. Claude recommends official SDKs with our own loop. Record it as an ADR. | P0 | Todo | | [D-05](docs/brainstorm/open-questions.md#d-05) |
+| T-14 | Bake-off: build the same thin slice with the official SDKs and with Pydantic AI, then run the five pass/fail checks | P0 | Todo | A Claude API key for testing | [Comparison §6](docs/architecture/model-layer-sdks-vs-pydantic-ai.md#6-the-bake-off-t-14) |
+| T-02 | Decide how the app talks to the model, using the bake-off results. Record it as an ADR (amend ADR-0004 if Pydantic AI wins). | P0 | Todo | T-14 | [D-05](docs/brainstorm/open-questions.md#d-05), [comparison](docs/architecture/model-layer-sdks-vs-pydantic-ai.md) |
 | T-12 | Define the internal model interface (messages, tools, streaming events, usage, errors) and a fake provider for tests | P1 | Todo | T-02 | [ADR-0004](docs/adr/0004-claude-first-chatgpt-later.md) |
 | T-03 | Tag every feature in the inventory as v1, later or cut | P1 | Todo | | [Inventory](docs/feature-inventory.md) |
 | T-04 | Run the two-day window-shell spike (pywebview vs. PyTauri) and try the chat building blocks | P1 | Todo | T-02, the Windows machine ([PH-08](#4-potholes)) | [Plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases), [D-21](docs/brainstorm/open-questions.md#d-21), [D-22](docs/brainstorm/open-questions.md#d-22) |
@@ -56,7 +57,7 @@ The details and recommendations are in the [backlog](docs/brainstorm/open-questi
 
 | Group | Items |
 |---|---|
-| **Blocking (P0):** decide now | [D-05](docs/brainstorm/open-questions.md#d-05) how the app talks to the model |
+| **Blocking (P0):** decide now | [D-05](docs/brainstorm/open-questions.md#d-05) how the app talks to the model (settled by the T-14 bake-off) |
 | **Answered by the spike** | [D-21](docs/brainstorm/open-questions.md#d-21) window shell · [D-22](docs/brainstorm/open-questions.md#d-22) chat building blocks · [D-11](docs/brainstorm/open-questions.md#d-11) packaging |
 | **Proposed:** these become decisions unless overruled | [D-06](docs/brainstorm/open-questions.md#d-06) policy delivery · [D-07](docs/brainstorm/open-questions.md#d-07) split Full Model Access · [D-08](docs/brainstorm/open-questions.md#d-08) screenshots are data · [D-10](docs/brainstorm/open-questions.md#d-10) audit redaction · [D-17](docs/brainstorm/open-questions.md#d-17) preset model |
 | **Needs research** | [D-12](docs/brainstorm/open-questions.md#d-12) sensitivity labels · [D-13](docs/brainstorm/open-questions.md#d-13) keyless first-party auth |
@@ -84,6 +85,7 @@ Things that bit us, or nearly did, and the rule each one produced.
 | PH-06 | "No network port" was nearly overstated: pywebview starts its own file server when pages load from relative paths. | Prove claims with a test (the no-port smoke test, [R-07](#5-working-rules)). |
 | PH-07 | PBIP projects in OneDrive or SharePoint sync folders break: locks, half-synced projects, no merge. | PBIP lives in git ([ADR-0003](docs/adr/0003-deployment-tiers-and-file-storage.md)). |
 | PH-08 | The cloud session runs Linux. Power BI Desktop and WebView2 only run on Windows. | Windows-only work (the spike, Desktop testing) happens on the Windows machine. Keep the core testable on Linux. |
+| PH-09 | T-02 got a recommendation (official SDKs) while half of Pydantic AI's column was still marked unverified. Filling it in changed the picture: Pydantic AI runs on the same SDKs. | Fill in unverified cells before recommending, or label the recommendation provisional. Settle close calls with a test (the T-14 bake-off). |
 
 ## 5. Working rules
 
