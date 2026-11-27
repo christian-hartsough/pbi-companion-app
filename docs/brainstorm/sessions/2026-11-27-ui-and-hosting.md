@@ -46,3 +46,22 @@ An open-source, self-hosted chat website, similar to ChatGPT, that a company run
 1. Decide [D-01](../open-questions.md#d-01) and [D-05](../open-questions.md#d-05).
 2. Walk the feature inventory and tag each feature v1 / later / cut.
 3. Run the shell spike ([D-21](../open-questions.md#d-21), [D-22](../open-questions.md#d-22)).
+
+## On the Windows machine: the kit, and what Microsoft's package says
+
+- **Windows checks** are in the [spike README](../../../spikes/pydantic-ai-limits/README.md#windows-checks):
+  - the offline suite on Windows;
+  - the live tier, with the key typed at a masked prompt;
+  - a read-only probe of Microsoft's real server ([`probe_real_mcp.py`](../../../spikes/pydantic-ai-limits/windows/probe_real_mcp.py)). It was checked here against stand-in servers only.
+- **What Microsoft's package says.** Sources: npm `@microsoft/powerbi-modeling-mcp` 1.0.1 and its GitHub README, both read 2026-11-27.
+  - **Status:** generally available since 1.0.0 (2026-09-25). Our docs still said "public preview" (PH-05 again).
+  - **License:** the package files say MIT, but use requires accepting a separate Microsoft license (T-07).
+  - **Usage data:** it may send usage data to Microsoft, and there's no documented off switch. The brief's "no telemetry" was wrong for the app as a whole and is now corrected (PH-11, D-24, T-17).
+  - **Other behavior:**
+    - It has a `--readonly` mode.
+    - It keeps its own audit log for seven days.
+    - It returns DAX results as MCP resources by default.
+    - It returns 1,000 rows per query by default, and at most 100,000.
+  - **Launcher:** its npm launcher installs a missing platform package from npm at run time, so the product ships the binary instead (brief §12).
+  - **License tool:** it has an `accept_eula` tool, and the agent may never call it (decision log row 23).
+- **Running Microsoft's binary here was blocked** by the session's safety check, so we test it on Windows only (decision log row 22, PH-12).

@@ -69,7 +69,7 @@
 | No server and no port; one user per machine; runs on a laptop or a cloud PC | Single purpose: not a general chat portal |
 | We control the roadmap and release cadence | |
 
-Both depend on Microsoft's Power BI Modeling MCP server, which is still in public preview.
+Both depend on Microsoft's Power BI Modeling MCP server, generally available since version 1.0.0 (2026-09-25, per its changelog, read 2026-11-27).
 
 ## 5. Using Open WebUI today: interim guidance
 
