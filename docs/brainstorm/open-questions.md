@@ -6,11 +6,11 @@ The decision backlog. Each item lists options, a recommendation and a status. Wh
 
 | ID | Question | Recommendation | Status |
 |---|---|---|---|
-| [D-01](#d-01) | Which endpoints can be plugged in: Claude on any host, or any LLM? | Claude on any host for v1 | Open |
+| [D-01](#d-01) | Which endpoints can be plugged in: Claude on any host, or any LLM? | Claude now; ChatGPT version later | Decided: [ADR-0004](../adr/0004-claude-first-chatgpt-later.md) |
 | [D-02](#d-02) | Allow same-endpoint model fallback when the model refuses? | No, keep it off | Open |
 | [D-03](#d-03) | Product and agent names | Decide before the first build | Open |
 | [D-04](#d-04) | UI shell: keep Streamlit or move to a desktop shell? | A native desktop app: Python core + TypeScript interface in a WebView2 window | Decided: [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
-| [D-05](#d-05) | Agent framework: official Anthropic SDK or LangChain? | Official SDK | Open |
+| [D-05](#d-05) | How does the app talk to the model: official SDKs with our own loop, LangChain, or Pydantic AI? | Official SDKs with our own loop | Open |
 | [D-06](#d-06) | Machine policy delivery: ProgramData JSON, registry/ADMX, or both? | JSON first | Proposed |
 | [D-07](#d-07) | Split Full Model Access into local preview and data egress? | Yes | Proposed |
 | [D-08](#d-08) | Treat Studio page screenshots as data (Tier 2)? | Yes | Proposed |
@@ -34,6 +34,8 @@ The decision backlog. Each item lists options, a recommendation and a status. Wh
 
 <a id="d-01"></a>
 ### D-01: Which endpoints can be plugged in?
+
+**Decided 2026-11-27** ([ADR-0004](../adr/0004-claude-first-chatgpt-later.md)): Claude on any host for v1. A ChatGPT version (OpenAI's GPT models through OpenAI or Azure OpenAI) comes later as another endpoint type, never as a fallback. The options below are kept for the record.
 
 - **A. Claude on any host (recommended).** The Claude API, Claude Platform on AWS, Claude on Google Cloud, Bedrock, Vertex, Foundry, or a gateway that speaks the Anthropic Messages API. One protocol and one behavior to validate, with prompt caching, tool use and refusal handling available on every host.
 - **B. Any LLM.** Add an OpenAI-compatible adapter (Azure OpenAI, OpenAI, local models). Broadest reach, but it doubles the evaluation and governance test matrix, and features drop to the common denominator.
@@ -60,9 +62,46 @@ The working title is *PBI Companion*, and this repo is *pbi-companion-app*. The 
 **Decided 2026-11-27: a native desktop app** ([ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)), called "Option B" during the discussion. A Python core plus a TypeScript interface in a native WebView2 window, with no listening port. Streamlit is retired from the product. Why: Streamlit is a local web server in a browser tab, its rerun model fights a streaming agent, the hardest interface pieces already bypass it, and it is heavy to package. The window shell itself is [D-21](#d-21).
 
 <a id="d-05"></a>
-### D-05: Agent framework
+### D-05: How the app talks to the model
 
-The POC uses LangChain. The official Anthropic SDK has a client for every host in D-01 option A with the same Messages interface, and exposes prompt caching, streaming tool input, refusal stop reasons and token counting directly. **Recommendation:** the official SDK. A smaller SBOM and fewer abstraction layers between the governance code and the wire.
+This layer sits between our safety code and the model: every tool call the model makes passes through it. With a ChatGPT version planned ([ADR-0004](../adr/0004-claude-first-chatgpt-later.md)), it also decides how hard adding a second provider will be.
+
+**What matters, most important first**
+
+| # | Factor | Why it matters here |
+|---|---|---|
+| 1 | Control of the tool loop | Approval, guard and snapshot must run before every write, in our code, and a truncated or invalid tool call must never execute. Whoever runs the loop owns those guarantees. |
+| 2 | No hidden retries or fallbacks | ADR-0001 allows only bounded retries to the same endpoint and model. Frameworks can add their own; LangChain has a built-in `with_fallbacks`. |
+| 3 | Claude-specific features | Prompt caching (the app's cost savings), effort and thinking, the refusal stop reason, token counting (our preflight) and streamed tool input. Each wrapper layer can lag behind or hide these. |
+| 4 | Error detail | Our failure classes need the HTTP status, `retry-after` and stop reasons, not a wrapped generic error. |
+| 5 | Every Claude host | Claude API, Foundry, Bedrock, Vertex, Claude Platform on AWS, Claude on Google Cloud, gateways. |
+| 6 | ChatGPT version later | A second provider must fit without touching governance code. |
+| 7 | Audit and debugging | Exact requests and responses for audit records and support. Fewer layers make this easier. |
+| 8 | Dependencies and churn | Every package goes into the security review (SBOM) and needs updating. The POC already groups its LangChain updates in Dependabot ([inventory §25](../feature-inventory.md#25-developer--build--ci-features)). |
+| 9 | Porting the POC | The POC uses LangChain, but most of its value (guard, approvals, snapshots) is our own code either way. |
+
+**The options against those factors**
+
+| Factor | Official SDKs + our own loop | LangChain (the POC's choice) | Pydantic AI |
+|---|---|---|---|
+| Loop control | Full. The loop is a small piece of code we own. | The framework runs the loop; we hook into it. | The library runs the loop; approvals are built in (`requires_approval`). |
+| Hidden retries and fallbacks | Only what we write; SDK retries are a setting | Must be policed: fallback and retry wrappers exist | Check its retry settings [unverified] |
+| Claude-specific features | Available as soon as Anthropic ships them | Prompt caching and thinking supported; refusal handling unconfirmed | [unverified] |
+| Error detail | Typed SDK errors, directly | Wrapped | Wrapped [unverified] |
+| Every Claude host | A dedicated official client per host | Separate integration packages per host | [unverified] |
+| ChatGPT version later | We write one OpenAI adapter behind our interface: moderate work, done once | Swap the chat model class: least code | Swap the model: least code |
+| Audit and debugging | Direct | Extra layers | One extra layer |
+| Dependencies | Two vendor SDKs | Many packages | Fewer than LangChain, more than the SDKs |
+| Porting the POC | Rewrite the loop (small); governance ports | Least change | Rewrite the loop |
+
+**Ruled out:**
+- **The Claude Agent SDK:** Claude Code as a library. It brings its own file and shell tools, and it is Claude-only.
+- **Managed Agents:** Anthropic hosts the loop and a cloud sandbox, but our tools must run on the user's machine next to Power BI Desktop.
+- **Anthropic's built-in tool-runner helper:** Claude-only, so it doesn't fit a loop that must also serve the ChatGPT version.
+
+**Recommendation: official SDKs with our own loop and our own model interface.** It wins every safety-critical factor (1 to 5, and 7). Its costs are bounded and one-off: write an OpenAI adapter when the ChatGPT version starts, and write a small loop now. The runner-up is Pydantic AI, if the ChatGPT version had to ship at the same time as Claude; verify its retry behavior and host coverage first. LangChain comes last: it puts the most layers between our safety code and the model, and it has a built-in fallback feature that ADR-0001 forbids.
+
+Sources, checked 2026-11-27: [LangChain Anthropic integration](https://docs.langchain.com/oss/python/integrations/chat/anthropic), [LangChain prompt caching middleware](https://reference.langchain.com/python/langchain-anthropic/middleware/prompt_caching), [Pydantic AI deferred tools](https://ai.pydantic.dev/deferred-tools).
 
 <a id="d-06"></a>
 ### D-06: Machine policy delivery

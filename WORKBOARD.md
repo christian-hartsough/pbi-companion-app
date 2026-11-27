@@ -25,19 +25,20 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 ### Now and next
 
-| ID | Task | Pri | Status | Owner | Needs | Links |
-|---|---|---|---|---|---|---|
-| T-01 | Decide which endpoints we support: Claude on any host, or any LLM. Record it as an ADR. | P0 | Todo | Project owner (Claude recommends Claude on any host) | | [D-01](docs/brainstorm/open-questions.md#d-01) |
-| T-02 | Decide the agent framework: official Anthropic SDK or LangChain. Record it as an ADR. | P0 | Todo | Project owner (Claude recommends the official SDK) | | [D-05](docs/brainstorm/open-questions.md#d-05) |
-| T-03 | Tag every feature in the inventory as v1, later or cut | P1 | Todo | Both | | [Inventory](docs/feature-inventory.md) |
-| T-04 | Run the two-day window-shell spike (pywebview vs. PyTauri) and try the chat building blocks | P1 | Todo | Claude builds; project owner runs it on Windows | T-01, T-02, a Windows machine ([PH-08](#4-potholes)) | [Plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases), [D-21](docs/brainstorm/open-questions.md#d-21), [D-22](docs/brainstorm/open-questions.md#d-22) |
-| T-05 | Add CI that runs `validate_config.py` and `check_links.py` on every push | P2 | Todo | Claude | | [R-07](#5-working-rules) |
-| T-06 | Check the brief's **[verify in POC]** items against the POC code: Streamlit binding and usage stats, Studio screenshots in Standard mode, Studio file confinement | P2 | Blocked | Project owner | Access to the POC source | [Brief §7.3](docs/enterprise/enterprise-readiness-brief.md#73-local-ui-channel) |
-| T-07 | Confirm the license and support status of Microsoft's Power BI Modeling MCP server and the Desktop bridge CLI | P2 | Todo | Claude | | [Brief §12](docs/enterprise/enterprise-readiness-brief.md#12-software-supply-chain-and-distribution) |
-| T-08 | Pick the product and agent names | P2 | Todo | Project owner | | [D-03](docs/brainstorm/open-questions.md#d-03) |
-| T-09 | Give the coworker the interim Open WebUI guidance and collect what works for him | P2 | Todo | Project owner | | [Guidance](docs/architecture/open-webui-vs-native-desktop-app.md#5-using-open-webui-today-interim-guidance) |
-| T-10 | Decide whether to allow same-endpoint refusal fallback, using pilot data | P3 | Later | Project owner | Pilot | [D-02](docs/brainstorm/open-questions.md#d-02) |
-| T-11 | Strict tier: choose how the app detects a multi-session host | P3 | Later | Claude | T-04 | [ADR-0003](docs/adr/0003-deployment-tiers-and-file-storage.md) |
+| ID | Task | Pri | Status | Needs | Links |
+|---|---|---|---|---|---|
+| T-02 | Decide how the app talks to the model: official SDKs with our own loop, LangChain, or Pydantic AI. Claude recommends official SDKs with our own loop. Record it as an ADR. | P0 | Todo | | [D-05](docs/brainstorm/open-questions.md#d-05) |
+| T-12 | Define the internal model interface (messages, tools, streaming events, usage, errors) and a fake provider for tests | P1 | Todo | T-02 | [ADR-0004](docs/adr/0004-claude-first-chatgpt-later.md) |
+| T-03 | Tag every feature in the inventory as v1, later or cut | P1 | Todo | | [Inventory](docs/feature-inventory.md) |
+| T-04 | Run the two-day window-shell spike (pywebview vs. PyTauri) and try the chat building blocks | P1 | Todo | T-02, the Windows machine ([PH-08](#4-potholes)) | [Plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases), [D-21](docs/brainstorm/open-questions.md#d-21), [D-22](docs/brainstorm/open-questions.md#d-22) |
+| T-05 | Add CI that runs `validate_config.py` and `check_links.py` on every push | P2 | Todo | | [R-07](#5-working-rules) |
+| T-06 | Check the brief's **[verify in POC]** items against the POC code: Streamlit binding and usage stats, Studio screenshots in Standard mode, Studio file confinement | P2 | Blocked | Access to the POC source | [Brief §7.3](docs/enterprise/enterprise-readiness-brief.md#73-local-ui-channel) |
+| T-07 | Confirm the license and support status of Microsoft's Power BI Modeling MCP server and the Desktop bridge CLI | P2 | Todo | | [Brief §12](docs/enterprise/enterprise-readiness-brief.md#12-software-supply-chain-and-distribution) |
+| T-08 | Pick the product and agent names | P2 | Todo | | [D-03](docs/brainstorm/open-questions.md#d-03) |
+| T-09 | Give the coworker the interim Open WebUI guidance and collect what works for him | P2 | Todo | | [Guidance](docs/architecture/open-webui-vs-native-desktop-app.md#5-using-open-webui-today-interim-guidance) |
+| T-10 | Decide whether to allow same-endpoint refusal fallback, using pilot data | P3 | Later | Pilot | [D-02](docs/brainstorm/open-questions.md#d-02) |
+| T-11 | Strict tier: choose how the app detects a multi-session host | P3 | Later | T-04 | [ADR-0003](docs/adr/0003-deployment-tiers-and-file-storage.md) |
+| T-13 | ChatGPT version: an OpenAI and Azure OpenAI adapter behind the same model interface, with its own validation | P3 | Later | Claude pilot results | [ADR-0004](docs/adr/0004-claude-first-chatgpt-later.md) |
 
 ### Done
 
@@ -46,16 +47,18 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-26 | Repo set up; Enterprise Readiness Brief v0.1; ADR-0001 (one endpoint, no fallback); endpoint contract and validator | [Session notes](docs/brainstorm/sessions/2026-11-26-kickoff.md) |
 | 2026-11-27 | UI and hosting decisions (ADR-0002, ADR-0003); delivery plan; Open WebUI comparison; "Option B" renamed to "native desktop app" | [Session notes](docs/brainstorm/sessions/2026-11-27-ui-and-hosting.md) |
 | 2026-11-27 | This workboard, CLAUDE.md, and the link checker in `tools/` | Decision log row 16 |
+| 2026-11-27 | **T-01:** Claude now, a ChatGPT version later, never as a fallback | [ADR-0004](docs/adr/0004-claude-first-chatgpt-later.md), decision log row 17 |
+| 2026-11-27 | Owner fields removed from tracking (one-person project) | Decision log row 18 |
 
-## 2. Decisions waiting on someone
+## 2. Decisions waiting
 
 The details and recommendations are in the [backlog](docs/brainstorm/open-questions.md).
 
 | Group | Items |
 |---|---|
-| **Blocking (P0):** decide now | [D-01](docs/brainstorm/open-questions.md#d-01) endpoint scope · [D-05](docs/brainstorm/open-questions.md#d-05) agent framework |
+| **Blocking (P0):** decide now | [D-05](docs/brainstorm/open-questions.md#d-05) how the app talks to the model |
 | **Answered by the spike** | [D-21](docs/brainstorm/open-questions.md#d-21) window shell · [D-22](docs/brainstorm/open-questions.md#d-22) chat building blocks · [D-11](docs/brainstorm/open-questions.md#d-11) packaging |
-| **Proposed:** these become decisions unless someone objects | [D-06](docs/brainstorm/open-questions.md#d-06) policy delivery · [D-07](docs/brainstorm/open-questions.md#d-07) split Full Model Access · [D-08](docs/brainstorm/open-questions.md#d-08) screenshots are data · [D-10](docs/brainstorm/open-questions.md#d-10) audit redaction · [D-17](docs/brainstorm/open-questions.md#d-17) preset model |
+| **Proposed:** these become decisions unless overruled | [D-06](docs/brainstorm/open-questions.md#d-06) policy delivery · [D-07](docs/brainstorm/open-questions.md#d-07) split Full Model Access · [D-08](docs/brainstorm/open-questions.md#d-08) screenshots are data · [D-10](docs/brainstorm/open-questions.md#d-10) audit redaction · [D-17](docs/brainstorm/open-questions.md#d-17) preset model |
 | **Needs research** | [D-12](docs/brainstorm/open-questions.md#d-12) sensitivity labels · [D-13](docs/brainstorm/open-questions.md#d-13) keyless first-party auth |
 | **Later** | [D-02](docs/brainstorm/open-questions.md#d-02) refusal fallback · [D-03](docs/brainstorm/open-questions.md#d-03) names · [D-09](docs/brainstorm/open-questions.md#d-09) transcripts at rest |
 
@@ -75,12 +78,12 @@ Things that bit us, or nearly did, and the rule each one produced.
 |---|---|---|
 | PH-01 | Two different things were both called "Option B": the UI choice and option B of D-01. | Name things for what they are. Letters only label options inside one question ([R-04](#5-working-rules)). |
 | PH-02 | Claims about the POC came from the feature inventory, not its code. | Tag them **[verify in POC]** until checked ([R-06](#5-working-rules), T-06). |
-| PH-03 | tabulareditor.com didn't resolve from the cloud session, so vendor pages couldn't be read. | Fall back to search results, label the findings as unverified, or ask the project owner to paste the page. |
+| PH-03 | tabulareditor.com didn't resolve from the cloud session, so vendor pages couldn't be read. | Fall back to search results and label the findings as unverified, or paste the page text into the chat. |
 | PH-04 | "Fallback" meant three different things: another endpoint, another model on refusal, and a retry. | Define terms in the ADR. A retry is never a fallback ([ADR-0001](docs/adr/0001-single-llm-endpoint-no-fallback.md)). |
 | PH-05 | Outside facts move fast (preview MCP servers, Open WebUI releases, model versions), and one claim from memory was wrong: WebView2 updates through Microsoft's own updater, not Windows Update. | Cite a source and a date. Re-check before building on it ([R-05](#5-working-rules)). |
 | PH-06 | "No network port" was nearly overstated: pywebview starts its own file server when pages load from relative paths. | Prove claims with a test (the no-port smoke test, [R-07](#5-working-rules)). |
 | PH-07 | PBIP projects in OneDrive or SharePoint sync folders break: locks, half-synced projects, no merge. | PBIP lives in git ([ADR-0003](docs/adr/0003-deployment-tiers-and-file-storage.md)). |
-| PH-08 | The cloud session runs Linux. Power BI Desktop and WebView2 only run on Windows. | Windows-only work (the spike, Desktop testing) is planned for the project owner's machine. Keep the core testable on Linux. |
+| PH-08 | The cloud session runs Linux. Power BI Desktop and WebView2 only run on Windows. | Windows-only work (the spike, Desktop testing) happens on the Windows machine. Keep the core testable on Linux. |
 
 ## 5. Working rules
 
@@ -106,7 +109,7 @@ Things that bit us, or nearly did, and the rule each one produced.
 
 **Safety and style**
 - **R-11** No secrets, real customer data or real model content in the repo. Examples use Contoso and `.example` domains.
-- **R-12** The one-endpoint rule applies to tooling too: no example, script or test configures a fallback.
+- **R-12** The one-endpoint rule applies to tooling too: no example, script or test configures a fallback. The ChatGPT version is an alternative endpoint, never a fallback ([ADR-0004](docs/adr/0004-claude-first-chatgpt-later.md)).
 - **R-13** DAX in the docs starts with the measure name (`Measure Name =`), so it pastes cleanly into Power BI.
 
 **Checks to run before committing**

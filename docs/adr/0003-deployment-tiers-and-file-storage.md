@@ -2,7 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-27
-- **Deciders:** Project owner
 - **Related:** open questions [D-14](../brainstorm/open-questions.md#d-14), [D-15](../brainstorm/open-questions.md#d-15), [D-20](../brainstorm/open-questions.md#d-20), [D-23](../brainstorm/open-questions.md#d-23) · [Brief §17.1](../enterprise/enterprise-readiness-brief.md#171-deployment-tiers) · [Delivery plan §3](../plan/delivery-plan.md#3-future-tier-strict-managed-cloud-pc)
 
 ## Context
