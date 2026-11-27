@@ -27,8 +27,9 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 | ID | Task | Pri | Status | Needs | Links |
 |---|---|---|---|---|---|
-| T-14 | Bake-off: build the same thin slice with the official SDKs and with Pydantic AI, then run the five pass/fail checks | P0 | Todo | A Claude API key for testing | [Comparison §6](docs/architecture/model-layer-sdks-vs-pydantic-ai.md#6-the-bake-off-t-14) |
-| T-02 | Decide how the app talks to the model, using the bake-off results. Record it as an ADR (amend ADR-0004 if Pydantic AI wins). | P0 | Todo | T-14 | [D-05](docs/brainstorm/open-questions.md#d-05), [comparison](docs/architecture/model-layer-sdks-vs-pydantic-ai.md) |
+| T-14 | Pydantic AI limit tests. Offline suite done: 46 of 46 pass, no walls. Left: run the live tier against the real Claude API | P0 | Doing | A Claude API key (a few cents) | [Limit tests](spikes/pydantic-ai-limits/README.md) |
+| T-02 | Confirm the model layer: Pydantic AI on the official SDKs unless T-14 or T-15 finds a wall. Record it as an ADR and amend ADR-0004 (Pydantic AI's model layer becomes our model interface). | P0 | Todo | T-14, T-15 | [D-05](docs/brainstorm/open-questions.md#d-05), [comparison](docs/architecture/model-layer-sdks-vs-pydantic-ai.md) |
+| T-15 | Windows check: run the limit harness against Microsoft's real Power BI Modeling MCP server with Power BI Desktop open, and package the harness as a Windows build to see its size and antivirus behavior | P0 | Todo | The Windows machine ([PH-08](#4-potholes)) | [Not yet vetted](spikes/pydantic-ai-limits/README.md#not-yet-vetted) |
 | T-12 | Define the internal model interface (messages, tools, streaming events, usage, errors) and a fake provider for tests | P1 | Todo | T-02 | [ADR-0004](docs/adr/0004-claude-first-chatgpt-later.md) |
 | T-03 | Tag every feature in the inventory as v1, later or cut | P1 | Todo | | [Inventory](docs/feature-inventory.md) |
 | T-04 | Run the two-day window-shell spike (pywebview vs. PyTauri) and try the chat building blocks | P1 | Todo | T-02, the Windows machine ([PH-08](#4-potholes)) | [Plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases), [D-21](docs/brainstorm/open-questions.md#d-21), [D-22](docs/brainstorm/open-questions.md#d-22) |
@@ -50,6 +51,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-27 | This workboard, CLAUDE.md, and the link checker in `tools/` | Decision log row 16 |
 | 2026-11-27 | **T-01:** Claude now, a ChatGPT version later, never as a fallback | [ADR-0004](docs/adr/0004-claude-first-chatgpt-later.md), decision log row 17 |
 | 2026-11-27 | Owner fields removed from tracking (one-person project) | Decision log row 18 |
+| 2026-11-27 | Pydantic AI limit suite, offline: 46 of 46 pass, no walls; rule R-14 added | [Limit tests](spikes/pydantic-ai-limits/README.md), decision log rows 19-20 |
 
 ## 2. Decisions waiting
 
@@ -57,7 +59,7 @@ The details and recommendations are in the [backlog](docs/brainstorm/open-questi
 
 | Group | Items |
 |---|---|
-| **Blocking (P0):** decide now | [D-05](docs/brainstorm/open-questions.md#d-05) how the app talks to the model (settled by the T-14 bake-off) |
+| **Blocking (P0):** decide now | [D-05](docs/brainstorm/open-questions.md#d-05) how the app talks to the model (direction: Pydantic AI; final once T-14 and T-15 pass) |
 | **Answered by the spike** | [D-21](docs/brainstorm/open-questions.md#d-21) window shell · [D-22](docs/brainstorm/open-questions.md#d-22) chat building blocks · [D-11](docs/brainstorm/open-questions.md#d-11) packaging |
 | **Proposed:** these become decisions unless overruled | [D-06](docs/brainstorm/open-questions.md#d-06) policy delivery · [D-07](docs/brainstorm/open-questions.md#d-07) split Full Model Access · [D-08](docs/brainstorm/open-questions.md#d-08) screenshots are data · [D-10](docs/brainstorm/open-questions.md#d-10) audit redaction · [D-17](docs/brainstorm/open-questions.md#d-17) preset model |
 | **Needs research** | [D-12](docs/brainstorm/open-questions.md#d-12) sensitivity labels · [D-13](docs/brainstorm/open-questions.md#d-13) keyless first-party auth |
@@ -85,7 +87,7 @@ Things that bit us, or nearly did, and the rule each one produced.
 | PH-06 | "No network port" was nearly overstated: pywebview starts its own file server when pages load from relative paths. | Prove claims with a test (the no-port smoke test, [R-07](#5-working-rules)). |
 | PH-07 | PBIP projects in OneDrive or SharePoint sync folders break: locks, half-synced projects, no merge. | PBIP lives in git ([ADR-0003](docs/adr/0003-deployment-tiers-and-file-storage.md)). |
 | PH-08 | The cloud session runs Linux. Power BI Desktop and WebView2 only run on Windows. | Windows-only work (the spike, Desktop testing) happens on the Windows machine. Keep the core testable on Linux. |
-| PH-09 | T-02 got a recommendation (official SDKs) while half of Pydantic AI's column was still marked unverified. Filling it in changed the picture: Pydantic AI runs on the same SDKs. | Fill in unverified cells before recommending, or label the recommendation provisional. Settle close calls with a test (the T-14 bake-off). |
+| PH-09 | T-02 got a recommendation (official SDKs) while half of Pydantic AI's column was still marked unverified. Filling it in changed the picture: Pydantic AI runs on the same SDKs. | No recommendation until every major variable is known and vetted ([R-14](#5-working-rules)). Settle close calls with a test (T-14). |
 
 ## 5. Working rules
 
@@ -96,11 +98,12 @@ Things that bit us, or nearly did, and the rule each one produced.
 **Decisions**
 - **R-03** A decision isn't made until it has a row in the decision log with a one-line "why". Big ones also get an ADR.
 - **R-04** Name things for what they are ([PH-01](#4-potholes)).
+- **R-14** Don't recommend anything until every major variable is known and vetted. List the variables first. If any is unknown or untested, say what's missing and how to vet it, instead of recommending ([PH-09](#4-potholes)).
 
 **Facts and claims**
 - **R-05** Claims about outside products carry a source and a date. Unverified claims are labeled as such ([PH-05](#4-potholes)).
 - **R-06** Claims about the POC are tagged **[verify in POC]** until checked against its code ([PH-02](#4-potholes)).
-- **R-07** If a rule can be checked by a script, write the check. Today that's `tools/validate_config.py` and `tools/check_links.py`; the no-port smoke test comes later.
+- **R-07** If a rule can be checked by a script, write the check. Today that's `tools/validate_config.py`, `tools/check_links.py`, and the Pydantic AI limit suite (`spikes/pydantic-ai-limits`), which is rerun whenever the model layer or its versions change. The no-port smoke test comes later.
 
 **Bugs**
 - **R-08** Every bug gets a root cause, not just a fix. If it could happen again, add a pothole and a rule or test.

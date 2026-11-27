@@ -23,6 +23,13 @@ An open-source, self-hosted chat website, similar to ChatGPT, that a company run
 - **Owner fields removed** from the workboard, ADRs and notes: one person works on this (decision log row 18).
 - **T-02 factors written up** in [D-05](../open-questions.md#d-05): official SDKs with our own loop recommended; Pydantic AI runner-up; LangChain last.
 
+## Later the same day: Pydantic AI limit tests
+
+- **Direction for the model layer: Pydantic AI on the official SDKs,** provided it hits no wall on our deepest controls. LangChain is dropped (decision log row 19).
+- **Built a limit suite** ([spikes/pydantic-ai-limits](../../../spikes/pydantic-ai-limits/README.md)). The real Pydantic AI and the real Anthropic SDK run against a fake Claude server and a fake Power BI MCP server, with a model that misbehaves on purpose. **46 of 46 pass offline.**
+- **Findings:** approvals need our own ledger; two defaults needed one hook each; fallback features are opt-in and banned; all seven Claude hosts work; Pydantic AI 2.x had renamed several APIs (PH-05 again).
+- **New rule R-14:** no recommendation until every major variable is known and vetted (decision log row 20). Remaining checks: the live tier (T-14) and the Windows check (T-15).
+
 ## Next session
 
 1. Decide [D-01](../open-questions.md#d-01) and [D-05](../open-questions.md#d-05).
