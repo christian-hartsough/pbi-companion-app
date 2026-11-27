@@ -76,6 +76,7 @@ Every bug records its root cause, not just the fix. If it could happen again, it
 | ID | Found | Symptom | Root cause | Fix | Status |
 |---|---|---|---|---|---|
 | B-01 | 2026-11-27 | `validate_config.py` printed whole documents in some rejection messages | Validator messages for `not` rules echo the full instance | Messages shortened to one line | Done |
+| B-02 | 2026-11-27 | On Windows, `test_no_network_connections_except_the_endpoint` saw no connections at all, not even the endpoint's | It watched Python's `socket.connect` audit event. asyncio's default loop on Windows (the proactor) connects through `ConnectEx`, which raises none. | The test also records `sock_connect` on both asyncio loop families. Verified on Linux, including the new recorder on its own. | Fixed; Windows rerun pending |
 
 ## 4. Potholes
 
@@ -95,6 +96,8 @@ Things that bit us, or nearly did, and the rule each one produced.
 | PH-10 | The secure key form refused a Claude API key: credentials can't be saved as network secrets for Anthropic's own hosts, and the proxy never adds one to requests to api.anthropic.com. | A Claude API key goes in an environment variable (`ANTHROPIC_API_KEY`) in the environment's settings, where every session and command on that environment can read it. Prefer a dedicated key with a spend limit, removed when no longer needed. |
 | PH-11 | The brief promised "no telemetry" but only counted our own code. Microsoft's MCP server, which the app runs, says it may send usage data to Microsoft. | A product claim covers every component the app ships or runs. Check each one's own documentation before making the claim ([R-05](#5-working-rules)). |
 | PH-12 | The cloud session's safety check blocked running Microsoft's downloaded server binary. | Third-party programs run on the Windows machine, with your go-ahead. The cloud session only reads their packages and documentation (decision log row 22). |
+| PH-13 | A "no other network connections" test was blind on Windows (B-02). It failed instead of passing only because it also required the endpoint connection to be seen. | Every test that proves something didn't happen also proves its watcher saw what must happen ([R-16](#5-working-rules)). |
+| PH-14 | A copy-paste block in the setup steps mixed must-run commands with install-only-if-missing ones, so all of them ran (harmless upgrades of Git and Node). | Copy-paste blocks hold only commands to run. Conditional ones go in their own block, labeled with the condition. |
 
 ## 5. Working rules
 
@@ -114,6 +117,7 @@ Things that bit us, or nearly did, and the rule each one produced.
 
 **Testing**
 - **R-15** Every test is documented in the [test catalog](docs/testing/README.md): what it proves, the requirement it covers, and its latest result. `tools/check_test_catalog.py` enforces it.
+- **R-16** A test that proves something didn't happen also checks that its watcher saw what must happen (a positive control). A blind watcher then fails the test instead of passing it ([PH-13](#4-potholes)).
 
 **Bugs**
 - **R-08** Every bug gets a root cause, not just a fix. If it could happen again, add a pothole and a rule or test.

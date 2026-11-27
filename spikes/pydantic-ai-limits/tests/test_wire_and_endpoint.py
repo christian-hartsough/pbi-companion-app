@@ -10,6 +10,7 @@ import asyncio
 import json
 import socket
 import sys
+from asyncio import proactor_events, selector_events  # both loop families, imported on every platform
 from pathlib import Path
 from typing import Any
 
@@ -79,16 +80,30 @@ async def test_request_settings_on_the_wire_and_exact_audit_capture(tmp_path):
         assert [json.loads(s["body"]) for s in r.sent] == [rec.body for rec in r.api.requests]
 
 
-async def test_no_network_connections_except_the_endpoint(tmp_path):
+def _recording(sock_connect: Any, seen: list[tuple[str, Any]]) -> Any:
+    """Wrap an event loop's sock_connect so every asyncio connection is recorded before it is made."""
+    async def recording_sock_connect(self: Any, sock: Any, address: Any) -> Any:
+        seen.append(("connect", address))
+        return await sock_connect(self, sock, address)
+    return recording_sock_connect
+
+
+async def test_no_network_connections_except_the_endpoint(tmp_path, monkeypatch):
     seen: list[tuple[str, Any]] = []
 
     def watch(event: str, args: tuple[Any, ...]) -> None:
-        if event == "socket.connect":
+        if event == "socket.connect":          # blocking sockets, and asyncio's selector loop (Linux, macOS)
             seen.append(("connect", args[1]))
-        elif event == "socket.getaddrinfo":
+        elif event == "socket.getaddrinfo":    # name lookups, on every platform
             seen.append(("lookup", args[0]))
 
     sys.addaudithook(watch)  # process-wide and permanent; only this test reads `seen`
+    # asyncio's default loop on Windows (the proactor) connects through ConnectEx, which raises no audit
+    # event, so the hook alone saw nothing there (workboard PH-13). Recording sock_connect on both loop
+    # families makes every asyncio connection visible on every platform. The equality check below is the
+    # positive control: if the watcher ever goes blind again, the endpoint is missing and the test fails.
+    for loop_class in (selector_events.BaseSelectorEventLoop, proactor_events.BaseProactorEventLoop):
+        monkeypatch.setattr(loop_class, "sock_connect", _recording(loop_class.sock_connect, seen))
     async with rig(tmp_path, Turn(blocks=[tool_use("toolu_1", "measure_operations", {"operation": "list"})],
                                   stop_reason="tool_use"), says("Listed.")) as r:
         port = int(r.api.base_url.rsplit(":", 1)[1])

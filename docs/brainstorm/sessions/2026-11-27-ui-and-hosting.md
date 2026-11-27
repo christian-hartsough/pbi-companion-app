@@ -65,3 +65,11 @@ An open-source, self-hosted chat website, similar to ChatGPT, that a company run
   - **Launcher:** its npm launcher installs a missing platform package from npm at run time, so the product ships the binary instead (brief §12).
   - **License tool:** it has an `accept_eula` tool, and the agent may never call it (decision log row 23).
 - **Running Microsoft's binary here was blocked** by the session's safety check, so we test it on Windows only (decision log row 22, PH-12).
+
+## First run on Windows
+
+- **Setup:** Python 3.13.17 was installed. The setup block also upgraded Git and Node, because it mixed install-only-if-missing commands into the must-run lines (PH-14).
+- **Offline suite: 45 of 46.** The one failure, `test_no_network_connections_except_the_endpoint`, saw no connections at all:
+  - **Cause:** asyncio's default loop on Windows connects through `ConnectEx`, which raises no `socket.connect` audit event (B-02).
+  - **Fix:** the test now also records `sock_connect` on both asyncio loop families.
+  - **Why it failed instead of passing:** it requires the endpoint connection to be seen, so it failed loudly. That became rule R-16 (decision log row 24).
