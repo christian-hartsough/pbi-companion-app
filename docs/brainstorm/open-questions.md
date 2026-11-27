@@ -29,6 +29,7 @@ The decision backlog. Each item lists options, a recommendation and a status. Wh
 | [D-21](#d-21) | Window shell: pywebview or PyTauri? | Decide with the spike | Research |
 | [D-22](#d-22) | Chat building blocks: assistant-ui, CopilotKit (AG-UI) or custom? | Decide with the spike | Research |
 | [D-23](#d-23) | Where do PBIP projects in progress live? | Git; SharePoint/OneDrive for finished .pbix only | Decided: [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) |
+| [D-24](#d-24) | Microsoft's MCP server may send usage data to Microsoft: accept it, or block its outbound traffic? | None yet (R-14): workboard T-17 gathers the facts | Research |
 
 ## Details
 
@@ -184,6 +185,15 @@ Evaluate **assistant-ui** (a React chat runtime with an AG-UI adapter) and **Cop
 ### D-23: Where PBIP projects live
 
 **Decided 2026-11-27** ([ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md)). PBIP projects in progress live in git (Azure DevOps or GitHub). Finished .pbix files may live in SharePoint or OneDrive. Why: OneDrive locks files while it syncs, which breaks PBIP saves; multi-file projects can open half-synced; there's no way to merge two people's edits; and our undo assumes the app is the only writer.
+
+<a id="d-24"></a>
+### D-24: Usage data from Microsoft's MCP server
+
+Microsoft's README for the Power BI Modeling MCP server says: "The software may collect information about you and your use of the software and send it to Microsoft." It documents no off switch (read 2026-11-27). There are two choices:
+- **Accept it** under Microsoft's privacy statement, as the organization does for other Microsoft software.
+- **Block it.** Block the server's outbound traffic except to localhost. v1 might tolerate that, because it only talks to the local Desktop engine.
+
+What's unknown, and gathered by workboard T-17: what it sends and where, whether it still works when blocked, and whether Microsoft offers an opt-out. No recommendation until then (R-14).
 
 ## Idea parking lot
 

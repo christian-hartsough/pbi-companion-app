@@ -20,7 +20,7 @@ PBI Companion is a Windows desktop app for people who build Power BI semantic mo
 | What does it connect to? | The Power BI Desktop model on the user's own machine, and exactly one LLM endpoint chosen by the user or the organization. | §3, §5 |
 | What leaves the device? | By default, model metadata (object names, DAX, descriptions, relationships) and the user's messages. Query results and rendered visuals leave only if policy allows Tier 2. | §4 |
 | Can we choose where it goes? | Yes. IT can pin one endpoint, for example Claude in the organization's Microsoft Foundry tenant or the organization's LLM gateway. There is no fallback endpoint. | §5 |
-| Does it phone home? | No telemetry, analytics, crash reporting or update checks. | §7 |
+| Does it phone home? | Our own code doesn't: no telemetry, analytics, crash reporting or update checks. But Microsoft's Power BI Modeling MCP server, which the app runs, says it may send usage data to Microsoft, and it documents no off switch. Open: [D-24](../brainstorm/open-questions.md#d-24). | §7.1 |
 | Can it change production models? | v1 works on local Desktop files only. Remote Service and Fabric connections are blocked, and files matching production patterns open read-only. | §2, §8.4 |
 | Who approves changes? | The user, per change, enforced in code. Admins can force read-only or forbid auto-approve. | §8 |
 | Can users bypass policy? | Not through the app: machine policy wins and merges only tighten. A local administrator can tamper with any desktop app, so the hard controls sit at the endpoint. The Strict tier also runs the app on managed cloud PCs where users are not administrators. | §3.2, §17.1 |
@@ -138,6 +138,8 @@ Classify C1 as at least *Internal*, and as *Confidential* where object names or 
 
 **Effective tier = the lowest of** the machine policy's maximum, the endpoint's approved tier and the user's current choice. [Planned]
 
+**Query results can be large.** Microsoft's server returns up to 1,000 rows per DAX query by default, and up to 100,000 when asked (its changelog, 0.5.0-beta.14). At Tier 2 the app caps the rows that reach the model. [Planned]
+
 ### 4.3 Split local preview from data egress [Planned: [D-07](../brainstorm/open-questions.md#d-07)]
 
 The POC's *Full Model Access* bundles two different things:
@@ -242,9 +244,12 @@ Keyless access to the first-party Claude API itself is a research item ([D-13](.
 |---|---|---|
 | The configured LLM endpoint | While AI features are in use | HTTPS on 443 |
 | Identity provider | Keyless sign-in only | Token acquisition and refresh |
-| MCP runtime download | First run, POC only | Enterprise builds bundle it, so there is no download. [Planned] |
+| MCP runtime download | First run, POC only | Enterprise builds bundle the server's binary, so there is no download. They never run Microsoft's npm launcher, which installs a missing platform package from npm at run time (§12). [Planned] |
+| Microsoft, from its MCP server | Whenever the server runs, per its README | Usage data, with no documented off switch. See below. |
 
-Nothing else: no telemetry, analytics, crash reporting or update checks. [POC]
+Nothing else from our own code: no telemetry, analytics, crash reporting or update checks. [POC]
+
+**Microsoft's MCP server is the exception.** Its README says: "The software may collect information about you and your use of the software and send it to Microsoft." It documents no way to turn this off (the README on GitHub and in the npm package, read 2026-11-27). Its model connections go to the local Power BI Desktop engine, and, for cloud models, which v1 blocks, to the configured Fabric host. Workboard T-17 finds out what it sends, and whether it still works with its outbound traffic blocked except to localhost. Accepting it or blocking it is [D-24](../brainstorm/open-questions.md#d-24).
 
 ### 7.2 Corporate network compatibility [Planned]
 
@@ -279,9 +284,11 @@ The MCP server connects to Power BI Desktop's local Analysis Services instance, 
 
 The current mode is also given to the model so it knows, for example, that it is read-only. Enforcement stays in code. [POC]
 
+**A possible second layer.** Microsoft's server has its own `--readonly` mode, which "prevents any write operations to your semantic model" (its README, read 2026-11-27). It is set when the server starts, so changing the app's mode would mean restarting the server. Whether to use it waits until T-15 shows what it blocks. [Open]
+
 ### 8.2 Code-enforced gates [POC]
 
-- **Deny-by-default tool allowlist.** 18 Power BI Modeling MCP tools are allowed. The DAX query, trace and security-role tools are excluded unless data access is enabled.
+- **Deny-by-default tool allowlist.** 18 Power BI Modeling MCP tools are allowed. The DAX query, trace and security-role tools are excluded unless data access is enabled. Microsoft's `accept_eula` tool is never allowed: a person accepts the license, not the agent (decision log row 23). [Planned]
 - **Runtime guard.** Every tool call is inspected. Local file, PBIP, TMDL and BIM access through MCP tools is blocked. Writes are rejected unless approved.
 - **Single choke point.** The guard, the pre-change snapshot and the audit record wrap every call.
 - **Approval gate in code.** Setters refuse disallowed modes; accessors re-check policy.
@@ -333,12 +340,15 @@ The current mode is also given to the model so it knows, for example, that it is
 | Rollback snapshots (50 per file) | `...\snapshots\` | C1 | Unencrypted | Retention aligned with transcripts |
 | Settings | `...\settings.json` | Configuration | n/a | Unchanged |
 | Credentials | `%USERPROFILE%\.pbi_agent\credentials.dat` | C4 | DPAPI-encrypted | Windows Credential Manager [Planned] |
+| Microsoft's MCP server: audit logs and settings | `%LOCALAPPDATA%\Microsoft\powerbi-authoring-mcp\` (`Logs\`, `config.json`) | C5; whether the logs also hold C1 is checked in T-15 | Written by Microsoft's server. Logs are kept 7 days, without tenant, user or network request fields (its README) | Point the logs at a protected folder with `PBI_MODELING_MCP_AUDIT_LOG_PATH`, and align retention [Open] |
 
 Also proposed: a *Delete all local data* command and an uninstall option to purge everything [Planned]. The diagnostics bundle already excludes keys and makes transcripts opt-in [POC]; add a preview of what will be included before export [Planned].
 
 ## 11. Logging, audit and monitoring
 
 **POC.** Paired decision and outcome events with call id, duration and status; a runtime-guard audit view; a user action log; one session id across both logs; a diagnostics bundle.
+
+**Microsoft's server keeps its own audit log:** daily JSON-lines files of audit metadata, kept seven days (its README, read 2026-11-27). It is independent of ours, so it is a second record of what ran. IT can redirect it with `PBI_MODELING_MCP_AUDIT_LOG_PATH`.
 
 **Proposed** [Planned]
 - **A Windows Event Log channel** for security-relevant events: session start, policy loaded (with hashes), endpoint configured or changed, mode changes, approvals, writes, undos, policy refusals, endpoint errors. Existing forwarders for Microsoft Sentinel, Splunk and similar tools pick these up, so no custom SIEM integration is needed.
@@ -352,19 +362,19 @@ Also proposed: a *Delete all local data* command and an uninstall option to purg
 
 **Proposed** [Planned]
 - **Signed binaries and installer** (Authenticode), so AppLocker and WDAC publisher rules can allow them.
-- **Bundle and pin every runtime:** Python, the Power BI Modeling MCP server (exact version and hash, no `@latest`, no first-run download) and the Desktop bridge (no global `npm install`).
+- **Bundle and pin every runtime:** Python, the Power BI Modeling MCP server (exact version and hash, no `@latest`, no first-run download) and the Desktop bridge (no global `npm install`). For the MCP server, that means shipping its platform binary and never running Microsoft's npm launcher: if the platform package is missing, the launcher runs `npm install` at run time (its `index.js`, version 1.0.1). Microsoft also documents a standalone download of the binary (its GitHub README, read 2026-11-27).
 - **No executable content written to user-writable folders at runtime.** It is a common reason WDAC and EDR tools block apps.
 - **Dependency vulnerability scanning in CI**, an SBOM attached to every release, and build provenance attestations. [Open]
 - **Packaging** as MSIX or an Intune Win32 app, per-user install, updates controlled by IT, no auto-update. [Open: [D-11](../brainstorm/open-questions.md#d-11)]
 - **EDR false positives.** PyInstaller-built executables are often flagged; signing and submission to the EDR vendor go on the release checklist.
-- **A smaller dependency surface.** Call the official Anthropic SDK directly instead of going through a general-purpose agent framework. [Open: [D-05](../brainstorm/open-questions.md#d-05)]
+- **The model layer.** The direction is Pydantic AI on the official Anthropic SDK (decision log row 19): more dependencies than the SDK alone, but far less code of our own. Final once the limit tests pass. [Open: [D-05](../brainstorm/open-questions.md#d-05)]
 
 **Third-party components**
 
 | Component | Publisher | Role | Notes |
 |---|---|---|---|
 | Power BI Desktop | Microsoft | Host application, installed by the user | Unchanged by the app |
-| Power BI Modeling MCP server | Microsoft | Executes model operations | Confirm license and support status (preview or GA); pin the version |
+| Power BI Modeling MCP server | Microsoft | Executes model operations | Generally available since 1.0.0 (2026-09-25, its changelog). The npm package files say MIT, but use requires accepting Microsoft's separate license (EULA); its terms are still to read (T-07). May send usage data to Microsoft (§7.1). Pin 1.0.1, and ship the binary, not the npm launcher. |
 | Power BI Desktop bridge CLI | Microsoft (npm `@microsoft/powerbi-desktop-bridge-cli`) | File identity, reload, screenshots | Optional; confirm license and support status |
 | `skills_for_fabric` report-authoring skills | Microsoft | Studio guidance, vendored | MIT |
 | Anthropic Python SDK | Anthropic | Endpoint client | MIT [Planned] |

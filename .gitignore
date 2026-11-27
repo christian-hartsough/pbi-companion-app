@@ -28,6 +28,8 @@ htmlcov/
 # Node tooling (MCP runtime / Desktop bridge experiments).
 # ---------------------------------------------------------------------------
 node_modules/
+# Microsoft's MCP server, installed locally for the Windows probe (spikes/pydantic-ai-limits/windows).
+.mcp-server/
 
 # ---------------------------------------------------------------------------
 # OS and editor noise.
