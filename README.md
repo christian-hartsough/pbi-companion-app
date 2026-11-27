@@ -20,11 +20,11 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 | Path | What lives there |
 |---|---|
 | [`docs/decisions.md`](docs/decisions.md) | **Start here:** every decision so far, and why, in one table. |
-| [`docs/plan/delivery-plan.md`](docs/plan/delivery-plan.md) | Build plan for Option B and the future Strict (cloud PC) tier. |
+| [`docs/plan/delivery-plan.md`](docs/plan/delivery-plan.md) | Build plan for the native desktop app and the future Strict (cloud PC) tier. |
 | [`docs/feature-inventory.md`](docs/feature-inventory.md) | Baseline feature inventory imported from the POC: the "what". |
 | [`docs/enterprise/enterprise-readiness-brief.md`](docs/enterprise/enterprise-readiness-brief.md) | The document a security, IT or governance reviewer reads to approve the app. |
 | [`docs/architecture/llm-endpoint.md`](docs/architecture/llm-endpoint.md) | Spec for the plug-in endpoint: hosts, auth, preflight, failure behavior. |
-| [`docs/architecture/open-webui-vs-option-b.md`](docs/architecture/open-webui-vs-option-b.md) | Open WebUI vs. our app: differences, pros and cons, and interim guidance for people using Open WebUI today. |
+| [`docs/architecture/open-webui-vs-native-desktop-app.md`](docs/architecture/open-webui-vs-native-desktop-app.md) | Open WebUI vs. our app: differences, pros and cons, and interim guidance for people using Open WebUI today. |
 | [`docs/adr/`](docs/adr/) | Architecture decision records, one decision per file. |
 | [`docs/brainstorm/open-questions.md`](docs/brainstorm/open-questions.md) | Decision backlog with options, recommendations and status. |
 | [`docs/brainstorm/sessions/`](docs/brainstorm/sessions/) | Dated notes from each working session. |

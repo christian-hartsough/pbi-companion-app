@@ -1,19 +1,19 @@
-# Open WebUI vs. Option B
+# Open WebUI vs. our native desktop app
 
 - **Status:** v1.0
 - **Date:** 2026-11-27
-- **Related:** [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) (Option B) · [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) (tiers and file storage) · [Decision log](../decisions.md) rows 10 and 15 · [D-19](../brainstorm/open-questions.md#d-19)
+- **Related:** [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) (native desktop app) · [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) (tiers and file storage) · [Decision log](../decisions.md) rows 10 and 15 · [D-19](../brainstorm/open-questions.md#d-19)
 
 ## 1. The short version
 
 - **Open WebUI** is a shared chat website that a company runs on a server. Many people use one installation through their browsers.
-- **Option B** is our Windows desktop app. Each person runs their own copy next to Power BI Desktop, and it edits the model they have open.
-- **They solve different problems.** Open WebUI is a good general-purpose company chat portal. Option B is a governed workbench for building Power BI models and reports.
-- **Decision:** we build Option B ([ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)). Until it ships, Open WebUI with Microsoft's Power BI MCP server is acceptable as a personal experiment, but only if the checklist in [section 5](#5-using-open-webui-today-interim-guidance) is followed.
+- **Our native desktop app** ("Option B" in early discussions) runs in its own Windows window. Each person runs their own copy next to Power BI Desktop, and it edits the model they have open.
+- **They solve different problems.** Open WebUI is a good general-purpose company chat portal. The native desktop app is a governed workbench for building Power BI models and reports.
+- **Decision:** we build the native desktop app ([ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)). Until it ships, Open WebUI with Microsoft's Power BI MCP server is acceptable as a personal experiment, but only if the checklist in [section 5](#5-using-open-webui-today-interim-guidance) is followed.
 
 ## 2. What each one is
 
-| | Open WebUI | Option B (our app) |
+| | Open WebUI | Native desktop app (ours) |
 |---|---|---|
 | What it is | An open-source, ChatGPT-style chat website | A purpose-built Windows app for Power BI modeling |
 | Who maintains it | The Open WebUI project | Us |
@@ -27,7 +27,7 @@
 
 ## 3. Side-by-side
 
-| Area | Open WebUI with Microsoft's MCP server | Option B |
+| Area | Open WebUI with Microsoft's MCP server | Native desktop app |
 |---|---|---|
 | **Reaching each person's Power BI Desktop** | Only if every user runs their own Open WebUI and bridge on their PC. A shared server can't reach anyone's Desktop. | Built in: the app runs next to Desktop. |
 | **Live engine** (DAX checked as you work, previews) | Only when the MCP server is connected to an open Desktop | Always; Preview, Compare and Variables included |
@@ -59,7 +59,7 @@
 | Nothing to install for users when deployed centrally | Chat histories containing model details sit on the shared server |
 | | Its license requires keeping its branding unless you buy an enterprise license |
 
-### Option B
+### Native desktop app
 
 | Pros | Cons |
 |---|---|
@@ -91,7 +91,7 @@ For anyone using Open WebUI with Microsoft's Power BI Modeling MCP server before
 - Run DAX queries over sensitive data unless sending that data to the model is approved.
 - Edit production files or published Service models.
 
-**Still missing, even when done right:** standards checks, the Health view, snapshots between steps, limits on what data is sent, an audit trail, and report-page editing (Microsoft's server edits the semantic model only). That gap is what Option B is for.
+**Still missing, even when done right:** standards checks, the Health view, snapshots between steps, limits on what data is sent, an audit trail, and report-page editing (Microsoft's server edits the semantic model only). That gap is what the native desktop app is for.
 
 ## 6. When to use which
 
@@ -100,7 +100,7 @@ For anyone using Open WebUI with Microsoft's Power BI Modeling MCP server before
 | General questions and document chat across the company | Open WebUI, or any approved company chat portal |
 | Quick questions about models already published to the Power BI Service | Microsoft's hosted Power BI MCP server in an approved AI host |
 | Experiments before our app ships | Open WebUI and the modeling MCP server, following section 5 |
-| Editing semantic models and reports with governance | Option B |
+| Editing semantic models and reports with governance | The native desktop app |
 
 They can coexist. A later idea, not yet planned: offer our governed tools as an MCP server, so tools like Open WebUI get the same safety rules ([idea parking lot](../brainstorm/open-questions.md#idea-parking-lot)).
 
