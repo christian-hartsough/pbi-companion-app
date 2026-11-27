@@ -23,6 +23,7 @@ python tools/check_links.py
 
 - **One LLM endpoint, no fallback** ([ADR-0001](docs/adr/0001-single-llm-endpoint-no-fallback.md)). No code, config, example or test adds a second endpoint or a model substitution.
 - **Decisions need a row** in `docs/decisions.md` with a one-line "why".
+- **Vet before recommending** (R-14). No recommendation until every major variable is known and vetted; otherwise say what's missing and how to vet it.
 - **Name things for what they are.** No letter labels outside a single question.
 - **Cite outside claims.** Claims about outside products need a source and a date. Claims about the POC are tagged **[verify in POC]**.
 - **No secrets, real customer data or real model content.** Examples use Contoso and `.example` domains.
