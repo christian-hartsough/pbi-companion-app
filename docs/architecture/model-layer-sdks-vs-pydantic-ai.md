@@ -9,7 +9,7 @@
 - **Both routes use the same official Claude clients underneath.** Pydantic AI doesn't replace Anthropic's SDK; we hand it the SDK client for the host (Bedrock, Vertex, Foundry and so on).
 - **So the real question is who runs the agent loop, and how much comes built in.** With the SDKs we write the loop, approvals, MCP wiring, test fakes and UI events ourselves. Pydantic AI ships those.
 - **On paper it's close.** Pydantic AI saves a lot of building for a one-person project with a ChatGPT version planned. The SDK route gives the fewest layers and the most direct control.
-- **It's settled by a one-day bake-off** with five pass/fail safety checks (section 6). Provisional lean: Pydantic AI, if it passes all five.
+- **Update, same day:** instead of building both routes, we stress-tested Pydantic AI against our deepest controls. **No wall offline: 46 of 46 pass** (section 7). Several cells below were corrected by that test.
 
 ## 2. What each route looks like
 
@@ -51,12 +51,12 @@ Anthropic SDK clients per host  ◄──── the same ────►  Anthro
 |---|---|---|
 | **1. Who runs the tool loop** | We do, line by line | Pydantic AI does. Every tool still passes through our wrapper toolset, so the decisions stay in our code. |
 | **2. No hidden retries or fallbacks** | Nothing extra. SDK retries are a setting; we never send the server-side `fallbacks` parameter. | **Has a built-in fallback** (`FallbackModel`, and a newer `ModelFallback` with refusal-based examples). It's opt-in, so we ban it with an import test (ADR-0001). |
-| **3. Claude-specific features** | Available as soon as Anthropic ships them | Adaptive thinking and effort supported since v1.56.0 (2026-02-05); prompt caching across the Claude API, Vertex, Foundry and Bedrock. Brand-new features may lag. **Refusal handling unconfirmed.** |
+| **3. Claude-specific features** | Available as soon as Anthropic ships them | Adaptive thinking and effort supported; prompt caching across the Claude API, Vertex, Foundry and Bedrock. Brand-new features may lag. Refusals: **confirmed**, raised as `ContentFilterError` with Anthropic's category and explanation. |
 | **4. Error detail** | Typed SDK errors, directly | Wrapped by Pydantic AI; mapping to our failure classes to be tested |
-| **5. Every Claude host** | A dedicated official client per host | We pass in the SDK client: documented for Bedrock (Mantle), Vertex and Foundry. Native Foundry support is an open issue, so we wire it ourselves. Claude Platform on AWS and Claude on Google Cloud: to confirm. |
+| **5. Every Claude host** | A dedicated official client per host | We pass in the SDK client. **Confirmed for all seven hosts,** including Foundry with Entra ID sign-in, and Claude Platform on AWS and Claude on Google Cloud (not on Pydantic AI's own list, but they work). |
 | **6. ChatGPT version later** | We write the whole adapter | Mostly built in |
 | **7. Audit and debugging** | We see the exact request we send | One more layer; check we can still capture the exact request |
-| **8. Dependencies and churn** | Two vendor SDKs | Adds Pydantic AI. It releases often (v1.56 in February 2026, v1.85 by late 2026) and deprecates APIs (for example the original AG-UI entry point), so we pin it and upgrade on purpose. |
+| **8. Dependencies and churn** | Two vendor SDKs | Adds Pydantic AI. It releases often (tested on 2.76.0; the 2.x line renamed several APIs our earlier research described), so we pin it and upgrade on purpose, with the limit suite as the regression test. |
 | **9. Porting the POC** | Rewrite the loop | Rewrite the loop; the governance code ports into a wrapper toolset |
 | **Telemetry** | None | None by default; its Logfire tracing is opt-in |
 | **License** | MIT (Anthropic SDK) | MIT |
@@ -66,7 +66,7 @@ Anthropic SDK clients per host  ◄──── the same ────►  Anthro
 | Route | Risk | Containment |
 |---|---|---|
 | Pydantic AI | Its fallback features could creep in | An import test fails the build if `FallbackModel` or `ModelFallback` appears; rule R-12 already covers tooling |
-| Pydantic AI | Refusals and errors arrive in a shape our failure classes don't expect | Bake-off check 3; map them in one place |
+| Pydantic AI | Refusals and errors arrive in a shape our failure classes don't expect | Tested: each failure class has a dedicated exception (rate limit, overload, timeout, refusal and more); map them in one place |
 | Pydantic AI | Release churn and deprecations | Pin the version; upgrade deliberately, with the bake-off tests as a regression suite |
 | Pydantic AI | Its types become our model interface, but ADR-0004 says "an interface we own" | Governance depends only on our own thin types; amend ADR-0004 to say the interface may be Pydantic AI's model layer |
 | Pydantic AI | Brand-new Claude features arrive late | Escape hatch: drop to the SDK client for that call (to confirm in the bake-off) |
@@ -93,6 +93,16 @@ Run it against the real Claude API (this needs a Claude API key) and a recording
 Also record, for each route: how many lines of our own code it took, and how many packages it added.
 
 **Decision rule.** If Pydantic AI passes all five, choose it: it removes the most work for one person, and most of the ChatGPT version comes with it. If it fails any of checks 1 to 3, choose the SDK route: those are safety checks, not conveniences.
+
+## 7. Limit test results (2026-11-27)
+
+Full results, findings and remaining checks: [spikes/pydantic-ai-limits](../../spikes/pydantic-ai-limits/README.md).
+
+- **46 of 46 offline tests pass, stable across three runs.** They cover approvals, modes, egress, the runtime guard, tool failures, every endpoint failure class, cancellation, every Claude host, and the structural rules.
+- **Approvals need our own ledger.** Pydantic AI trusts whatever the resume code says was approved.
+- **Two defaults differ from our spec, each fixed with one hook.** A tool call cut off by the output limit is re-asked rather than stopped; calls with invalid arguments skip the toolset checkpoint, so they're audited from a hook.
+- **Fallback features are opt-in** (`FallbackModel`, `ModelFallback`, `RetryOnModelErrors`) and banned by a static test. Pydantic AI adds no retries of its own.
+- **Not yet vetted:** the real Claude API (live tier, T-14), Microsoft's real MCP server, and a packaged Windows build (T-15).
 
 ## Sources
 
