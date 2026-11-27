@@ -206,7 +206,7 @@ Endpoint files contain no secrets, so IT can publish them freely. Format and flo
 
 Point the app at an endpoint the organization controls.
 
-- **Microsoft-centric organizations:** Claude in Microsoft Foundry with Entra ID sign-in keeps identity, billing and network policy inside the Azure tenant where Power BI already lives.
+- **Microsoft-centric organizations:** Claude in Microsoft Foundry with Entra ID sign-in keeps identity, billing and network policy inside the Azure tenant where Power BI already lives. [Planned: real sign-in to be vetted end to end, workboard T-16]
 - **Organizations with an AI gateway:** point the app at the gateway. It holds the provider credentials, applies DLP and quotas, and logs centrally. If the gateway fails over between providers, that is the gateway owner's governed decision; the app still talks only to the gateway.
 - **Personal endpoints:** fine for evaluation on non-confidential models. Disable them in production policy.
 
@@ -218,6 +218,21 @@ Point the app at an endpoint the organization controls.
 - API keys are stored with Windows DPAPI [POC] or Windows Credential Manager [Planned], and never appear in config files, logs or diagnostics bundles [POC: keys excluded from bundles]. Enterprise profiles cannot read secrets from environment variables. [Planned]
 - Sign-in tokens are cached in the user profile and protected with DPAPI. Entra ID sign-in uses the Windows account broker, so single sign-on and conditional access, including device compliance, apply. [Planned]
 - Release builds do not use plaintext `.env` files. The POC already migrates them into DPAPI storage. [POC, Planned removal]
+
+### 6.1 Who holds the keys
+
+In the enterprise patterns **no API key sits on a laptop.** People sign in with their work identity; the real permission, or the real key, stays where IT controls it. IT then pins the pattern with the machine policy: `managed_endpoint` set, `allow_user_endpoint: false`, and `allowed_auth_methods: ["entra_id"]`. Personal keys can't be plugged in, and Settings shows the endpoint as *Managed by your organization* ([locked policy example](../../config/examples/endpoint-policy.locked.jsonc)).
+
+| Pattern | On the user's device | Where IT controls access | How IT revokes or rotates | Tested so far |
+|---|---|---|---|---|
+| **Claude in Microsoft Foundry, Entra ID sign-in** | No key. A short-lived Entra ID token, cached and DPAPI-protected [Planned] | An Azure role assignment on the Foundry resource, plus conditional access | Remove the role or block the app registration: immediate | The Foundry client sends an Entra token on the wire (limit tests, stub token). Real sign-in: not yet (T-16) |
+| **Organization LLM gateway** | No key. An Entra ID token for the gateway | The provider key sits in the gateway's vault; the gateway applies per-user quotas, logging and DLP | Disable the route or the user's access; rotate one key centrally | The gateway profile works through the client (limit tests). A real gateway: not yet |
+| **Amazon Bedrock, or Claude Platform on AWS** | No static key. A short-lived AWS IAM Identity Center session | IAM permissions | Revoke in IAM Identity Center | The client path works with sign-in stubbed (limit tests) |
+| **Vertex AI, or Claude on Google Cloud** | No key. Google credentials | A Google IAM role | Remove the role | The client path works with sign-in stubbed (limit tests) |
+| **Claude API with organization keys** (discouraged at scale) | One API key per device, in Windows Credential Manager | A Claude Console workspace with spend limits | Revoke in the Console, then redistribute new keys | A real 401 is classified correctly (live test) |
+| **Personal key** | The user's own key | Nobody: the user's own account | n/a | Blocked by enterprise policy (`allow_user_endpoint: false`) |
+
+Keyless access to the first-party Claude API itself is a research item ([D-13](../brainstorm/open-questions.md#d-13)). Testing follows the same principle: in an organization, the live tests run in CI against the company's own deployment, and the pipeline signs in with its own federated identity (OIDC), so no person holds a key (workboard T-05).
 
 ## 7. Network
 

@@ -36,6 +36,11 @@ An open-source, self-hosted chat website, similar to ChatGPT, that a company run
 - **Which Power BI MCP server:** the tests use our own fake. The product will use Microsoft's Power BI Modeling MCP server (`@microsoft/powerbi-modeling-mcp`). Running against the real one is T-15.
 - **First live test passed:** a real 401 from Anthropic is classified correctly. The other two need `ANTHROPIC_API_KEY`, which can only be an environment variable for Anthropic's hosts (PH-10).
 
+## Keys: the test run and the enterprise version
+
+- **Live tests:** leaning toward running them on the Windows machine with T-15, with the key set only in that terminal session, never in the repo.
+- **Enterprise key control** is now one table in [brief §6.1](../../enterprise/enterprise-readiness-brief.md#61-who-holds-the-keys). No API key on laptops: people sign in with their work identity, and IT holds the permission or the key, locks the endpoint by policy, and revokes in one place. Real Entra ID sign-in to Foundry is unvetted: new task T-16.
+
 ## Next session
 
 1. Decide [D-01](../open-questions.md#d-01) and [D-05](../open-questions.md#d-05).
