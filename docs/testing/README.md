@@ -11,8 +11,9 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
 | Pydantic AI limits, offline | Pydantic AI can carry our deepest controls; the fake model misbehaves on purpose | [`spikes/pydantic-ai-limits/tests`](../../spikes/pydantic-ai-limits/tests/) | [`requirements.txt`](../../spikes/pydantic-ai-limits/requirements.txt) | 46 of 46 (2026-11-27) |
 | Pydantic AI limits, live | The same controls against the real Claude API | [`tests/test_live.py`](../../spikes/pydantic-ai-limits/tests/test_live.py) | `RUN_LIVE=1`; two tests also need `ANTHROPIC_API_KEY` | 1 passed, 2 not run yet: no key (2026-11-27) |
+| Real MCP probe (Windows) | Microsoft's real server starts through Pydantic AI's MCP client. Records its tools and their hints, what `--readonly` changes, and whether the POC's flags still work. It calls no tool. | [`windows/probe_real_mcp.py`](../../spikes/pydantic-ai-limits/windows/probe_real_mcp.py) | Windows; Node.js 18+ to install the server; you accept Microsoft's license | Not run yet (2026-11-27) |
 
-**How to run:** the first three with `python tools/<name>.py`. The limit suites are described in the [spike README](../../spikes/pydantic-ai-limits/README.md#run-it).
+**How to run:** the first three with `python tools/<name>.py`. The limit suites are described in the [spike README](../../spikes/pydantic-ai-limits/README.md#run-it), and the Windows steps under [Windows checks](../../spikes/pydantic-ai-limits/README.md#windows-checks).
 
 ## Which Power BI MCP server do the tests use?
 
@@ -22,11 +23,11 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 - **What's invented:** their arguments and outputs. That's why the tests can't stand in for the real server.
 - **Why a fake:** Microsoft's server needs Power BI Desktop, which only runs on Windows, and this cloud session runs Linux.
 
-**The app will use Microsoft's Power BI Modeling MCP server.** It's the npm package `@microsoft/powerbi-modeling-mcp`, published on GitHub as [microsoft/powerbi-modeling-mcp](https://github.com/microsoft/powerbi-modeling-mcp), in public preview as of 2026-11-27. The POC launches it with `npx -y @microsoft/powerbi-modeling-mcp@latest --start --skip-confirmation`. The product will pin an exact version instead of `@latest` (brief §12).
+**The app will use Microsoft's Power BI Modeling MCP server.** It's the npm package `@microsoft/powerbi-modeling-mcp`, published on GitHub as [microsoft/powerbi-modeling-mcp](https://github.com/microsoft/powerbi-modeling-mcp). It's generally available since version 1.0.0 (2026-09-25, per the changelog in its npm package, read 2026-11-27), and we pin 1.0.1. The POC launches it with `npx -y @microsoft/powerbi-modeling-mcp@latest --start --skip-confirmation`. `--skip-confirmation` isn't in the 1.0.1 README, so the probe checks whether the server still starts with it. The product pins an exact version instead of `@latest` (brief §12).
 
 **Not used:** Microsoft's separate *hosted* Power BI MCP server, which can only query models already published to the Power BI Service.
 
-Running the harness against the real modeling server on Windows is workboard **T-15**.
+Running the harness against the real modeling server on Windows is workboard **T-15**. Step 1 is the read-only [real MCP probe](../../spikes/pydantic-ai-limits/windows/probe_real_mcp.py).
 
 ## Catalog: Pydantic AI limit suite
 

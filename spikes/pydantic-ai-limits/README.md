@@ -33,6 +33,44 @@ python -m venv .venv
 RUN_LIVE=1 ANTHROPIC_API_KEY=... .venv/bin/python -m pytest -m live
 ```
 
+## Windows checks
+
+Workboard T-14 (the live tier) and T-15 (Microsoft's real server). Run these on the Windows machine, in PowerShell. You need Git, Python 3.13 (the version the suite passed on) and Node.js 18 or newer. A short folder such as `C:\src` keeps Windows' 260-character path limit out of the way.
+
+**1. The offline suite on Windows** (no key, no network):
+
+```powershell
+cd C:\src\pbi-companion-app\spikes\pydantic-ai-limits
+py -3.13 -m venv .venv                                   # a private Python for this spike
+.venv\Scripts\python -m pip install -r requirements.txt  # the exact versions the suite passed on
+.venv\Scripts\python -m pytest                           # expect: 46 passed, 3 skipped (the live tier)
+```
+
+**2. The live tier** (T-14). The key is typed at a masked prompt, so it stays out of the repo, the chat and PowerShell's history:
+
+```powershell
+# Read the key without echoing it, and keep it in this terminal session only
+$env:ANTHROPIC_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "Claude API key" -AsSecureString)).Password
+$env:RUN_LIVE = "1"
+.venv\Scripts\python -m pytest -m live -v                # expect: 3 passed
+Remove-Item Env:ANTHROPIC_API_KEY, Env:RUN_LIVE          # forget the key as soon as the run ends
+```
+
+**3. Microsoft's real server, read only** (T-15, step 1). [`windows/probe_real_mcp.py`](windows/probe_real_mcp.py) starts the pinned server through Pydantic AI's MCP client in each of its modes. It records the tools, their hints and what `--readonly` changes, and calls no tool. Power BI Desktop doesn't need to be open. Before you run it:
+- Read Microsoft's license for the server: <https://go.microsoft.com/fwlink/?LinkId=2381247>. Set the variable below only if you accept it.
+- Microsoft's README says the server "may collect information about you and your use of the software and send it to Microsoft". It documents no way to turn that off (workboard T-17).
+
+```powershell
+cd windows
+npm.cmd install --prefix .mcp-server @microsoft/powerbi-modeling-mcp@1.0.1  # npm.cmd sidesteps PowerShell's script policy
+$env:PBI_MODELING_MCP_ACCEPT_EULA = "true"               # only if you accept the license; this terminal only
+..\.venv\Scripts\python probe_real_mcp.py                # writes real-mcp-tools.json
+```
+
+**Send back:** the last lines of each run. Commit and push `windows\real-mcp-tools.json`: it holds only Microsoft's tool descriptions, no model data. `.mcp-server\` is git-ignored.
+
+Next steps for T-15, once step 1 is in: connect to a sample model in Desktop and run reads; then a governed write on a throwaway model; then package the harness.
+
 ## Results
 
 - **Offline: 46 of 46 pass,** stable across three runs and a fresh install of the pinned requirements.
@@ -67,7 +105,10 @@ Rule R-14: no recommendation while a major variable is unvetted. These remain:
 | Variable | Why it matters | How to vet it |
 |---|---|---|
 | The real Claude API through Pydantic AI: thinking and effort accepted, a real tool-call round trip, caching that actually reads | The fake speaks the wire format, but it isn't Claude | Partly done: a real 401 is classified correctly. The other two live tests need `ANTHROPIC_API_KEY` as an environment variable (workboard PH-10). |
-| Microsoft's real Power BI Modeling MCP server, through `MCPToolset` | The fake mimics its shape; the real one is a separate Windows program with its own error behavior | One run on the Windows machine with Power BI Desktop open. Fold it into the T-04 shell spike. |
+| Microsoft's real Power BI Modeling MCP server, through `MCPToolset` | The fake mimics its shape; the real one is a separate Windows program with its own error behavior | [Windows checks](#windows-checks), step 3: the read-only probe. Then reads against a sample model in Desktop, then a governed write on a throwaway model (T-15). |
+| Microsoft's own write confirmation | Its README says read-write mode asks for confirmation "before applying an edit to your semantic model (once per database)". How that reaches the client isn't documented. The POC used `--skip-confirmation`, which the 1.0.1 README doesn't list. A second prompt on top of our approval, or a write that stalls, would break the approval flow. | The probe records whether the POC's flags still start the server. The governed-write step shows how the confirmation arrives. `MCPToolset` accepts an `elicitation_handler`, if it comes as an MCP elicitation request. |
+| DAX results arrive as MCP resources | Since 0.5.0-beta.12, query results come back as resources by default, not as inline text (Microsoft's changelog). Our egress tests only cover inline text. | The read step: run a query at Tier 1 and Tier 2 and check that the data canary logic still holds |
+| Usage data sent to Microsoft | Microsoft's README says the server may send usage data to Microsoft, with no documented off switch. That changes brief §7.1. | Workboard T-17: watch its connections, and test whether it still works with outbound traffic blocked except localhost |
 | Packaging Pydantic AI and the MCP client into the signed Windows app (size, antivirus) | Supply chain and antivirus friction (brief §12) | Part of the T-04 shell spike |
 
 ## Layout
@@ -80,5 +121,6 @@ Rule R-14: no recommendation while a major variable is unvetted. These remain:
 | `harness/endpoint.py` | The endpoint adapter: one profile becomes one Claude client. It's the only module that imports a provider SDK. |
 | `harness/scenario.py` | The test rig that wires everything into one agent |
 | `tests/` | The tests: governance, wire and endpoint, hosts, static rules, and the live tier |
+| `windows/probe_real_mcp.py` | The read-only probe of Microsoft's real server ([Windows checks](#windows-checks), step 3). It starts the server's binary directly, never through Microsoft's npm launcher, and keeps secrets out of the server's environment. |
 
 **Versions tested:** pydantic-ai-slim 2.76.0, anthropic 2.14.0, mcp 2.3.0, fastmcp-slim 4.2.6, Python 3.13.18, on Linux (cloud session).
