@@ -75,6 +75,7 @@ Next steps for T-15, once step 1 is in: connect to a sample model in Desktop and
 
 - **Offline: 46 of 46 pass,** stable across three runs and a fresh install of the pinned requirements.
 - **Live:** 1 of 3 passed against the real Claude API (a real 401 is classified correctly). The other two are waiting for a key.
+- **Windows, offline:** 45 of 46 on the first run. The one failure was the test's own network watcher: it was blind on Windows (workboard B-02). It's fixed; the rerun is pending.
 
 Every test, what it proves, the requirement it covers and its latest result are in the **[test catalog](../../docs/testing/README.md#catalog-pydantic-ai-limit-suite)**.
 

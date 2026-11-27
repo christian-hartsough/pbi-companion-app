@@ -58,7 +58,7 @@ Running the harness against the real modeling server on Windows is workboard **T
 |---|---|---|---|
 | `test_the_test_profile_is_valid_under_our_endpoint_contract` | The profile the tests use satisfies our endpoint schema | [Spec §4](../architecture/llm-endpoint.md#4-the-profile-field-by-field) | Pass |
 | `test_request_settings_on_the_wire_and_exact_audit_capture` | Model sent verbatim, streamed, thinking and effort set, no fallbacks or sampling parameters; our audit hook captured exactly what the server received | [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md), [Spec §8](../architecture/llm-endpoint.md#8-runtime-rules) | Pass |
-| `test_no_network_connections_except_the_endpoint` | No telemetry or other hosts contacted | [Brief §7.1](../enterprise/enterprise-readiness-brief.md#71-outbound-connections) | Pass |
+| `test_no_network_connections_except_the_endpoint` | No telemetry or other hosts contacted (TCP connections and name lookups). It must also see the endpoint connection, so a blind watcher fails the test instead of passing it. | [Brief §7.1](../enterprise/enterprise-readiness-brief.md#71-outbound-connections) | Pass on Linux. Failed on the first Windows run: the watcher was blind there (B-02); fixed, Windows rerun pending |
 | `test_client_errors_are_not_retried` (400, 401, 403, 404) | Client errors are never retried, and each maps to its failure class | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass ×4 |
 | `test_overload_retries_are_bounded_and_stay_on_the_same_model` | Retries stop at `max_retries`, on the same model and endpoint | [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md) | Pass |
 | `test_transient_failure_then_success` | A transient 500 recovers on retry | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass |
@@ -113,6 +113,7 @@ Running the harness against the real modeling server on Windows is workboard **T
 | 2026-11-26 | Config contract | Cloud session (Linux) | jsonschema 4.26.0 | 30 of 30 | First run |
 | 2026-11-27 | Pydantic AI limits, offline | Cloud session (Linux) | pydantic-ai-slim 2.76.0, anthropic 2.14.0, mcp 2.3.0, Python 3.13.18 | 46 of 46 | Three full runs, plus one from a fresh install of the pinned requirements |
 | 2026-11-27 | Pydantic AI limits, live | Cloud session (Linux) to `api.anthropic.com` | Same; model `claude-opus-5-5` | 1 passed, 2 not run | The other two need `ANTHROPIC_API_KEY`, which has to be an environment variable ([PH-10](../../WORKBOARD.md#4-potholes)) |
+| 2026-11-27 | Pydantic AI limits, offline | Windows machine | Same packages; Python 3.13.17 | 45 of 46 | The one failure was the test's own network watcher, blind on Windows (B-02). Fixed the same day; rerun pending |
 
 ## Adding a test
 
