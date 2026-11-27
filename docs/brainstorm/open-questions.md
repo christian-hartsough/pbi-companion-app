@@ -1,6 +1,6 @@
 # Open questions
 
-The decision backlog. Each item lists options, a recommendation and a status. When an item is decided it becomes an ADR and the row links to it.
+The decision backlog. Each item lists options, a recommendation and a status. When an item is decided it becomes an ADR and the row links to it. Every decision so far is summarized in one table in the [decision log](../decisions.md).
 
 **Status values.** **Open**: needs a call. **Proposed**: the recommendation stands unless someone objects. **Research**: needs a spike first. **Decided**: see the linked ADR.
 
@@ -9,20 +9,26 @@ The decision backlog. Each item lists options, a recommendation and a status. Wh
 | [D-01](#d-01) | Which endpoints can be plugged in: Claude on any host, or any LLM? | Claude on any host for v1 | Open |
 | [D-02](#d-02) | Allow same-endpoint model fallback when the model refuses? | No, keep it off | Open |
 | [D-03](#d-03) | Product and agent names | Decide before the first build | Open |
-| [D-04](#d-04) | UI shell: keep Streamlit or move to a desktop shell? | Spike Streamlit hardening first | Open |
+| [D-04](#d-04) | UI shell: keep Streamlit or move to a desktop shell? | Option B: Python core + TypeScript interface in a WebView2 window | Decided: [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
 | [D-05](#d-05) | Agent framework: official Anthropic SDK or LangChain? | Official SDK | Open |
 | [D-06](#d-06) | Machine policy delivery: ProgramData JSON, registry/ADMX, or both? | JSON first | Proposed |
 | [D-07](#d-07) | Split Full Model Access into local preview and data egress? | Yes | Proposed |
 | [D-08](#d-08) | Treat Studio page screenshots as data (Tier 2)? | Yes | Proposed |
 | [D-09](#d-09) | Encrypt transcripts at rest, or rely on BitLocker? | Needs IT input | Open |
 | [D-10](#d-10) | Default audit redaction level | Metadata only | Proposed |
-| [D-11](#d-11) | Packaging: MSIX, MSI or Intune Win32? | Follows D-04 | Open |
+| [D-11](#d-11) | Packaging: MSIX, MSI or Intune Win32? | Answered by the shell spike (D-21) | Open |
 | [D-12](#d-12) | Respect Purview sensitivity labels? | Spike feasibility | Research |
 | [D-13](#d-13) | Keyless auth to the Claude API through workload identity federation? | Spike feasibility | Research |
-| [D-14](#d-14) | Limit v1 to Power BI Desktop models (no Service or Fabric XMLA)? | Yes | Proposed |
-| [D-15](#d-15) | Support multi-session hosts (AVD, Citrix, RDS) in v1? | Not until the UI channel is hardened | Open |
+| [D-14](#d-14) | Limit v1 to Power BI Desktop models (no Service or Fabric XMLA)? | Yes | Decided: [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) |
+| [D-15](#d-15) | Support multi-session hosts (AVD, Citrix, RDS)? | No: one user per machine, in every tier | Decided: [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) |
 | [D-16](#d-16) | Saved endpoint profiles for quick switching? | No, one slot | Decided: [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md) |
 | [D-17](#d-17) | Which model the host presets suggest | `claude-opus-5-5` | Proposed |
+| [D-18](#d-18) | Adopt Tabular Editor 3's AI assistant instead of building? | No | Decided: [decision log](../decisions.md) |
+| [D-19](#d-19) | Build on Open WebUI? | No | Decided: [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
+| [D-20](#d-20) | A remote service that edits cloud-stored files or published models? | Not in v1; revisit as a git pull-request mode | Decided for v1: [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) |
+| [D-21](#d-21) | Window shell: pywebview or PyTauri? | Decide with the spike | Research |
+| [D-22](#d-22) | Chat building blocks: assistant-ui, CopilotKit (AG-UI) or custom? | Decide with the spike | Research |
+| [D-23](#d-23) | Where do PBIP projects in progress live? | Git; SharePoint/OneDrive for finished .pbix only | Decided: [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) |
 
 ## Details
 
@@ -51,9 +57,7 @@ The POC is *Reaper*, with an agent called *Jack* and scythe artwork. This repo i
 <a id="d-04"></a>
 ### D-04: UI shell
 
-- **Keep Streamlit.** The fastest path to parity with the POC. Needs loopback binding plus a per-launch secret to meet brief §7.3.
-- **Desktop shell (WebView2-based).** No listening socket, native packaging, a better fit for Intune. Costs a UI rewrite.
-- **Recommendation:** a short spike on Streamlit hardening. If a per-launch secret cannot be enforced on the websocket, move to a desktop shell.
+**Decided 2026-11-27: Option B** ([ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)). A Python core plus a TypeScript interface in a native WebView2 window, with no listening port. Streamlit is retired from the product. Why: Streamlit is a local web server in a browser tab, its rerun model fights a streaming agent, the hardest interface pieces already bypass it, and it is heavy to package. The window shell itself is [D-21](#d-21).
 
 <a id="d-05"></a>
 ### D-05: Agent framework
@@ -90,7 +94,7 @@ Rendered pages show values. Proposal: Studio's screenshot review loop requires T
 <a id="d-11"></a>
 ### D-11: Packaging
 
-MSIX (clean install and uninstall, per-user, modern) versus MSI (familiar to Configuration Manager) versus an Intune Win32 app wrapping an installer. Depends on D-04 and on the target organization's tooling.
+MSIX (clean install and uninstall, per-user, modern) versus MSI (familiar to Configuration Manager) versus an Intune Win32 app wrapping an installer. Depends on the shell chosen in [D-21](#d-21) and on the target organization's tooling.
 
 <a id="d-12"></a>
 ### D-12: Sensitivity labels
@@ -105,12 +109,12 @@ The Claude API supports workload identity federation: exchange an identity token
 <a id="d-14"></a>
 ### D-14: Desktop-only scope for v1
 
-Yes. Remote XMLA connections to Service and Fabric models are blocked by guard policy, and reopening that is a separate review.
+**Decided 2026-11-27** ([ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md)). Yes. Remote XMLA connections to Service and Fabric models are blocked by guard policy, and reopening that is a separate review. Editing published models over XMLA needs read-write capacity settings, blocks downloading the model as .pbix afterwards, and lands on what is often production.
 
 <a id="d-15"></a>
 ### D-15: Multi-session hosts
 
-Not supported until the UI channel is same-user only (brief §7.3).
+**Decided 2026-11-27** ([ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md)). Not supported in any tier: one user per machine. Microsoft community staff say Power BI Desktop isn't designed for several users on one host, and shared hosts share the local network that Desktop's model engine listens on. The app will detect a multi-session host and refuse to start [Planned].
 
 <a id="d-16"></a>
 ### D-16: Saved endpoint profiles
@@ -122,6 +126,38 @@ Decided by ADR-0001: one slot, and plugging in a new endpoint replaces it. Might
 
 Presets suggest `claude-opus-5-5`. The profile always names its model explicitly, and enterprise policy can restrict the list (`allowed_models`).
 
+<a id="d-18"></a>
+### D-18: Tabular Editor 3's AI assistant
+
+**Decided 2026-11-27: not adopting it.** It overlaps with much of the model-side feature set: bring-your-own key, separate permissions for model metadata and model data, reviewable and undoable changes, enterprise policies and an audit log. But its interface doesn't fit our users' workflow, and it covers semantic models only, while our scope includes report authoring (Studio).
+
+<a id="d-19"></a>
+### D-19: Open WebUI
+
+**Decided 2026-11-27: not building on it** ([ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)). Open WebUI is a self-hosted, multi-user chat website that runs on a server. It can't reach each user's local Power BI Desktop, our approval gate, snapshots and undo would become plugins in its codebase, it is chat-only rather than a workbench, and its license requires keeping its branding unless you buy an enterprise license.
+
+<a id="d-20"></a>
+### D-20: Remote editing service
+
+**Decided for v1 2026-11-27: no** ([ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md)). .pbix files can't be edited on a server. PBIP edits there lose the live engine. Published-model edits hit production and need capacity. One service holding everyone's access concentrates the damage if it is breached.
+
+**Revisit later as a pull-request mode:** for teams on PBIP and git, a server-side agent proposes changes as pull requests, people review the diffs, and Fabric's git integration deploys to a dev workspace for validation.
+
+<a id="d-21"></a>
+### D-21: Window shell
+
+**pywebview** (mature, pure Python, WebView2 on Windows) versus **PyTauri** (Python embedded in a Tauri app with its capability-based security model; younger project). Decided by the two-day spike in the [delivery plan](../plan/delivery-plan.md#2-option-b-phases). It must pass four tests: smooth streaming, Monaco with live-model DAX autocomplete, no listening port, and a signed package that launches cleanly on a managed machine.
+
+<a id="d-22"></a>
+### D-22: Chat building blocks
+
+Evaluate **assistant-ui** (a React chat runtime with an AG-UI adapter) and **CopilotKit** (a fuller stack with human-in-the-loop approval patterns) against a thin custom component. Both speak AG-UI, an open event protocol between agents and interfaces. Pick whatever renders our approval cards with the least code and the smallest dependency footprint.
+
+<a id="d-23"></a>
+### D-23: Where PBIP projects live
+
+**Decided 2026-11-27** ([ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md)). PBIP projects in progress live in git (Azure DevOps or GitHub). Finished .pbix files may live in SharePoint or OneDrive. Why: OneDrive locks files while it syncs, which breaks PBIP saves; multi-file projects can open half-synced; there's no way to merge two people's edits; and our undo assumes the app is the only writer.
+
 ## Idea parking lot
 
 Not decisions yet. Things worth keeping.
@@ -132,3 +168,5 @@ Not decisions yet. Things worth keeping.
 - **Egress journal.** A per-session view of what left the device: classes, sizes, endpoint, model.
 - **Endpoint files.** Double-click import for `*.endpoint.json`; IT publishes one per approved endpoint.
 - **"Explain this session" export.** A reviewer-friendly summary of a session: what was sent, what changed, who approved it.
+- **Synced-folder warning.** When an open PBIP project sits in a OneDrive or SharePoint sync folder, warn the user and point to git.
+- **MCP Apps entry point.** Expose the governed tools inside Claude Desktop or VS Code for power users, alongside the app rather than instead of it.

@@ -6,7 +6,7 @@
 | **Audience** | Information security · IT and endpoint engineering · data governance and privacy · legal and procurement · BI platform owners (CoE) · AI governance |
 | **Owner** | TBD |
 | **Last updated** | 2026-11-26 |
-| **Related** | [Feature inventory](../feature-inventory.md) · [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md) · [LLM endpoint spec](../architecture/llm-endpoint.md) · [Open questions](../brainstorm/open-questions.md) |
+| **Related** | [Decision log](../decisions.md) · [Feature inventory](../feature-inventory.md) · [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md) · [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) · [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) · [LLM endpoint spec](../architecture/llm-endpoint.md) · [Delivery plan](../plan/delivery-plan.md) · [Open questions](../brainstorm/open-questions.md) |
 
 **Tags used below.** **[POC]** exists in the proof of concept, per the feature inventory. **[Planned]** proposed in this brief and not built yet. **[Open]** needs a decision, linked to the backlog.
 
@@ -24,7 +24,7 @@ PBI Companion is a Windows desktop app for people who build Power BI semantic mo
 | Does it phone home? | No telemetry, analytics, crash reporting or update checks. | §7 |
 | Can it change production models? | v1 works on local Desktop files only. Remote Service and Fabric connections are blocked, and files matching production patterns open read-only. | §2, §8.4 |
 | Who approves changes? | The user, per change, enforced in code. Admins can force read-only or forbid auto-approve. | §8 |
-| Can users bypass policy? | Not through the app: machine policy wins and merges only tighten. A local administrator can tamper with any desktop app, so the hard controls sit at the endpoint. | §3.2 |
+| Can users bypass policy? | Not through the app: machine policy wins and merges only tighten. A local administrator can tamper with any desktop app, so the hard controls sit at the endpoint. The Strict tier also runs the app on managed cloud PCs where users are not administrators. | §3.2, §17.1 |
 | What is stored locally? | Chat transcripts, audit and action logs, rollback snapshots, settings. Keys go in the Windows credential store. Retention is configurable. | §10 |
 | How do we turn it off? | Revoke the endpoint route or credential (immediate, organization-wide), or push a policy that disables AI features. | §8.5 |
 | What risk remains? | Prompt injection through model content, the sensitivity of metadata itself, and client-side controls on machines where users are local admins. | §15 |
@@ -35,12 +35,16 @@ PBI Companion is a Windows desktop app for people who build Power BI semantic mo
 - Authoring and reviewing semantic models in Power BI Desktop (`.pbix`, `.pbip`) on the user's own device. Windows 11; Windows 10 only where the organization still has Extended Security Updates, since it left mainstream support in October 2025.
 - Report authoring into PBIR (`.pbip`) projects through Report Studio.
 - Local model health checks, documentation and exports.
+- Two deployment tiers from one build: **Standard** on the user's managed device, and **Strict** on a managed single-user cloud PC (future; §17.1).
 
 **Out of scope for v1**
-- Models in the Power BI Service or Fabric workspaces (XMLA endpoints). Changing shared production models is a different risk profile and deserves its own review. [Planned: blocked by guard policy; [D-14](../brainstorm/open-questions.md#d-14)]
+- Models in the Power BI Service or Fabric workspaces (XMLA endpoints). Changing shared production models is a different risk profile and deserves its own review. Decided in [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md); enforced by guard policy [Planned].
+- Server-side editing of files stored in OneDrive or SharePoint ([ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md)).
 - Data refresh, data source credentials, on-premises gateways, deployment pipelines.
 - Unattended or scheduled runs. A person is present for every session.
-- Multi-user session hosts (Azure Virtual Desktop multi-session, Citrix, RDS) until the local UI channel is hardened (§7.3). [Open: [D-15](../brainstorm/open-questions.md#d-15)]
+- Shared multi-session hosts (pooled Azure Virtual Desktop, Citrix, Remote Desktop servers). One user per machine: Microsoft community staff say Power BI Desktop isn't designed for several users on one host. Decided in [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md).
+
+**Where files live.** PBIP projects in progress live in git (Azure DevOps or GitHub). SharePoint and OneDrive are for finished .pbix files only, because sync locks and half-synced folders break PBIP projects ([ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md)).
 
 **Intended users.** BI developers and analysts who already have Power BI Desktop and edit rights to the files they open. The app sees exactly what the user's Desktop session sees. It adds no data access.
 
@@ -93,7 +97,7 @@ Client-side controls (permission modes, the runtime guard, policy, budgets) prev
 - **Network:** egress allowlisting to the one endpoint host.
 - **Provider:** spend limits, and retention terms in the contract.
 
-That is why the recommended enterprise pattern routes through an endpoint the organization controls (§5.4).
+That is why the recommended enterprise pattern routes through an endpoint the organization controls (§5.4). Organizations that need the client itself out of users' reach can use the Strict tier, which runs the app on managed single-user cloud PCs where users are not administrators and the network is locked down (§17.1).
 
 ## 4. Data inventory, classification and egress
 
@@ -233,14 +237,15 @@ Nothing else: no telemetry, analytics, crash reporting or update checks. [POC]
 - **TLS inspection:** trust the Windows certificate store. Python HTTP clients commonly ship their own CA bundle instead of using the Windows store, and fail behind TLS-inspecting proxies. The app must use the OS store, for example through the `truststore` package.
 - **Allowlisting:** one content host plus the identity provider, which is simple to express in a firewall or secure web gateway.
 
-### 7.3 Local UI channel [Planned, high priority]
+### 7.3 Local UI channel
 
-The POC serves its UI from a local Streamlit server and opens it in the browser.
+**Decided ([ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)): the product has no local web server.** The interface runs in a native window (Microsoft Edge WebView2) and talks to the Python core through an in-process bridge. There is no listening port for other machines, other users or web pages to reach. A release smoke test confirms the app opens no listening sockets. [Planned]
 
-- **Bind to loopback only.** Streamlit listens on all network interfaces unless `server.address` is set [verify in POC launcher]. An agent that is reachable from the LAN while connected to the user's model and credentials is not acceptable. Loopback binding also avoids Windows Firewall prompts.
-- **Same user only.** On multi-session hosts every signed-in user shares the loopback interface. Use a random port and a per-launch secret that the UI must present, and reject connections without it.
-- **Browser hardening.** Keep XSRF and CORS protections on, and validate `Host` and `Origin` to defeat DNS rebinding from web pages.
-- **Alternative:** a desktop shell (for example WebView2-based) with no listening socket. [Open: [D-04](../brainstorm/open-questions.md#d-04)]
+**POC only, until it is retired.** The proof of concept serves its UI from a local Streamlit server in the browser. While it is in use, it must:
+- bind to loopback (`server.address`), because Streamlit otherwise listens on all network interfaces [verify in POC launcher];
+- require a per-launch secret;
+- keep XSRF and CORS protections on, and validate `Host` and `Origin`;
+- turn off Streamlit's usage statistics (`browser.gatherUsageStats`, which is on by default) [verify in POC].
 
 ### 7.4 Local model connection
 
@@ -348,7 +353,9 @@ Also proposed: a *Delete all local data* command and an uninstall option to purg
 | Power BI Desktop bridge CLI | Microsoft (npm `@microsoft/powerbi-desktop-bridge-cli`) | File identity, reload, screenshots | Optional; confirm license and support status |
 | `skills_for_fabric` report-authoring skills | Microsoft | Studio guidance, vendored | MIT |
 | Anthropic Python SDK | Anthropic | Endpoint client | MIT [Planned] |
-| Streamlit | Snowflake | UI in the POC | Apache 2.0; future depends on [D-04](../brainstorm/open-questions.md#d-04) |
+| Microsoft Edge WebView2 Runtime | Microsoft | Renders the app window | Evergreen runtime, kept up to date automatically by Microsoft [Planned] |
+| pywebview or PyTauri | Open source | Native window around the interface | Chosen by the spike ([D-21](../brainstorm/open-questions.md#d-21)); license reviewed at selection [Planned] |
+| Streamlit | Snowflake | UI in the POC only | Apache 2.0; retired by [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
 | Python | Python Software Foundation | Runtime, bundled | PSF license |
 
 ## 13. AI-specific risks and controls
@@ -412,6 +419,17 @@ Mapped to the OWASP Top 10 for LLM Applications (2025).
 
 **Admin checklist:** approve the endpoint (§5.3) → publish the managed policy (Appendix A) → deploy the signed package → forward the Event Log channel → communicate the acceptable-use notice → schedule a 90-day review.
 
+### 17.1 Deployment tiers
+
+One build, two places to run it ([ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md)).
+
+| Tier | Where the app runs | Best for | Key conditions |
+|---|---|---|---|
+| **Standard** | The user's managed Windows 11 device | Most BI developers | Machine policy, signed package, egress Tier 1 baseline |
+| **Strict** (future) | A managed, single-user cloud PC: Windows 365, or a personal Azure Virtual Desktop host | Regulated teams, and anywhere client-side controls must hold against local administrators | Users are not administrators; network allows only the LLM endpoint, identity provider and git host; clipboard and drive sharing off; PBIP projects in git |
+
+Shared multi-session hosts are not supported in either tier. What IT provides for the Strict tier, and the checklist before offering it, are in the [delivery plan](../plan/delivery-plan.md#3-future-tier-strict-managed-cloud-pc).
+
 ---
 
 ## Appendix A. Enterprise baseline settings (illustrative)
@@ -449,3 +467,16 @@ Where this brief answers common vendor-security questionnaire items.
 | Incident response and kill switch | §8.5, §16 |
 | AI risk management | §13, §14 |
 | Data retention and deletion | §10 |
+| Alternatives evaluated | Appendix C |
+
+## Appendix C. Alternatives considered
+
+Reviewers often ask "why not use X?" Details are in the [decision log](../decisions.md).
+
+| Alternative | What it is | Why not, for this app |
+|---|---|---|
+| Copilot in Power BI Desktop | Microsoft's built-in assistant | Needs Fabric F2+ or Premium P1+ capacity, runs only on Microsoft's AI service, and does not enforce company standards or take per-change snapshots. Complementary, not a replacement. |
+| Tabular Editor 3 AI Assistant | An AI assistant inside a commercial modeling tool | Rejected: its interface doesn't fit our users' workflow, and it covers semantic models only. |
+| Open WebUI | A self-hosted, multi-user chat website | Runs on a server, so it can't reach each user's local Power BI Desktop. Our safety controls would become plugins in its codebase, and it is chat-only. |
+| Microsoft's Power BI Modeling MCP server in VS Code or Claude Desktop | A zero-build option | No standards enforcement, snapshots, undo history or Health view, and Microsoft's server does not edit report pages. |
+| A remote editing service (files in OneDrive or SharePoint, or published models) | A server-side agent | .pbix files can't be edited on a server; PBIP edits there lose the live engine; published-model edits hit production and need capacity; one service would hold everyone's access. |

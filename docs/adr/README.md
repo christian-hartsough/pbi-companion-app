@@ -5,6 +5,10 @@ One decision per file. Numbered, never renumbered. A decision that changes gets 
 | ADR | Title | Status | Date |
 |---|---|---|---|
 | [0001](0001-single-llm-endpoint-no-fallback.md) | Exactly one LLM endpoint; no fallback | Accepted | 2026-11-26 |
+| [0002](0002-ui-architecture-python-core-webview2.md) | Product UI: Python core with a TypeScript interface in a native WebView2 window | Accepted | 2026-11-27 |
+| [0003](0003-deployment-tiers-and-file-storage.md) | Deployment tiers, one user per machine, and where files live | Accepted | 2026-11-27 |
+
+For a one-table summary of every decision, including smaller ones that don't need a full ADR, see the [decision log](../decisions.md).
 
 Start new records from [0000-template.md](0000-template.md). Status values: **Proposed**, **Accepted**, **Superseded by NNNN**, **Rejected**.
 
