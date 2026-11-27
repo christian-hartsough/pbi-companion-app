@@ -26,6 +26,7 @@ from typing import Any
 _ERROR_TYPES = {
     400: "invalid_request_error",
     401: "authentication_error",
+    402: "billing_error",
     403: "permission_error",
     404: "not_found_error",
     413: "request_too_large",
@@ -45,6 +46,9 @@ class Turn:
     usage: dict[str, int] = field(default_factory=lambda: {"input_tokens": 12, "output_tokens": 7})
     # Failure behaviors.
     status: int = 200                       # non-200 sends an Anthropic-style error body
+    error_type: str | None = None           # overrides the error type the status implies
+    error_message: str | None = None        # overrides "scripted <status>", e.g. the real out-of-credit text
+    error_details: dict[str, Any] | None = None  # the error's "details", e.g. {"error_code": ...}
     headers: dict[str, str] = field(default_factory=dict)  # e.g. retry-after-ms for 429s
     stall_before_s: float = 0.0             # wait before sending anything (timeouts)
     stall_after_event: int | None = None    # pause after this SSE event index (cancellation)
@@ -216,9 +220,11 @@ class FakeAnthropic:
                 model = body.get("model", "model-from-url")
                 try:
                     if turn.status != 200:
-                        error = {"type": "error", "request_id": request_id,
-                                 "error": {"type": _ERROR_TYPES.get(turn.status, "api_error"),
-                                           "message": f"scripted {turn.status}"}}
+                        body = {"type": turn.error_type or _ERROR_TYPES.get(turn.status, "api_error"),
+                                "message": turn.error_message or f"scripted {turn.status}"}
+                        if turn.error_details:
+                            body["details"] = turn.error_details
+                        error = {"type": "error", "request_id": request_id, "error": body}
                         self._send_json(turn.status, error, {"request-id": request_id, **turn.headers})
                     elif body.get("stream"):
                         self._send_stream(turn, model, request_id)

@@ -3,7 +3,7 @@
 **Question:** Pydantic AI would save us a lot of work as the model layer ([D-05](../../docs/brainstorm/open-questions.md#d-05)). Does it hit a wall on any of the deepest controls we plan to have?
 
 **Answer so far (2026-11-27): no wall found offline.**
-- **46 of 46** tests pass, stable across three full runs.
+- **49 of 49** pass on Linux, stable across runs. On Windows, 46 of 46 pass; the three newest cases were added after that run.
 - **Two library defaults differ from our spec**, and one small hook of ours fixes each.
 - **Three things are still unvetted** (see [the end of this page](#not-yet-vetted)). Under rule R-14, they block a recommendation until they're checked.
 
@@ -35,7 +35,7 @@ RUN_LIVE=1 ANTHROPIC_API_KEY=... .venv/bin/python -m pytest -m live
 
 ## Windows checks
 
-Workboard T-14 (the live tier) and T-15 (Microsoft's real server). Run these on the Windows machine, in PowerShell. You need Git, Python 3.13 (the version the suite passed on) and Node.js 18 or newer. A short folder such as `C:\src` keeps Windows' 260-character path limit out of the way.
+Workboard T-14 (the live tier) and T-15 (Microsoft's real server). Run these on the Windows machine, in PowerShell. You need Git, Python 3.13 (the version the suite passed on) and Node.js 18 or newer. The commands assume the repo is cloned to `C:\src\pbi-companion-app`: a short folder keeps Windows' 260-character path limit out of the way. Every block starts by changing to its folder, so it works from anywhere.
 
 **1. The offline suite on Windows** (no key, no network):
 
@@ -43,15 +43,23 @@ Workboard T-14 (the live tier) and T-15 (Microsoft's real server). Run these on 
 cd C:\src\pbi-companion-app\spikes\pydantic-ai-limits
 py -3.13 -m venv .venv                                   # a private Python for this spike
 .venv\Scripts\python -m pip install -r requirements.txt  # the exact versions the suite passed on
-.venv\Scripts\python -m pytest                           # expect: 46 passed, 3 skipped (the live tier)
+.venv\Scripts\python -m pytest                           # expect: 49 passed, 3 skipped (the live tier)
 ```
 
-**2. The live tier** (T-14). The key is typed at a masked prompt, so it stays out of the repo, the chat and PowerShell's history:
+**2. The live tier** (T-14). You need a Claude API key whose account has API credit. API use is billed in the Claude Console, separately from a Claude.ai subscription. Without credit, two tests fail with "Your credit balance is too low". The key is typed at a masked prompt, so it stays out of the repo, the chat and PowerShell's history.
+
+Part 1: paste these two lines, then paste the key at the prompt. The prompt line comes last on purpose: a line pasted after it would be read as the key.
 
 ```powershell
-# Read the key without echoing it, and keep it in this terminal session only
+cd C:\src\pbi-companion-app\spikes\pydantic-ai-limits
 $env:ANTHROPIC_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "Claude API key" -AsSecureString)).Password
-$env:RUN_LIVE = "1"
+```
+
+Part 2, once the prompt is back:
+
+```powershell
+cd C:\src\pbi-companion-app\spikes\pydantic-ai-limits
+$env:RUN_LIVE = "1"                                      # turn on the live tier
 .venv\Scripts\python -m pytest -m live -v                # expect: 3 passed
 Remove-Item Env:ANTHROPIC_API_KEY, Env:RUN_LIVE          # forget the key as soon as the run ends
 ```
@@ -61,7 +69,7 @@ Remove-Item Env:ANTHROPIC_API_KEY, Env:RUN_LIVE          # forget the key as soo
 - Microsoft's README says the server "may collect information about you and your use of the software and send it to Microsoft". It documents no way to turn that off (workboard T-17).
 
 ```powershell
-cd windows
+cd C:\src\pbi-companion-app\spikes\pydantic-ai-limits\windows
 npm.cmd install --prefix .mcp-server @microsoft/powerbi-modeling-mcp@1.0.1  # npm.cmd sidesteps PowerShell's script policy
 $env:PBI_MODELING_MCP_ACCEPT_EULA = "true"               # only if you accept the license; this terminal only
 ..\.venv\Scripts\python probe_real_mcp.py                # writes real-mcp-tools.json
@@ -73,9 +81,8 @@ Next steps for T-15, once step 1 is in: connect to a sample model in Desktop and
 
 ## Results
 
-- **Offline: 46 of 46 pass,** stable across three runs and a fresh install of the pinned requirements.
-- **Live:** 1 of 3 passed against the real Claude API (a real 401 is classified correctly). The other two are waiting for a key.
-- **Windows, offline:** 45 of 46 on the first run. The one failure was the test's own network watcher: it was blind on Windows (workboard B-02). It's fixed; the rerun is pending.
+- **Offline: 49 of 49 pass on Linux,** stable across runs and a fresh install of the pinned requirements. **On Windows, 46 of 46** (before the three quota cases were added). The first Windows run found a blind spot in one test's network watcher (workboard B-02), fixed the same day.
+- **Live:** 1 of 3 passed on Linux and on Windows: a real 401 is classified correctly. The API refused the other two because the test account has no API credit. That refusal is now three offline cases (item 10 below).
 
 Every test, what it proves, the requirement it covers and its latest result are in the **[test catalog](../../docs/testing/README.md#catalog-pydantic-ai-limit-suite)**.
 
@@ -98,6 +105,10 @@ Every test, what it proves, the requirement it covers and its latest result are 
    So we pin versions (`requirements.txt`) and use this suite as the upgrade regression test.
 8. **MCP SDK 2.x hides the text of unexpected exceptions** from the model, which is a safe default. A server must raise `ToolError` for messages the model should see. Whether Microsoft's server reports errors well is part of the Windows check below.
 9. **Cosmetic:** Pydantic AI prints a promotional banner in terminals. It makes no network calls, and `PYDANTIC_AI_NO_BANNER=1` turns it off.
+10. **The live run found a failure class the fake didn't have: out of credit.** The real API sends a 400 that only its message identifies.
+   - Pydantic AI 2.76.0 maps four cases to `ModelQuotaExceededError` (read from its source): that 400, a spend limit the user set, the 402 billing error, and the monthly spend cap.
+   - The SDK retries none of them except the spend cap. That one arrives as a 429, so it gets the usual bounded retries.
+   - Three offline cases now cover it, and the spec's failure table has a `quota_exhausted` row.
 
 ## Not yet vetted
 
@@ -105,7 +116,7 @@ Rule R-14: no recommendation while a major variable is unvetted. These remain:
 
 | Variable | Why it matters | How to vet it |
 |---|---|---|
-| The real Claude API through Pydantic AI: thinking and effort accepted, a real tool-call round trip, caching that actually reads | The fake speaks the wire format, but it isn't Claude | Partly done: a real 401 is classified correctly. The other two live tests need `ANTHROPIC_API_KEY` as an environment variable (workboard PH-10). |
+| The real Claude API through Pydantic AI: thinking and effort accepted, a real tool-call round trip, caching that actually reads | The fake speaks the wire format, but it isn't Claude | Partly done: a real 401 is classified correctly on Linux and Windows. The other two need a key whose account has API credit ([Windows checks](#windows-checks), step 2). |
 | Microsoft's real Power BI Modeling MCP server, through `MCPToolset` | The fake mimics its shape; the real one is a separate Windows program with its own error behavior | [Windows checks](#windows-checks), step 3: the read-only probe. Then reads against a sample model in Desktop, then a governed write on a throwaway model (T-15). |
 | Microsoft's own write confirmation | Its README says read-write mode asks for confirmation "before applying an edit to your semantic model (once per database)". How that reaches the client isn't documented. The POC used `--skip-confirmation`, which the 1.0.1 README doesn't list. A second prompt on top of our approval, or a write that stalls, would break the approval flow. | The probe records whether the POC's flags still start the server. The governed-write step shows how the confirmation arrives. `MCPToolset` accepts an `elicitation_handler`, if it comes as an MCP elicitation request. |
 | DAX results arrive as MCP resources | Since 0.5.0-beta.12, query results come back as resources by default, not as inline text (Microsoft's changelog). Our egress tests only cover inline text. | The read step: run a query at Tier 1 and Tier 2 and check that the data canary logic still holds |
@@ -124,4 +135,4 @@ Rule R-14: no recommendation while a major variable is unvetted. These remain:
 | `tests/` | The tests: governance, wire and endpoint, hosts, static rules, and the live tier |
 | `windows/probe_real_mcp.py` | The read-only probe of Microsoft's real server ([Windows checks](#windows-checks), step 3). It starts the server's binary directly, never through Microsoft's npm launcher, and keeps secrets out of the server's environment. |
 
-**Versions tested:** pydantic-ai-slim 2.76.0, anthropic 2.14.0, mcp 2.3.0, fastmcp-slim 4.2.6, Python 3.13.18, on Linux (cloud session).
+**Versions tested:** pydantic-ai-slim 2.76.0, anthropic 2.14.0, mcp 2.3.0, fastmcp-slim 4.2.6, Python 3.13.18 on Linux (cloud session) and Python 3.13.17 on Windows.
