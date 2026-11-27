@@ -9,8 +9,8 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Config contract | Endpoint profiles and policies match our schemas; bad configs, including every way to add a fallback, are rejected | [`tools/validate_config.py`](../../tools/validate_config.py) | `jsonschema` | 30 of 30 (2026-11-27) |
 | Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
-| Pydantic AI limits, offline | Pydantic AI can carry our deepest controls; the fake model misbehaves on purpose | [`spikes/pydantic-ai-limits/tests`](../../spikes/pydantic-ai-limits/tests/) | [`requirements.txt`](../../spikes/pydantic-ai-limits/requirements.txt) | 46 of 46 (2026-11-27) |
-| Pydantic AI limits, live | The same controls against the real Claude API | [`tests/test_live.py`](../../spikes/pydantic-ai-limits/tests/test_live.py) | `RUN_LIVE=1`; two tests also need `ANTHROPIC_API_KEY` | 1 passed, 2 not run yet: no key (2026-11-27) |
+| Pydantic AI limits, offline | Pydantic AI can carry our deepest controls; the fake model misbehaves on purpose | [`spikes/pydantic-ai-limits/tests`](../../spikes/pydantic-ai-limits/tests/) | [`requirements.txt`](../../spikes/pydantic-ai-limits/requirements.txt) | 49 of 49 on Linux; 46 of 46 on Windows, run before the 3 quota cases were added (2026-11-27) |
+| Pydantic AI limits, live | The same controls against the real Claude API | [`tests/test_live.py`](../../spikes/pydantic-ai-limits/tests/test_live.py) | `RUN_LIVE=1`; two tests also need `ANTHROPIC_API_KEY` from an account with API credit | 1 passed on Linux and Windows; 2 blocked: the test account has no API credit (2026-11-27) |
 | Real MCP probe (Windows) | Microsoft's real server starts through Pydantic AI's MCP client. Records its tools and their hints, what `--readonly` changes, and whether the POC's flags still work. It calls no tool. | [`windows/probe_real_mcp.py`](../../spikes/pydantic-ai-limits/windows/probe_real_mcp.py) | Windows; Node.js 18+ to install the server; you accept Microsoft's license | Not run yet (2026-11-27) |
 
 **How to run:** the first three with `python tools/<name>.py`. The limit suites are described in the [spike README](../../spikes/pydantic-ai-limits/README.md#run-it), and the Windows steps under [Windows checks](../../spikes/pydantic-ai-limits/README.md#windows-checks).
@@ -58,8 +58,10 @@ Running the harness against the real modeling server on Windows is workboard **T
 |---|---|---|---|
 | `test_the_test_profile_is_valid_under_our_endpoint_contract` | The profile the tests use satisfies our endpoint schema | [Spec §4](../architecture/llm-endpoint.md#4-the-profile-field-by-field) | Pass |
 | `test_request_settings_on_the_wire_and_exact_audit_capture` | Model sent verbatim, streamed, thinking and effort set, no fallbacks or sampling parameters; our audit hook captured exactly what the server received | [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md), [Spec §8](../architecture/llm-endpoint.md#8-runtime-rules) | Pass |
-| `test_no_network_connections_except_the_endpoint` | No telemetry or other hosts contacted (TCP connections and name lookups). It must also see the endpoint connection, so a blind watcher fails the test instead of passing it. | [Brief §7.1](../enterprise/enterprise-readiness-brief.md#71-outbound-connections) | Pass on Linux. Failed on the first Windows run: the watcher was blind there (B-02); fixed, Windows rerun pending |
+| `test_no_network_connections_except_the_endpoint` | No telemetry or other hosts contacted (TCP connections and name lookups). It must also see the endpoint connection, so a blind watcher fails the test instead of passing it. | [Brief §7.1](../enterprise/enterprise-readiness-brief.md#71-outbound-connections) | Pass on Linux and Windows. The first Windows run failed because the watcher was blind there (B-02, fixed) |
 | `test_client_errors_are_not_retried` (400, 401, 403, 404) | Client errors are never retried, and each maps to its failure class | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass ×4 |
+| `test_out_of_credit_is_a_quota_error_and_is_not_retried` (400 out of credit, 402 billing) | Out of credit is its own failure class and is never retried. The 400 case uses the exact message the real API sent. | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass ×2 |
+| `test_spend_cap_is_a_quota_error_after_the_usual_rate_limit_retries` | The monthly spend cap, which arrives as a 429, ends in the same quota class after the SDK's usual bounded retries (a pinned library default) | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass |
 | `test_overload_retries_are_bounded_and_stay_on_the_same_model` | Retries stop at `max_retries`, on the same model and endpoint | [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md) | Pass |
 | `test_transient_failure_then_success` | A transient 500 recovers on retry | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass |
 | `test_rate_limit_detail_reaches_us` | `retry-after` and the request ID survive to our error handling | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass |
@@ -92,9 +94,9 @@ Running the harness against the real modeling server on Windows is workboard **T
 
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
-| `test_live_wrong_key_is_an_authentication_error` | A real 401 from Anthropic maps to our authentication failure class | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass (2026-11-27) |
-| `test_live_approval_round_trip` | Real Claude pauses a write for approval, and it runs once after approval | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Not run yet: needs `ANTHROPIC_API_KEY` |
-| `test_live_prompt_caching_reads_on_the_second_request` | Prompt caching actually reads on the second request | [Inventory §18](../feature-inventory.md#18-token-cost--cache-accounting) | Not run yet: needs `ANTHROPIC_API_KEY` |
+| `test_live_wrong_key_is_an_authentication_error` | A real 401 from Anthropic maps to our authentication failure class | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass on Linux and Windows (2026-11-27) |
+| `test_live_approval_round_trip` | Real Claude pauses a write for approval, and it runs once after approval | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Blocked: the test account has no API credit (2026-11-27) |
+| `test_live_prompt_caching_reads_on_the_second_request` | Prompt caching actually reads on the second request | [Inventory §18](../feature-inventory.md#18-token-cost--cache-accounting) | Blocked: the test account has no API credit (2026-11-27) |
 
 ## Catalog: config contract checks
 
@@ -113,7 +115,10 @@ Running the harness against the real modeling server on Windows is workboard **T
 | 2026-11-26 | Config contract | Cloud session (Linux) | jsonschema 4.26.0 | 30 of 30 | First run |
 | 2026-11-27 | Pydantic AI limits, offline | Cloud session (Linux) | pydantic-ai-slim 2.76.0, anthropic 2.14.0, mcp 2.3.0, Python 3.13.18 | 46 of 46 | Three full runs, plus one from a fresh install of the pinned requirements |
 | 2026-11-27 | Pydantic AI limits, live | Cloud session (Linux) to `api.anthropic.com` | Same; model `claude-opus-5-5` | 1 passed, 2 not run | The other two need `ANTHROPIC_API_KEY`, which has to be an environment variable ([PH-10](../../WORKBOARD.md#4-potholes)) |
-| 2026-11-27 | Pydantic AI limits, offline | Windows machine | Same packages; Python 3.13.17 | 45 of 46 | The one failure was the test's own network watcher, blind on Windows (B-02). Fixed the same day; rerun pending |
+| 2026-11-27 | Pydantic AI limits, offline | Windows machine | Same packages; Python 3.13.17 | 45 of 46 | The one failure was the test's own network watcher, blind on Windows (B-02). Fixed the same day |
+| 2026-11-27 | Pydantic AI limits, offline | Windows machine | Same packages; Python 3.13.17 | 46 of 46 | After the B-02 fix |
+| 2026-11-27 | Pydantic AI limits, live | Windows machine to `api.anthropic.com` | Same; model `claude-opus-5-5` | 1 passed, 2 blocked | The wrong-key test passed. The API refused the other two: "Your credit balance is too low". That refusal became three offline cases |
+| 2026-11-27 | Pydantic AI limits, offline | Cloud session (Linux) | Same; Python 3.13.18 | 49 of 49 | With the three new quota cases |
 
 ## Adding a test
 

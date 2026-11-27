@@ -27,7 +27,7 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 | [`docs/architecture/llm-endpoint.md`](docs/architecture/llm-endpoint.md) | Spec for the plug-in endpoint: hosts, auth, preflight, failure behavior. |
 | [`docs/architecture/open-webui-vs-native-desktop-app.md`](docs/architecture/open-webui-vs-native-desktop-app.md) | Open WebUI vs. our app: differences, pros and cons, and interim guidance for people using Open WebUI today. |
 | [`docs/architecture/model-layer-sdks-vs-pydantic-ai.md`](docs/architecture/model-layer-sdks-vs-pydantic-ai.md) | How the app talks to the model: official SDKs vs. Pydantic AI, and the bake-off that decides it. |
-| [`spikes/pydantic-ai-limits/`](spikes/pydantic-ai-limits/) | Limit tests: does Pydantic AI carry our deepest controls? 46 of 46 pass offline; the live and Windows checks are pending. |
+| [`spikes/pydantic-ai-limits/`](spikes/pydantic-ai-limits/) | Limit tests: does Pydantic AI carry our deepest controls? 49 of 49 pass offline on Linux, and 46 of 46 on Windows. Still pending: the live run (it needs API credit) and Microsoft's real MCP server. |
 | [`docs/adr/`](docs/adr/) | Architecture decision records, one decision per file. |
 | [`docs/brainstorm/open-questions.md`](docs/brainstorm/open-questions.md) | Decision backlog with options, recommendations and status. |
 | [`docs/brainstorm/sessions/`](docs/brainstorm/sessions/) | Dated notes from each working session. |

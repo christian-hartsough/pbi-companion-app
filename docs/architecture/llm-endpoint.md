@@ -132,7 +132,8 @@ Note what is missing from the diagram: there is no edge from *Unavailable* to a 
 | `auth_failed` (401) | Expired or wrong key or token | no; one silent token refresh for sign-in methods | "Sign-in to the endpoint failed." | Credential or identity provider. |
 | `permission_denied` (403) | No access to the model or deployment | no | "This account can't use *model* on this endpoint." | IAM, RBAC or deployment access. |
 | `not_found` (404) | Wrong model ID form or base URL | no | "Model or endpoint not found." | Check the host's model ID format (section 3). |
-| `rate_limited` (429) | Quota or rate limit | yes | "The endpoint is busy (retried *N* times)." | Quotas. |
+| `rate_limited` (429) | Rate limit or throughput quota | yes | "The endpoint is busy (retried *N* times)." | Quotas. |
+| `quota_exhausted` (400, 402, or 429 for the monthly spend cap) | Out of prepaid credit, a spend limit reached, or a billing problem | no; a spend-cap 429 first gets the SDK's usual bounded retries | "This endpoint is out of credit or over its spend limit." | Billing: add credit, or raise the limit for the endpoint's account. |
 | `unavailable` (5xx, overloaded) | Provider-side problem | yes | "The endpoint is unavailable right now." | Provider status. |
 | `network` | DNS, proxy, TLS inspection, connection reset | yes (connection errors) | "Can't reach the endpoint." | Proxy settings and certificate trust. |
 | `timeout` | Slow response | yes | "The endpoint timed out." | `request.timeout_seconds`. |
