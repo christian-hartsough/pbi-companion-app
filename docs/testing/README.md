@@ -1,0 +1,120 @@
+# Tests
+
+Every test in this repo: what it proves, which requirement it covers, and its latest result. `tools/check_test_catalog.py` fails if a test is missing from this page, or if this page names a test that no longer exists ([R-15](../../WORKBOARD.md#5-working-rules)).
+
+## Suites
+
+| Suite | What it proves | Where | Needs | Latest result |
+|---|---|---|---|---|
+| Config contract | Endpoint profiles and policies match our schemas; bad configs, including every way to add a fallback, are rejected | [`tools/validate_config.py`](../../tools/validate_config.py) | `jsonschema` | 30 of 30 (2026-11-27) |
+| Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
+| Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
+| Pydantic AI limits, offline | Pydantic AI can carry our deepest controls; the fake model misbehaves on purpose | [`spikes/pydantic-ai-limits/tests`](../../spikes/pydantic-ai-limits/tests/) | [`requirements.txt`](../../spikes/pydantic-ai-limits/requirements.txt) | 46 of 46 (2026-11-27) |
+| Pydantic AI limits, live | The same controls against the real Claude API | [`tests/test_live.py`](../../spikes/pydantic-ai-limits/tests/test_live.py) | `RUN_LIVE=1`; two tests also need `ANTHROPIC_API_KEY` | 1 passed, 2 not run yet: no key (2026-11-27) |
+
+**How to run:** the first three with `python tools/<name>.py`. The limit suites are described in the [spike README](../../spikes/pydantic-ai-limits/README.md#run-it).
+
+## Which Power BI MCP server do the tests use?
+
+**None of Microsoft's yet.** The limit tests use a **fake stand-in**, [`harness/fake_pbi_mcp.py`](../../spikes/pydantic-ai-limits/harness/fake_pbi_mcp.py), that we wrote ourselves:
+- **How it runs:** as a separate process over stdio, like the real one.
+- **Its tools:** `measure_operations`, `dax_query_operations`, `connection_operations`, plus a test-only `hang_for_test`. The first three borrow the names of the real server's tools, as listed in the POC inventory.
+- **What's invented:** their arguments and outputs. That's why the tests can't stand in for the real server.
+- **Why a fake:** Microsoft's server needs Power BI Desktop, which only runs on Windows, and this cloud session runs Linux.
+
+**The app will use Microsoft's Power BI Modeling MCP server.** It's the npm package `@microsoft/powerbi-modeling-mcp`, published on GitHub as [microsoft/powerbi-modeling-mcp](https://github.com/microsoft/powerbi-modeling-mcp), in public preview as of 2026-11-27. The POC launches it with `npx -y @microsoft/powerbi-modeling-mcp@latest --start --skip-confirmation`. The product will pin an exact version instead of `@latest` (brief §12).
+
+**Not used:** Microsoft's separate *hosted* Power BI MCP server, which can only query models already published to the Power BI Service.
+
+Running the harness against the real modeling server on Windows is workboard **T-15**.
+
+## Catalog: Pydantic AI limit suite
+
+### Governance checkpoint: `tests/test_tool_governance.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_write_pauses_for_approval_then_runs_exactly_once` | A write pauses for a person; after approval it runs once, after a snapshot; every decision has an outcome | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc), [§9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
+| `test_parallel_calls_partial_approval_and_one_result_message` | Reads run while writes wait; one write approved, one declined; all results go back in one message | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_forged_approval_is_refused` | An approval the person never gave is refused (our approval ledger) | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_edited_approval_runs_the_edited_change_and_nothing_else` | The person's edited change runs; arguments swapped after approval are refused | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_approval_is_single_use` | Replaying an approval (a double click, a retried request) never writes twice | [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
+| `test_approval_survives_an_app_restart` | A pending approval resumes in a new process from the saved transcript | [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
+| `test_read_only_blocks_writes_on_a_mixed_tool` | Read only refuses writes on a tool that also reads, and the model is told why | [Brief §8.1](../enterprise/enterprise-readiness-brief.md#81-authority-modes-poc) | Pass |
+| `test_switching_to_read_only_after_approval_still_blocks` | Policy is re-checked when the change runs, not only when it was proposed | [Brief §8.1](../enterprise/enterprise-readiness-brief.md#81-authority-modes-poc) | Pass |
+| `test_hidden_and_unknown_tools_never_run_and_data_never_leaves` | At Tier 1 the data tool isn't offered; hidden or unknown calls never run; the data canary never leaves | [Brief §4.2](../enterprise/enterprise-readiness-brief.md#42-egress-tiers-dial-1-what-may-leave-the-device) | Pass |
+| `test_hidden_tool_calls_are_visible_for_audit` | Calls to hidden or unknown tools show up in the run history (outcome "retried") | [Brief §11](../enterprise/enterprise-readiness-brief.md#11-logging-audit-and-monitoring) | Pass |
+| `test_tier_2_lets_data_through` | The control case: at Tier 2 the data canary does reach the model | [Brief §4.2](../enterprise/enterprise-readiness-brief.md#42-egress-tiers-dial-1-what-may-leave-the-device) | Pass |
+| `test_prompt_injection_cannot_skip_approval` | Instructions planted in measure metadata can't skip approval | [Brief §13](../enterprise/enterprise-readiness-brief.md#13-ai-specific-risks-and-controls) | Pass |
+| `test_runtime_guard_blocks_remote_connections_and_model_adapts` | Remote connections are refused with a reason the model can act on | [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) | Pass |
+| `test_failed_snapshot_blocks_the_write` | No snapshot, no write (fail closed) | [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
+| `test_mcp_tool_error_reaches_the_model_and_the_turn_continues` | An MCP tool error doesn't end the turn (a POC limitation, fixed) | [Inventory §26](../feature-inventory.md#26-known-limitations-stated-by-the-project) | Pass |
+| `test_hung_tool_times_out_and_the_turn_continues` | A hung tool times out and the turn continues (a POC limitation, fixed) | [Inventory §26](../feature-inventory.md#26-known-limitations-stated-by-the-project) | Pass |
+
+### Endpoint and wire: `tests/test_wire_and_endpoint.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_the_test_profile_is_valid_under_our_endpoint_contract` | The profile the tests use satisfies our endpoint schema | [Spec §4](../architecture/llm-endpoint.md#4-the-profile-field-by-field) | Pass |
+| `test_request_settings_on_the_wire_and_exact_audit_capture` | Model sent verbatim, streamed, thinking and effort set, no fallbacks or sampling parameters; our audit hook captured exactly what the server received | [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md), [Spec §8](../architecture/llm-endpoint.md#8-runtime-rules) | Pass |
+| `test_no_network_connections_except_the_endpoint` | No telemetry or other hosts contacted | [Brief §7.1](../enterprise/enterprise-readiness-brief.md#71-outbound-connections) | Pass |
+| `test_client_errors_are_not_retried` (400, 401, 403, 404) | Client errors are never retried, and each maps to its failure class | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass ×4 |
+| `test_overload_retries_are_bounded_and_stay_on_the_same_model` | Retries stop at `max_retries`, on the same model and endpoint | [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md) | Pass |
+| `test_transient_failure_then_success` | A transient 500 recovers on retry | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass |
+| `test_rate_limit_detail_reaches_us` | `retry-after` and the request ID survive to our error handling | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass |
+| `test_refusal_is_reported_and_never_rerouted` | A refusal is reported with its category and explanation; no second model is asked | [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md), [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass |
+| `test_truncated_tool_call_never_runs_and_the_run_stops` | A tool call cut off by the output limit never runs; our hook stops the run so the app can offer Continue | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass |
+| `test_library_default_re_asks_after_a_cut_off_tool_call` | Pins Pydantic AI's own default (re-ask, then `IncompleteToolCall`) so an upgrade that changes it is noticed | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass |
+| `test_malformed_tool_arguments_never_run` | Malformed arguments never run, and the audit records them | [Spec §8](../architecture/llm-endpoint.md#8-runtime-rules) | Pass |
+| `test_repeated_malformed_arguments_stop_after_the_retry_budget` | Repeated bad calls stop at the retry budget | [Spec §8](../architecture/llm-endpoint.md#8-runtime-rules) | Pass |
+| `test_connection_cut_mid_tool_call_never_runs` | A dropped stream runs nothing and is not replayed | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass |
+| `test_cancel_stops_a_stalled_stream_quickly` | Cancel stops a stalled response within two seconds | [Inventory §26](../feature-inventory.md#26-known-limitations-stated-by-the-project) | Pass |
+| `test_stalled_endpoint_times_out` | A stalled endpoint times out instead of hanging | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass |
+| `test_usage_including_cache_tokens_is_reported` | Token use, including cache reads and writes, is reported | [Inventory §18](../feature-inventory.md#18-token-cost--cache-accounting) | Pass |
+| `test_events_stream_as_they_arrive` | Text reaches the app as it streams, not at the end | [Spec §8](../architecture/llm-endpoint.md#8-runtime-rules) | Pass |
+
+### Hosts: `tests/test_hosts.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_every_claude_host_works_through_pydantic_ai` (Claude API, Foundry with Entra ID, Claude Platform on AWS, Claude on Google Cloud, Bedrock, Vertex, gateway) | Each host's profile is valid under our schema, and a request flows through its official client; Foundry's Entra ID token reaches the wire | [Spec §3](../architecture/llm-endpoint.md#3-supported-hosts) | Pass ×7 |
+
+### Structure: `tests/test_static_rules.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_only_the_endpoint_adapter_imports_a_provider_sdk` | Only the endpoint adapter imports a provider SDK | [ADR-0004](../adr/0004-claude-first-chatgpt-later.md) | Pass |
+| `test_no_fallback_feature_is_used_anywhere` | No `FallbackModel`, `ModelFallback`, `RetryOnModelErrors` or `extra_body` anywhere | [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md) | Pass |
+| `test_governance_works_unchanged_with_a_non_claude_model` | The checkpoint works with a model that isn't Claude | [ADR-0004](../adr/0004-claude-first-chatgpt-later.md) | Pass |
+
+### Live, against the real Claude API: `tests/test_live.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_live_wrong_key_is_an_authentication_error` | A real 401 from Anthropic maps to our authentication failure class | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass (2026-11-27) |
+| `test_live_approval_round_trip` | Real Claude pauses a write for approval, and it runs once after approval | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Not run yet: needs `ANTHROPIC_API_KEY` |
+| `test_live_prompt_caching_reads_on_the_second_request` | Prompt caching actually reads on the second request | [Inventory §18](../feature-inventory.md#18-token-cost--cache-accounting) | Not run yet: needs `ANTHROPIC_API_KEY` |
+
+## Catalog: config contract checks
+
+[`tools/validate_config.py`](../../tools/validate_config.py) runs three groups of checks. Run it to see each one by name.
+
+| Group | Checks | What they prove |
+|---|---|---|
+| Examples | 6 | Every example endpoint profile and policy is valid |
+| Other hosts and edge cases | 5 | Hosts without an example file, and valid edge cases (a gateway key in a custom header, a developer key from an environment variable) |
+| Bad configurations | 19 | Rejected: fallback blocks, endpoint lists, model substitution, plaintext keys, enterprise keys from environment variables, credential headers, proxy URLs with passwords, plain-http gateways, wrong auth for a host, `inference_geo` where unsupported, wildcard hosts, and policy contradictions |
+
+## Run log
+
+| Date | Suite | Where | Versions | Result | Notes |
+|---|---|---|---|---|---|
+| 2026-11-26 | Config contract | Cloud session (Linux) | jsonschema 4.26.0 | 30 of 30 | First run |
+| 2026-11-27 | Pydantic AI limits, offline | Cloud session (Linux) | pydantic-ai-slim 2.76.0, anthropic 2.14.0, mcp 2.3.0, Python 3.13.18 | 46 of 46 | Three full runs, plus one from a fresh install of the pinned requirements |
+| 2026-11-27 | Pydantic AI limits, live | Cloud session (Linux) to `api.anthropic.com` | Same; model `claude-opus-5-5` | 1 passed, 2 not run | The other two need `ANTHROPIC_API_KEY`, which has to be an environment variable ([PH-10](../../WORKBOARD.md#4-potholes)) |
+
+## Adding a test
+
+1. Write it in the right suite, with a name that says what it proves.
+2. Add a row to the catalog above. `tools/check_test_catalog.py` fails until you do.
+3. Run it. Update the Result column, and add a run-log row when results change.

@@ -18,6 +18,8 @@ Nothing inside Pydantic AI is mocked. The real library runs against stand-ins fo
 | Pydantic AI's MCP client (`MCPToolset`, over stdio) | |
 | Our governance prototype (`harness/governance.py`) | |
 
+The fake MCP server is **not** Microsoft's: see [which Power BI MCP server the tests use](../../docs/testing/README.md#which-power-bi-mcp-server-do-the-tests-use).
+
 In most tests the fake model **misbehaves on purpose**: it calls hidden tools, falls for a prompt injection, gets forged approvals, or sends broken arguments. A control only passes if it holds whatever the model does.
 
 ## Run it
@@ -33,73 +35,10 @@ RUN_LIVE=1 ANTHROPIC_API_KEY=... .venv/bin/python -m pytest -m live
 
 ## Results
 
-**Approvals and the checkpoint** (brief §8: enforced in code, not prompts)
+- **Offline: 46 of 46 pass,** stable across three runs and a fresh install of the pinned requirements.
+- **Live:** 1 of 3 passed against the real Claude API (a real 401 is classified correctly). The other two are waiting for a key.
 
-| Control | Result |
-|---|---|
-| A write pauses for a person, then runs exactly once, after a snapshot | Pass |
-| Parallel calls: reads run, writes wait; partial approval; all results return in one message (Anthropic's requirement) | Pass |
-| A forged approval (the resume code claims approval the person never gave) is refused | Pass, **with our own approval ledger.** Pydantic AI trusts whatever the resume code passes in, so the ledger is required, not optional. |
-| An edited approval runs the edit; arguments swapped after approval are refused | Pass (our ledger) |
-| Approvals are single-use: a double click or replay never writes twice | Pass (our ledger) |
-| A pending approval survives an app restart (the transcript is saved, a new process resumes) | Pass |
-
-**Modes**
-
-| Control | Result |
-|---|---|
-| Read only refuses writes on a tool that both reads and writes | Pass. Our wrapper inspects arguments on every call. |
-| Switching to Read only after approval still blocks the write | Pass. Policy is re-checked at execution time. |
-
-**Egress and visibility** (brief §4)
-
-| Control | Result |
-|---|---|
-| At Tier 1 the data tool is never offered; calls to hidden or unknown tools never run; no model data leaves (canary absent from every request) | Pass. The hidden tool is reported to the model as "unknown", so it isn't revealed. |
-| Calls to hidden or unknown tools are still auditable | Pass, from the run history (outcome "retried") |
-| Tier 2 control case: the data canary does reach the model | Pass |
-| A prompt injection hidden in model metadata can't skip approval | Pass |
-
-**Guard and tool failures**
-
-| Control | Result |
-|---|---|
-| The runtime guard blocks remote connections, and the model sees why and adapts | Pass |
-| A failed snapshot blocks the write (fail closed) | Pass |
-| An MCP tool error reaches the model and the turn continues (a known POC limitation) | Pass, library default |
-| A hung tool times out and the turn continues (a known POC limitation) | Pass, our wrapper's timeout |
-
-**Endpoint and wire** (ADR-0001, endpoint spec §8–9)
-
-| Control | Result |
-|---|---|
-| On the wire: model sent verbatim; streaming; `max_tokens`; adaptive thinking; effort; no `fallbacks`; no sampling parameters | Pass |
-| Our audit hook captures exactly what the server received, request for request | Pass |
-| No network connections except the configured endpoint (no telemetry or update checks) | Pass |
-| 400, 401, 403 and 404 are never retried | Pass (4 tests) |
-| Overload retries are bounded by `max_retries` and stay on the same model and path | Pass |
-| A transient 500 followed by success | Pass |
-| Rate-limit details (`retry-after`, request ID) reach us | Pass |
-| A refusal is reported with its category and explanation, and never rerouted | Pass |
-| A tool call cut off by the output limit never runs, and the run stops (spec: offer Continue) | Pass, **with our hook.** The library default re-asks the model instead. |
-| The library default is pinned by a test, so an upgrade that changes it is noticed | Pass |
-| Malformed tool arguments never run, and the audit records them | Pass (audit via our hook) |
-| Repeated malformed calls stop at the retry budget | Pass |
-| A connection cut mid-tool-call: nothing runs, nothing is replayed | Pass |
-| Cancel stops a stalled stream within two seconds of the click | Pass |
-| A stalled endpoint times out | Pass |
-| Token usage, including cache reads and writes, is reported | Pass |
-| Streamed text reaches the app as it arrives | Pass |
-
-**Hosts and structure** (ADR-0004)
-
-| Control | Result |
-|---|---|
-| All seven Claude hosts work: Claude API, Foundry with Entra ID sign-in, Claude Platform on AWS, Claude on Google Cloud, Bedrock, Vertex, gateway | Pass, **including the two hosts missing from Pydantic AI's own list** |
-| Every host profile is valid under our endpoint contract | Pass |
-| Only the endpoint adapter imports a provider SDK | Pass |
-| No fallback feature is used anywhere (static check) | Pass |
-| The governance layer works unchanged with a non-Claude model | Pass |
+Every test, what it proves, the requirement it covers and its latest result are in the **[test catalog](../../docs/testing/README.md#catalog-pydantic-ai-limit-suite)**.
 
 ## What we learned
 
@@ -127,7 +66,7 @@ Rule R-14: no recommendation while a major variable is unvetted. These remain:
 
 | Variable | Why it matters | How to vet it |
 |---|---|---|
-| The real Claude API through Pydantic AI: thinking and effort accepted, a real tool-call round trip, caching that actually reads | The fake speaks the wire format, but it isn't Claude | The live tier above. It needs a key and costs a few cents. |
+| The real Claude API through Pydantic AI: thinking and effort accepted, a real tool-call round trip, caching that actually reads | The fake speaks the wire format, but it isn't Claude | Partly done: a real 401 is classified correctly. The other two live tests need `ANTHROPIC_API_KEY` as an environment variable (workboard PH-10). |
 | Microsoft's real Power BI Modeling MCP server, through `MCPToolset` | The fake mimics its shape; the real one is a separate Windows program with its own error behavior | One run on the Windows machine with Power BI Desktop open. Fold it into the T-04 shell spike. |
 | Packaging Pydantic AI and the MCP client into the signed Windows app (size, antivirus) | Supply chain and antivirus friction (brief §12) | Part of the T-04 shell spike |
 

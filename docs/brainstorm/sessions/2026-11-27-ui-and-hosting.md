@@ -30,6 +30,12 @@ An open-source, self-hosted chat website, similar to ChatGPT, that a company run
 - **Findings:** approvals need our own ledger; two defaults needed one hook each; fallback features are opt-in and banned; all seven Claude hosts work; Pydantic AI 2.x had renamed several APIs (PH-05 again).
 - **New rule R-14:** no recommendation until every major variable is known and vetted (decision log row 20). Remaining checks: the live tier (T-14) and the Windows check (T-15).
 
+## Test documentation and the first live run
+
+- **Test catalog** in [docs/testing](../../testing/README.md): every test, what it proves, the requirement it covers, its latest result, and a run log. `tools/check_test_catalog.py` enforces it (rule R-15, decision log row 21).
+- **Which Power BI MCP server:** the tests use our own fake. The product will use Microsoft's Power BI Modeling MCP server (`@microsoft/powerbi-modeling-mcp`). Running against the real one is T-15.
+- **First live test passed:** a real 401 from Anthropic is classified correctly. The other two need `ANTHROPIC_API_KEY`, which can only be an environment variable for Anthropic's hosts (PH-10).
+
 ## Next session
 
 1. Decide [D-01](../open-questions.md#d-01) and [D-05](../open-questions.md#d-05).

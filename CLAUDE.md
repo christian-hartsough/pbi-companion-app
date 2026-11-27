@@ -17,6 +17,7 @@ This repo holds the design and, later, the build of a governed AI companion for 
 ```text
 python tools/validate_config.py
 python tools/check_links.py
+python tools/check_test_catalog.py
 ```
 
 ## Rules that matter most (the full list is in WORKBOARD.md §5)
