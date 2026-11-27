@@ -9,7 +9,7 @@ The decision backlog. Each item lists options, a recommendation and a status. Wh
 | [D-01](#d-01) | Which endpoints can be plugged in: Claude on any host, or any LLM? | Claude on any host for v1 | Open |
 | [D-02](#d-02) | Allow same-endpoint model fallback when the model refuses? | No, keep it off | Open |
 | [D-03](#d-03) | Product and agent names | Decide before the first build | Open |
-| [D-04](#d-04) | UI shell: keep Streamlit or move to a desktop shell? | Option B: Python core + TypeScript interface in a WebView2 window | Decided: [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
+| [D-04](#d-04) | UI shell: keep Streamlit or move to a desktop shell? | A native desktop app: Python core + TypeScript interface in a WebView2 window | Decided: [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
 | [D-05](#d-05) | Agent framework: official Anthropic SDK or LangChain? | Official SDK | Open |
 | [D-06](#d-06) | Machine policy delivery: ProgramData JSON, registry/ADMX, or both? | JSON first | Proposed |
 | [D-07](#d-07) | Split Full Model Access into local preview and data egress? | Yes | Proposed |
@@ -57,7 +57,7 @@ The working title is *PBI Companion*, and this repo is *pbi-companion-app*. The 
 <a id="d-04"></a>
 ### D-04: UI shell
 
-**Decided 2026-11-27: Option B** ([ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)). A Python core plus a TypeScript interface in a native WebView2 window, with no listening port. Streamlit is retired from the product. Why: Streamlit is a local web server in a browser tab, its rerun model fights a streaming agent, the hardest interface pieces already bypass it, and it is heavy to package. The window shell itself is [D-21](#d-21).
+**Decided 2026-11-27: a native desktop app** ([ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)), called "Option B" during the discussion. A Python core plus a TypeScript interface in a native WebView2 window, with no listening port. Streamlit is retired from the product. Why: Streamlit is a local web server in a browser tab, its rerun model fights a streaming agent, the hardest interface pieces already bypass it, and it is heavy to package. The window shell itself is [D-21](#d-21).
 
 <a id="d-05"></a>
 ### D-05: Agent framework
@@ -134,7 +134,7 @@ Presets suggest `claude-opus-5-5`. The profile always names its model explicitly
 <a id="d-19"></a>
 ### D-19: Open WebUI
 
-**Decided 2026-11-27: not building on it** ([ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)). Open WebUI is a self-hosted, multi-user chat website that runs on a server. It can't reach each user's local Power BI Desktop, our approval gate, snapshots and undo would become plugins in its codebase, it is chat-only rather than a workbench, and its license requires keeping its branding unless you buy an enterprise license. Full comparison and interim guidance for people using it today: [Open WebUI vs. Option B](../architecture/open-webui-vs-option-b.md).
+**Decided 2026-11-27: not building on it** ([ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)). Open WebUI is a self-hosted, multi-user chat website that runs on a server. It can't reach each user's local Power BI Desktop, our approval gate, snapshots and undo would become plugins in its codebase, it is chat-only rather than a workbench, and its license requires keeping its branding unless you buy an enterprise license. Full comparison and interim guidance for people using it today: [Open WebUI vs. the native desktop app](../architecture/open-webui-vs-native-desktop-app.md).
 
 <a id="d-20"></a>
 ### D-20: Remote editing service
@@ -146,7 +146,7 @@ Presets suggest `claude-opus-5-5`. The profile always names its model explicitly
 <a id="d-21"></a>
 ### D-21: Window shell
 
-**pywebview** (mature, pure Python, WebView2 on Windows) versus **PyTauri** (Python embedded in a Tauri app with its capability-based security model; younger project). Decided by the two-day spike in the [delivery plan](../plan/delivery-plan.md#2-option-b-phases). It must pass four tests: smooth streaming, Monaco with live-model DAX autocomplete, no listening port, and a signed package that launches cleanly on a managed machine.
+**pywebview** (mature, pure Python, WebView2 on Windows) versus **PyTauri** (Python embedded in a Tauri app with its capability-based security model; younger project). Decided by the two-day spike in the [delivery plan](../plan/delivery-plan.md#2-native-desktop-app-phases). It must pass four tests: smooth streaming, Monaco with live-model DAX autocomplete, no listening port, and a signed package that launches cleanly on a managed machine.
 
 <a id="d-22"></a>
 ### D-22: Chat building blocks

@@ -1,4 +1,4 @@
-# Delivery plan: Option B and the Strict tier
+# Delivery plan: the native desktop app and the Strict tier
 
 - **Status:** Draft v0.1
 - **Implements:** [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) (Python core + TypeScript interface in a WebView2 window) · [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) (deployment tiers and file storage)
@@ -45,7 +45,7 @@ flowchart LR
 - **No listening port.** Interface files are bundled and loaded from disk, and a release smoke test checks that the process opens no listening sockets.
 - **The endpoint client implements the existing contract:** the [endpoint spec](../architecture/llm-endpoint.md) and the schemas in [`config/`](../../config/).
 
-## 2. Option B phases
+## 2. Native desktop app phases
 
 | Phase | Goal | Main work | Done when |
 |---|---|---|---|
