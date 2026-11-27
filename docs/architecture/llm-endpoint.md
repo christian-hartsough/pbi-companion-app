@@ -11,9 +11,9 @@ An **endpoint profile** is a small file, or the Settings form that writes it. It
 
 Exactly one profile is active at a time. There is no built-in default and no fallback.
 
-## 2. Pending scope decision: Claude on any host, or any LLM
+## 2. Scope: Claude now, a ChatGPT version later
 
-This draft assumes **Claude on any host** ([D-01](../brainstorm/open-questions.md#d-01)): one wire protocol (the Anthropic Messages API), many places to run it. Supporting other model families would add a second protocol adapter and a second validation matrix. The schema leaves a single, explicit place for that (`connection.protocol` on the `gateway` provider) without committing to it.
+**Decided ([ADR-0004](../adr/0004-claude-first-chatgpt-later.md)).** v1 supports **Claude on any host**: one wire protocol (the Anthropic Messages API), many places to run it. A version for OpenAI's GPT models comes later as another endpoint type, through OpenAI or Azure OpenAI, with its own adapter and its own validation. It is an alternative an organization picks, never a fallback: one endpoint at a time ([ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md)). The schema grows then: new `provider` values and a schema version bump. `connection.protocol` on the `gateway` provider is where a GPT-speaking gateway would plug in.
 
 ## 3. Supported hosts
 
@@ -28,7 +28,7 @@ This draft assumes **Claude on any host** ([D-01](../brainstorm/open-questions.m
 | `gateway` | The organization's LLM gateway, speaking the Anthropic Messages API | The organization | `entra_id`, `api_key` | `base_url`, `protocol` | Whatever the gateway routes on |
 
 Notes:
-- **One adapter family.** Each provider maps to the official Anthropic SDK client for that host. After construction every host exposes the same Messages interface, so the agent loop never branches on the host. `gateway` uses the first-party client pointed at the gateway URL.
+- **One adapter family for Claude.** Each provider maps to the official Anthropic SDK client for that host. After construction every host exposes the same Messages interface, so the agent loop never branches on the host. `gateway` uses the first-party client pointed at the gateway URL. The client library choice is pending [D-05](../brainstorm/open-questions.md#d-05).
 - **Hosts are not identical.** Some features exist only on some hosts (for example, the Models API and the `inference_geo` setting are available only on Anthropic-operated hosts). The preflight in section 7 discovers what matters instead of assuming it.
 - **Model-specific request rules** (for example, current models that reject forced tool choice, or that cannot turn reasoning off) live inside the adapter, keyed by model family, so the profile stays simple.
 - **The model IDs above are examples, not defaults.** Presets may suggest one; the profile always names the model explicitly.

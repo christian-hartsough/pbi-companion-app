@@ -2,7 +2,6 @@
 
 - **Status:** Proposed
 - **Date:** YYYY-MM-DD
-- **Deciders:**
 - **Related:** open questions, specs, other ADRs
 
 ## Context

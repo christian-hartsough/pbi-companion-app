@@ -2,7 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-26
-- **Deciders:** Project owner
 - **Related:** [LLM endpoint spec](../architecture/llm-endpoint.md) · [Enterprise Readiness Brief §5](../enterprise/enterprise-readiness-brief.md#5-the-llm-endpoint) · open questions [D-01](../brainstorm/open-questions.md#d-01), [D-02](../brainstorm/open-questions.md#d-02), [D-16](../brainstorm/open-questions.md#d-16)
 
 ## Context

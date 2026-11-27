@@ -26,4 +26,5 @@ python tools/check_links.py
 - **Name things for what they are.** No letter labels outside a single question.
 - **Cite outside claims.** Claims about outside products need a source and a date. Claims about the POC are tagged **[verify in POC]**.
 - **No secrets, real customer data or real model content.** Examples use Contoso and `.example` domains.
-- **This cloud session is Linux.** Power BI Desktop and WebView2 work happens on the project owner's Windows machine.
+- **Claude now, ChatGPT later** ([ADR-0004](docs/adr/0004-claude-first-chatgpt-later.md)). Core code talks to the model only through our own model interface; only adapters import a provider SDK.
+- **This cloud session is Linux.** Power BI Desktop and WebView2 work happens on the Windows machine.

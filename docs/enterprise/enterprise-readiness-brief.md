@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | Draft v0.1, brainstorm. Not yet reviewed. |
 | **Audience** | Information security · IT and endpoint engineering · data governance and privacy · legal and procurement · BI platform owners (CoE) · AI governance |
-| **Owner** | TBD |
 | **Last updated** | 2026-11-26 |
 | **Related** | [Decision log](../decisions.md) · [Feature inventory](../feature-inventory.md) · [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md) · [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) · [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) · [LLM endpoint spec](../architecture/llm-endpoint.md) · [Delivery plan](../plan/delivery-plan.md) · [Open questions](../brainstorm/open-questions.md) |
 
@@ -165,6 +164,7 @@ From [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md):
 - Retries go to the same endpoint and model only, a bounded number of times.
 - When the endpoint fails, AI features pause with a clear reason. Local features keep working.
 - Changing the endpoint is explicit, audited, and starts a new conversation by default.
+- v1 supports Claude models. A version for OpenAI's GPT models (a "ChatGPT version") is planned as another endpoint type, never as a fallback: still one endpoint at a time ([ADR-0004](../adr/0004-claude-first-chatgpt-later.md)).
 
 For reviewers that means **one processor in the data-processing agreement, one cost center, one kill switch, and one model behavior to evaluate.**
 
