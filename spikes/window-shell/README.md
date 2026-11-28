@@ -47,7 +47,7 @@ Then the shell and chat approach is recorded as an ADR.
 - Every tool call passes our checkpoint, the limit suite's governance prototype. The fake Power BI MCP server runs as its own process over stdio, started once for the conversation. Nothing opens a network connection.
 - Events are AG-UI events from Pydantic AI's AG-UI adapter. The core numbers each one, so the page can tell if one is lost, repeated or out of order.
 
-**Two ways to get events to the page:**
+**Two ways to get events to the page** (decided after the run: push, decision log row 38):
 - **push:** a Python thread sends each batch of new events into the page with `window.run_js`. `run_js` waits until the page has run it, so a busy page gets bigger batches, not a backlog.
 - **pull:** the page asks for new events with a call that waits up to 250 ms for one to arrive.
 
