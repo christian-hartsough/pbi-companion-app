@@ -176,6 +176,8 @@ Presets suggest `claude-opus-5-5`. The profile always names its model explicitly
 
 **pywebview** (mature, pure Python, WebView2 on Windows) versus **PyTauri** (Python embedded in a Tauri app with its capability-based security model; younger project). Decided by the two-day spike in the [delivery plan](../plan/delivery-plan.md#2-native-desktop-app-phases). It must pass four tests: smooth streaming, Monaco with live-model DAX autocomplete, no listening port, and a signed package that launches cleanly on a managed machine.
 
+**Spike order: pywebview first, PyTauri only if pywebview fails a test** (decision log row 35). [Spike](../../spikes/window-shell/README.md).
+
 **Project health, checked 2026-11-28 (PyPI):**
 - pywebview's latest release is 6.2.1, from 2026-04-15. It reaches WebView2 on Windows through pythonnet (3.2.1, 2026-10-08).
 - PyTauri's latest release is 0.8.0, from 2025-09-01: fourteen months with no release. Its prebuilt `pytauri-wheel` includes Python 3.13 wheels for Windows, so no Rust toolchain is needed.
