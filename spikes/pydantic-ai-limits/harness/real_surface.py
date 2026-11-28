@@ -36,7 +36,7 @@ _GENERIC = {
 _SPECIFIC: dict[str, dict[str, set[str]]] = {
     "connection_operations": {
         READ: {"getconnection", "listconnections", "listlocalinstances"},
-        APP_ONLY: {"connect", "disconnect"},  # the app picks the model; the model can't retarget [Proposed]
+        APP_ONLY: {"connect", "disconnect"},  # the app picks the model; the AI can't retarget (decision log row 28)
         BLOCKED_FILES: {"connectfolder", "connectbimfile"},
         BLOCKED_CLOUD: {"connectfabric"},
     },
