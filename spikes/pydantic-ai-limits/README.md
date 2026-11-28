@@ -6,7 +6,7 @@
 - **Offline:** 53 of 53 pass on Linux, stable across runs. On Windows, 46 of 46 pass; the three newest cases were added after that run.
 - **Live: 3 of 3 pass** against the real Claude API, on Windows.
 - **Two library defaults differ from our spec**, and one small hook of ours fixes each.
-- **Microsoft's real MCP server and a packaged build are still unvetted** (see [the end of this page](#not-yet-vetted)). Under rule R-14, they block a recommendation until they're checked.
+- **Microsoft's real MCP server and a packaged build are now vetted** on Windows (T-15, T-18): no wall. The [end of this page](#not-yet-vetted) lists what's left.
 
 ## How the test works
 
@@ -160,7 +160,6 @@ Rule R-14: no recommendation while a major variable is unvetted. These remain:
 | Variable | Why it matters | How to vet it |
 |---|---|---|
 | Usage data sent to Microsoft | Microsoft's README says the server may send usage data to Microsoft, with no documented off switch. That changes brief §7.1. | Workboard T-17: watch its connections, and test whether it still works with outbound traffic blocked except localhost |
-| Packaging Pydantic AI and the MCP client into a Windows app (size, startup, antivirus) | Supply chain and antivirus friction (brief §12) | Workboard T-18: the [packaging spike](../packaging/README.md) builds both routes. Both pass as Linux builds; Windows pending. Signing comes with the shell spike (T-04). |
 
 ## Layout
 
