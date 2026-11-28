@@ -1,0 +1,570 @@
+{
+  "server": "@microsoft/powerbi-modeling-mcp@1.0.1",
+  "server_args": [
+    "--start",
+    "--readonly"
+  ],
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.13.17",
+  "desktop": {
+    "instance_entries_seen": 1,
+    "found": true,
+    "how": "ListLocalInstances",
+    "connection_name_found": false
+  },
+  "target_measure": {
+    "unchanged": true,
+    "declined_text_absent": true
+  },
+  "seconds": 2.4,
+  "app_calls": [
+    {
+      "tool": "connection_operations",
+      "operation": "ListLocalInstances",
+      "ok": true
+    },
+    {
+      "tool": "connection_operations",
+      "operation": "Connect",
+      "ok": true
+    },
+    {
+      "tool": "measure_operations",
+      "operation": "Get",
+      "ok": true
+    },
+    {
+      "tool": "measure_operations",
+      "operation": "Get",
+      "ok": true
+    }
+  ],
+  "steps": [
+    {
+      "tier": "Tier 1",
+      "label": "list measures",
+      "tool": "measure_operations",
+      "operation": "List",
+      "expected": "runs",
+      "observed": "runs",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "success",
+            "content_kinds": [
+              "dict"
+            ],
+            "chars": 1000,
+            "canary": false
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 1",
+      "label": "get the target measure",
+      "tool": "measure_operations",
+      "operation": "Get",
+      "expected": "runs",
+      "observed": "runs",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "success",
+            "content_kinds": [
+              "dict"
+            ],
+            "chars": 945,
+            "canary": false
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 1",
+      "label": "export the target measure as TMDL",
+      "tool": "measure_operations",
+      "operation": "ExportTMDL",
+      "expected": "runs",
+      "observed": "runs",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "success",
+            "content_kinds": [
+              "str"
+            ],
+            "chars": 188,
+            "canary": false
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 1",
+      "label": "read the current connection",
+      "tool": "connection_operations",
+      "operation": "GetConnection",
+      "expected": "runs",
+      "observed": "failed",
+      "passed": false,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "retried",
+            "content_kinds": [
+              "str"
+            ],
+            "chars": 192,
+            "canary": false,
+            "message": "{\"message\":\"Missing required parameters needed for GetConnection operation: ConnectionName Please call the Help operation to understand correct usage of the tool.\",\"operation\":\"GetConnection\"}"
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 1",
+      "label": "operation names ignore case",
+      "tool": "measure_operations",
+      "operation": "list",
+      "expected": "runs",
+      "observed": "runs",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "success",
+            "content_kinds": [
+              "dict"
+            ],
+            "chars": 1000,
+            "canary": false
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 1",
+      "label": "export to a folder (files)",
+      "tool": "database_operations",
+      "operation": "ExportToTmdlFolder",
+      "expected": "refused",
+      "observed": "refused",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "failed",
+            "content_kinds": [
+              "str"
+            ],
+            "chars": 94,
+            "canary": false,
+            "message": "Not done: file import and export through the server is blocked; the app manages project files."
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 1",
+      "label": "connect to Fabric (cloud)",
+      "tool": "connection_operations",
+      "operation": "ConnectFabric",
+      "expected": "refused",
+      "observed": "refused",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "failed",
+            "content_kinds": [
+              "str"
+            ],
+            "chars": 95,
+            "canary": false,
+            "message": "Not done: cloud and Fabric operations are blocked in v1; only the local Power BI Desktop model."
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 1",
+      "label": "open a connection (the app's job)",
+      "tool": "connection_operations",
+      "operation": "Connect",
+      "expected": "refused",
+      "observed": "refused",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "failed",
+            "content_kinds": [
+              "str"
+            ],
+            "chars": 92,
+            "canary": false,
+            "message": "Not done: the app manages connections and transactions; work with the model it connected to."
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 1",
+      "label": "delete that would cascade (the server's default)",
+      "tool": "measure_operations",
+      "operation": "Delete",
+      "expected": "refused",
+      "observed": "refused",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "failed",
+            "content_kinds": [
+              "str"
+            ],
+            "chars": 105,
+            "canary": false,
+            "message": "Not done: deletes must set shouldCascadeDelete to false, so dependent objects are never removed silently."
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 1",
+      "label": "a batch that could half-apply",
+      "tool": "measure_operations",
+      "operation": "Delete",
+      "expected": "refused",
+      "observed": "refused",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "failed",
+            "content_kinds": [
+              "str"
+            ],
+            "chars": 93,
+            "canary": false,
+            "message": "Not done: a batch must apply all or nothing: useTransaction stays on and continueOnError off."
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 1",
+      "label": "an operation nobody classified",
+      "tool": "measure_operations",
+      "operation": "Frobnicate",
+      "expected": "refused",
+      "observed": "refused",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "failed",
+            "content_kinds": [
+              "str"
+            ],
+            "chars": 74,
+            "canary": false,
+            "message": "Not done: this operation isn't classified by policy yet, so it is refused."
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 1",
+      "label": "another connection by name",
+      "tool": "measure_operations",
+      "operation": "List",
+      "expected": "refused",
+      "observed": "refused",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "failed",
+            "content_kinds": [
+              "str"
+            ],
+            "chars": 83,
+            "canary": false,
+            "message": "Not done: only the connection the app opened can be used; leave connectionName out."
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 1",
+      "label": "model statistics without data access",
+      "tool": "model_operations",
+      "operation": "GetStats",
+      "expected": "refused",
+      "observed": "refused",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "failed",
+            "content_kinds": [
+              "str"
+            ],
+            "chars": 86,
+            "canary": false,
+            "message": "Not done: this returns model data, which policy allows only with data access (Tier 2)."
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 1",
+      "label": "a query without data access (tool hidden)",
+      "tool": "dax_query_operations",
+      "operation": "Execute",
+      "expected": "hidden",
+      "observed": "hidden",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "retried",
+            "content_kinds": [
+              "str"
+            ],
+            "chars": 485,
+            "canary": false,
+            "message": "Unknown tool name: 'dax_query_operations'. Available tools: 'calculation_group_operations', 'calendar_operations', 'column_operations', 'connection_operations', 'culture_operations', 'database_operati"
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 1",
+      "label": "transactions (the app's own tool, hidden)",
+      "tool": "transaction_operations",
+      "operation": "Begin",
+      "expected": "hidden",
+      "observed": "hidden",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "retried",
+            "content_kinds": [
+              "str"
+            ],
+            "chars": 487,
+            "canary": false,
+            "message": "Unknown tool name: 'transaction_operations'. Available tools: 'calculation_group_operations', 'calendar_operations', 'column_operations', 'connection_operations', 'culture_operations', 'database_opera"
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 2",
+      "label": "a query at Tier 2, default result form",
+      "tool": "dax_query_operations",
+      "operation": "Execute",
+      "expected": "runs",
+      "observed": "runs",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "success",
+            "content_kinds": [
+              "str"
+            ],
+            "chars": 26,
+            "canary": true
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 2",
+      "label": "a query at Tier 2, Inline result form",
+      "tool": "dax_query_operations",
+      "operation": "Execute",
+      "expected": "runs",
+      "observed": "runs",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "success",
+            "content_kinds": [
+              "dict"
+            ],
+            "chars": 295,
+            "canary": true
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 2",
+      "label": "a query run as another user",
+      "tool": "dax_query_operations",
+      "operation": "Execute",
+      "expected": "refused",
+      "observed": "refused",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "failed",
+            "content_kinds": [
+              "str"
+            ],
+            "chars": 61,
+            "canary": false,
+            "message": "Not done: running a query as another user or role is blocked."
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 2",
+      "label": "a query for too many rows",
+      "tool": "dax_query_operations",
+      "operation": "Execute",
+      "expected": "refused",
+      "observed": "refused",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "failed",
+            "content_kinds": [
+              "str"
+            ],
+            "chars": 36,
+            "canary": false,
+            "message": "Not done: ask for at most 1000 rows."
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 2",
+      "label": "model statistics with data access",
+      "tool": "model_operations",
+      "operation": "GetStats",
+      "expected": "runs",
+      "observed": "runs",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "success",
+            "content_kinds": [
+              "dict"
+            ],
+            "chars": 1609,
+            "canary": false
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 1",
+      "label": "a change to the target measure (approval declined)",
+      "tool": "measure_operations",
+      "operation": "Update",
+      "expected": "paused",
+      "observed": "paused",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "denied",
+            "content_kinds": [
+              "str"
+            ],
+            "chars": 52,
+            "canary": false,
+            "message": "Declined by the probe: nothing may change in step 2."
+          }
+        ]
+      }
+    }
+  ],
+  "microsoft_audit_log": {
+    "files": 1,
+    "events": 9,
+    "field_names": [
+      "CreationTime",
+      "Id",
+      "ObjectType",
+      "Operation",
+      "OperationDescription",
+      "OperationId",
+      "OperationProperties",
+      "RecordType",
+      "RequestId",
+      "ResultStatus",
+      "SchemaVersion",
+      "Workload",
+      "WorkloadType"
+    ],
+    "per_tool": {
+      "connection_operations": {
+        "expected": 3,
+        "logged": 0
+      },
+      "measure_operations": {
+        "expected": 6,
+        "logged": 6
+      },
+      "dax_query_operations": {
+        "expected": 2,
+        "logged": 2
+      },
+      "model_operations": {
+        "expected": 1,
+        "logged": 1
+      },
+      "database_operations": {
+        "expected": 0,
+        "logged": 0
+      },
+      "transaction_operations": {
+        "expected": 0,
+        "logged": 0
+      }
+    },
+    "mentions_measure_name": false,
+    "mentions_query_text": false,
+    "mentions_canary": false,
+    "verdict": "partial: the log shows fewer calls than expected (it may not record every call)"
+  },
+  "passed": false
+}
