@@ -369,7 +369,7 @@ Also proposed: a *Delete all local data* command and an uninstall option to purg
 - **Packaging** as MSIX or an Intune Win32 app, per-user install, updates controlled by IT, no auto-update. [Open: [D-11](../brainstorm/open-questions.md#d-11)]
 - **EDR false positives.** PyInstaller-built executables are often flagged; signing and submission to the EDR vendor go on the release checklist. In T-18, unsigned one-folder builds of the Python core passed a Microsoft Defender scan, and real-time protection removed nothing. That was one Windows 11 machine on 2026-11-28; other EDR products and downloaded copies are untested.
 - **Size.** The Python core is about 62 MB with Pydantic AI and 53 MB without it. Microsoft's server adds 40 MB, before the window shell (T-18).
-- **The model layer.** Pydantic AI on the official Anthropic SDK, proposed in [ADR-0005](../adr/0005-model-layer-pydantic-ai.md). It brings 13 more packages than the SDK alone, all under permissive licenses, and 8.5 MB, but far less code of our own. [Proposed: [D-05](../brainstorm/open-questions.md#d-05)]
+- **The model layer.** Pydantic AI on the official Anthropic SDK ([ADR-0005](../adr/0005-model-layer-pydantic-ai.md), decided 2026-11-28). It brings 13 more packages than the SDK alone, all under permissive licenses, and 8.5 MB, but far less code of our own. Versions are pinned, and every upgrade passes the limit suite first.
 
 **Third-party components**
 

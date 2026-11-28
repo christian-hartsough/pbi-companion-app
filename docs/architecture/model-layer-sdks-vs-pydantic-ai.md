@@ -1,7 +1,7 @@
 # How the app talks to the model: official SDKs vs. Pydantic AI
 
 - **Status:** v1.0, researched 2026-11-27
-- **Decides:** [D-05](../brainstorm/open-questions.md#d-05) / workboard T-02, through the bake-off in section 6 (T-14)
+- **Decided:** [D-05](../brainstorm/open-questions.md#d-05) / workboard T-02 by [ADR-0005](../adr/0005-model-layer-pydantic-ai.md) on 2026-11-28: Pydantic AI on the official Claude SDK
 - **Related:** [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md) (no fallback) · [ADR-0004](../adr/0004-claude-first-chatgpt-later.md) (Claude now, ChatGPT later) · [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) (core and UI)
 
 ## 1. The short version
@@ -110,7 +110,7 @@ Full results, findings and remaining checks: [spikes/pydantic-ai-limits](../../s
   - Microsoft's real MCP server through Pydantic AI, 2026-11-28: tool list, reads and refusals, and governed writes all passed (T-15).
   - Packaged on Windows, 2026-11-28: both routes run frozen and Defender found no threats. Pydantic AI adds 8.5 MB and about 1.2 s of startup (T-18).
   - Token cost, 2026-11-28: identical on both routes, because Pydantic AI sends the tool definitions unchanged (T-19).
-  - **Decision record: [ADR-0005](../adr/0005-model-layer-pydantic-ai.md), Proposed.**
+  - **Decision record: [ADR-0005](../adr/0005-model-layer-pydantic-ai.md), Accepted.**
   - The latest results are in the [test catalog](../testing/README.md).
 
 ## Sources

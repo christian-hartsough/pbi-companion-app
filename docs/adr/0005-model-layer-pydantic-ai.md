@@ -1,6 +1,6 @@
 # 0005. Model layer: Pydantic AI on the official Claude SDK
 
-- **Status:** Proposed. It becomes Accepted when you accept it; it then decides [D-05](../brainstorm/open-questions.md#d-05) and amends rule 4 of [ADR-0004](0004-claude-first-chatgpt-later.md).
+- **Status:** Accepted (2026-11-28). It decides [D-05](../brainstorm/open-questions.md#d-05) and amends rule 4 of [ADR-0004](0004-claude-first-chatgpt-later.md).
 - **Date:** 2026-11-28
 - **Related:**
   - workboard T-02;
