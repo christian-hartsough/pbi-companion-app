@@ -160,3 +160,11 @@ Decision log row 32. When the AI proposes deleting something that other calculat
   - It checks how fast the window shows, and whether any port listens anywhere in its process tree. A deliberate listener runs first as the positive control.
   - It measures the JavaScript-to-Python bridge's speed while the model layer loads behind the window, and the packaged size with a Defender scan.
 - **From pywebview's own source:** it starts a web server only for relative paths, and its JavaScript bridge uses WebView2's message channel. The interface must therefore load from `file://` as a classic-script bundle.
+
+## T-04, step 1 passed
+
+- **Tests 3 and 4 pass for pywebview:**
+  - no listening port in any of seven runs, across the app and WebView2's six processes;
+  - the packaged build (64.4 MB) launches, and Defender found no threats.
+- **The window opens first:** it shows in 0.66 s warm, packaged. The model layer then loads behind it in 3.3 s while the page stays responsive (bridge round trips 1.5 ms typical, 81 ms worst) and drawing stays smooth.
+- **Next: step 2,** streaming chat through our checkpoint, the approval card, and AG-UI over pywebview's bridge.
