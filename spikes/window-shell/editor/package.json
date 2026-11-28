@@ -1,0 +1,13 @@
+{
+  "name": "window-shell-editor",
+  "private": true,
+  "version": "0.0.0",
+  "description": "T-04 step 3: Monaco's module build bundled into classic scripts that load from file://",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "monaco-editor": "0.57.0"
+  }
+}

@@ -22,7 +22,7 @@ From the [delivery plan](../../docs/plan/delivery-plan.md#2-native-desktop-app-p
    - a fake Claude streams into the window while it stays responsive;
    - an approval card round trip;
    - whether Pydantic AI's AG-UI events reach the page through pywebview's bridge, with no local web server.
-3. **The Monaco DAX editor,** with autocomplete fed from the Throwaway model through Microsoft's server.
+3. **The Monaco DAX editor,** with autocomplete fed from the Throwaway model through Microsoft's server ([`step3_editor.py`](step3_editor.py), [`metadata.py`](metadata.py), [`web3/`](web3/), [`editor/`](editor/), [`measure_step3.py`](measure_step3.py)).
 4. **Chat building blocks:** assistant-ui against CopilotKit against a thin component of our own, rendering our approval card.
 
 Then the shell and chat approach is recorded as an ADR.
@@ -85,6 +85,55 @@ Then the shell and chat approach is recorded as an ADR.
 | Your input (hands-on) | Every key press and click shows its result within 200 ms, the "good" mark for Interaction to Next Paint ([web.dev](https://web.dev/articles/inp), read 2026-11-28) |
 | Test 3 | No listening TCP port at ready, mid-stream or the end |
 
+## What step 3 checks, and how
+
+**Monaco, the editor from VS Code, built for a page with no server.**
+- Monaco deprecated its plain-script (AMD) build in 0.53, and pages from `file://` can't load ES modules (step 1).
+- So [`editor/build.mjs`](editor/build.mjs) bundles Monaco's module build with esbuild into classic scripts in `web3/dist`. The bundle has every editor feature but no language services; the page adds DAX.
+- Exact versions: monaco-editor 0.57.0 (2026-09-24) and esbuild 0.28.2 (2026-08-08), with a lock file. The build output isn't committed; `npm ci` then `npm run build` makes it.
+- Sizes: 3.9 MB of script, 175 KB of styles, a 153 KB icon font, and a 307 KB worker.
+- Monaco's worker can't start from a file on a `file://` page, so the page makes it from text, as a Blob worker.
+
+**Your model's names, read by the app itself.**
+- [`metadata.py`](metadata.py) connects to the Desktop model the way T-15 did: it finds the model, connects, and pins that connection for every later call.
+- Then it lists tables, columns, measures and the model's own DAX functions, with metadata reads only.
+- Each call is checked against the real server's operation classes first, so anything else is refused before it reaches the server. The server also runs with `--readonly`.
+- The page gets names, tables and column data types only, never expressions or descriptions, as an AG-UI `STATE_SNAPSHOT` event pushed through the bridge (decision log row 38).
+- Lists on Microsoft's server stop at 200 items by default, so the app asks for up to 5,000 and flags a list that comes back full.
+
+**The DAX language** ([`web3/dax.js`](web3/dax.js)):
+- syntax colors for comments, strings, `'Table'` names, `[Column]` and `[Measure]` references, functions, keywords and numbers;
+- autocomplete:
+  - after `'`, the tables;
+  - after `Table[`, that table's columns, then its measures;
+  - after `[`, the measures;
+  - while typing a word, functions, the model's own functions, tables, measures and keywords.
+- The built-in function list is a sample of about 150 common functions. The product should take the full list from the engine.
+
+**The automatic run** (normal page, then the strict page):
+1. a second idle, then a deliberate 200 ms freeze the meters must see (rule R-16);
+2. suggestions in five contexts, five times each, on your model's names. Each time it records how long until the list is on screen, and whether the list offered every name your model has for that context;
+3. the same on a made-up model with 12,000 columns;
+4. about 10 seconds of DAX typed at 30 characters a second, with suggestions popping up, while frames are measured.
+
+**The strict page policy, now with its control.**
+- [`web3/strict.html`](web3/strict.html) allows scripts only from the page's own files.
+- It allows inline styles: Monaco writes its own styles at run time and has no nonce support. In headless Chromium, `style-src 'self'` alone left the editor and its suggestion list unstyled.
+- The page tries `eval()` once: under the policy it must be blocked, which proves the policy is in force.
+
+**What's saved:** counts, timings and pass or fail. The report keeps the names of keys in the server's replies, never your model's names. Sockets are checked when the page is ready, when your model's names reach it, and at the end.
+
+**Pass marks for test 2,** set before the first run (rule R-14):
+
+| Check | Pass mark |
+|---|---|
+| Runs from `file://` | Monaco and its worker start, styled, with no web server |
+| Fed from the live model | Connected to your model; only metadata reads; every suggestion context offers every name your model has for it |
+| Suggestions | 95 percent on screen within 100 ms, on your model and at 12,000 columns. Respond to input within 100 ms to feel instant ([web.dev, RAIL](https://web.dev/articles/rail), read 2026-11-28) |
+| Typing | 95 percent of frames within 33 ms, and at most 1 percent over 50 ms, as in step 2 |
+| Your input (hands-on) | Every key press and click shows its result within 200 ms ([web.dev, INP](https://web.dev/articles/inp), read 2026-11-28) |
+| Test 3 | No listening TCP port at ready, when the names arrive, or at the end |
+
 ## Run it on Windows
 
 ```powershell
@@ -129,7 +178,55 @@ git pull --rebase
 git push
 ```
 
+## Run step 3 on Windows
+
+You need Node.js (installed for T-15), Power BI Desktop with the throwaway model open, and Microsoft's server as installed for T-15.
+
+First, build Monaco and run the offline tests:
+
+```powershell
+cd C:\src\pbi-companion-app
+git pull --rebase
+cd C:\src\pbi-companion-app\spikes\window-shell\editor
+npm ci
+npm run build
+cd C:\src\pbi-companion-app\spikes\window-shell
+.venv\Scripts\python -m pytest
+```
+
+Only if you accept Microsoft's license for its server, as you did for T-15:
+
+```powershell
+$env:PBI_MODELING_MCP_ACCEPT_EULA = "true"
+```
+
+Then run it. Two automatic windows of about 40 seconds each come first; then the hands-on window waits for you:
+
+```powershell
+cd C:\src\pbi-companion-app\spikes\window-shell
+.venv\Scripts\python measure_step3.py --file Throwaway
+```
+
+Then push the report:
+
+```powershell
+cd C:\src\pbi-companion-app\spikes\window-shell
+git add window-shell-step3.json
+git commit -m "T-04 step 3: Monaco DAX editor in pywebview"
+git pull --rebase
+git push
+```
+
 ## Results
+
+**Step 3: not run on Windows yet.** Checked offline on Linux (2026-11-28):
+- **17 of 17 offline tests**, 7 of them new: the app's reads (metadata only, pinned, names only to the page, a full list flagged) and the editor page's bridge.
+- **The step 3 page, core and driver in headless Chromium,** with the stand-in server in Microsoft's request shape. The normal and strict pages passed every check `measure_step3.py` applies:
+  - suggestions were on screen in about 11 ms; the slowest context took 25 ms at the 95th percentile, on the stand-in model and at 12,000 columns;
+  - every context offered every name;
+  - typing stayed at 60 frames a second;
+  - the strict page proved its policy was in force.
+- **What that doesn't cover:** WebView2, Microsoft's real server and its reply shapes, your model, and your typing. Those are what the Windows run measures.
 
 **Step 2, Windows 11, 2026-11-28: passed.** Test 1 passes for pywebview, with both bridges, and test 3 holds again. All four runs passed every check. The raw report is [`window-shell-step2.json`](window-shell-step2.json). WebView2 158 rendered the page; the Long Animation Frames and Event Timing APIs were both there.
 
