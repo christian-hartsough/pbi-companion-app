@@ -20,7 +20,7 @@ PBI Companion is a Windows desktop app for people who build Power BI semantic mo
 | What does it connect to? | The Power BI Desktop model on the user's own machine, and exactly one LLM endpoint chosen by the user or the organization. | §3, §5 |
 | What leaves the device? | By default, model metadata (object names, DAX, descriptions, relationships) and the user's messages. Query results and rendered visuals leave only if policy allows Tier 2. | §4 |
 | Can we choose where it goes? | Yes. IT can pin one endpoint, for example Claude in the organization's Microsoft Foundry tenant or the organization's LLM gateway. There is no fallback endpoint. | §5 |
-| Does it phone home? | Our own code doesn't: no telemetry, analytics, crash reporting or update checks. But Microsoft's Power BI Modeling MCP server, which the app runs, says it may send usage data to Microsoft, and it documents no off switch. Open: [D-24](../brainstorm/open-questions.md#d-24). | §7.1 |
+| Does it phone home? | Our own code doesn't: no telemetry, analytics, crash reporting or update checks. But two Microsoft components do something. Microsoft's Power BI Modeling MCP server, which the app runs, says it may send usage data to Microsoft, and it documents no off switch ([D-24](../brainstorm/open-questions.md#d-24)). WebView2, which draws the app's window, made its own HTTPS connections in every spike run (workboard T-24). | §7.1 |
 | Can it change production models? | v1 works on local Desktop files only. Remote Service and Fabric connections are blocked, and files matching production patterns open read-only. | §2, §8.4 |
 | Who approves changes? | The user, per change, enforced in code. Admins can force read-only or forbid auto-approve. | §8 |
 | Can users bypass policy? | Not through the app: machine policy wins and merges only tighten. A local administrator can tamper with any desktop app, so the hard controls sit at the endpoint. The Strict tier also runs the app on managed cloud PCs where users are not administrators. | §3.2, §17.1 |
@@ -246,6 +246,7 @@ Keyless access to the first-party Claude API itself is a research item ([D-13](.
 | Identity provider | Keyless sign-in only | Token acquisition and refresh |
 | MCP runtime download | First run, POC only | Enterprise builds bundle the server's binary, so there is no download. They never run Microsoft's npm launcher, which installs a missing platform package from npm at run time (§12). [Planned] |
 | Microsoft, from its MCP server | Whenever the server runs, per its README | Usage data, with no documented off switch. See below. |
+| Microsoft, from WebView2's own processes | Seen in every window-shell spike run (2026-11-28) | HTTPS on 443 to Microsoft addresses, and to servers inside the PC's internet provider's network (likely a content cache). Not from our page, which loads only local files and makes no requests. What these are, and whether the app can turn them off: workboard T-24. [Open] |
 
 Nothing else from our own code: no telemetry, analytics, crash reporting or update checks. [POC]
 
@@ -260,6 +261,8 @@ Nothing else from our own code: no telemetry, analytics, crash reporting or upda
 ### 7.3 Local UI channel
 
 **Decided ([ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)): the product has no local web server.** The interface runs in a native window (Microsoft Edge WebView2) and talks to the Python core through an in-process bridge. There is no listening port for other machines, other users or web pages to reach. A release smoke test confirms the app opens no listening sockets. [Planned]
+
+**Measured in the window-shell spike** (Windows, 2026-11-28): no listening TCP port anywhere in the app's process tree, at start, mid-conversation or the end. A reviewer running `netstat` will still see loopback TCP connection pairs inside the app's Python processes. They are Python's own wake-up channel for its asyncio loop on Windows: CPython builds `socketpair()` from a loopback TCP connection, closes the listener at once and checks the peer (CPython 3.13 source, read 2026-11-28). Nothing listens.
 
 **POC only, until it is retired.** The proof of concept serves its UI from a local Streamlit server in the browser. While it is in use, it must:
 - bind to loopback (`server.address`), because Streamlit otherwise listens on all network interfaces [verify in POC launcher];

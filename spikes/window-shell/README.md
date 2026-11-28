@@ -131,7 +131,38 @@ git push
 
 ## Results
 
-**Step 2, first Windows attempt (2026-11-28): the page never loaded.** Every window showed "File not found, ERR_FILE_NOT_FOUND". The page address carried its settings as a query string, and .NET read the `?` as part of the file name (workboard B-03). Fixed the same day; rerun pending.
+**Step 2, Windows 11, 2026-11-28: passed.** Test 1 passes for pywebview, with both bridges, and test 3 holds again. All four runs passed every check. The raw report is [`window-shell-step2.json`](window-shell-step2.json). WebView2 158 rendered the page; the Long Animation Frames and Event Timing APIs were both there.
+
+While text streamed:
+
+| Run | Delivery, 95% within | Frames, 95% within | Frames over 50 ms | Bridge round trip, 95% within | Approve / decline to result |
+|---|---|---|---|---|---|
+| Automatic, push bridge | 1.4 ms | 7.1 ms | 0 of 2,378 | 1.6 ms | 99 / 9 ms |
+| Automatic, pull bridge | 2.1 ms | 7.0 ms | 0 of 2,377 | 2.2 ms | 96 / 11 ms |
+| Automatic, push bridge, strict page | 1.4 ms | 7.1 ms | 0 of 2,376 | 1.6 ms | 96 / 8 ms |
+| Hands-on, push bridge (1,000-word replies) | within a millisecond (see below) | 7.1 ms | 1 of 5,822 | 1.7 ms | 181 / 9 ms |
+
+- **Drawing stayed at the display's rate.** Frames came every 6.9 ms (a 144 Hz display) while text streamed, as when idle.
+- **Events:** every event arrived once and in order: 848 in each automatic run, 2,048 in the hands-on run. In the hands-on run, delivery times fell within the two clocks' difference of about a millisecond.
+- **Your input while it streamed:** 126 key presses, clicks and wheel turns. Each reached the page within 6.9 ms. The slowest one took 136 ms to show its result, under the 200 ms mark.
+  - One stall of about 160 ms happened while you worked during streaming: one late frame, and two long frames of about 165 ms. Its cause wasn't recorded. Step 3's meters record which script ran in each long frame.
+- **The controls worked (rule R-16).** The automatic runs' 200 ms freeze showed as frame gaps of 188 to 195 ms and long frames of 200 to 206 ms. Your *Check the meter* click showed as a 304 ms interaction.
+- **Approvals:** one write after each approval, none after each decline, and the decline's reason reached the model every time. The audit records stayed paired.
+- **Push or pull:** both pass by wide margins. Push was faster at the worst moments (delivery 7.7 ms against 22 ms), and it needs no eval-based answer path.
+- **The window opened after about 7 s from source,** because step 2 loads the model layer before it opens the window. Step 1 showed the window can open first, and the app will do that. The fake MCP server started once, in 1.24 s.
+
+**Sockets, at ready, mid-stream and the end of every run:**
+- **No listening TCP port, in any run.** The checker's positive control saw a known listener and connection first.
+- **Two loopback TCP connection pairs inside Python, one per process with an asyncio loop** (the core and the fake MCP server). This is Python's own wake-up channel on Windows: where Windows has no `socketpair()`, CPython builds one from a loopback TCP connection, closes the listener at once and checks the peer (CPython 3.13's `socket.py` and `asyncio/proactor_events.py`, read 2026-11-28). A reviewer running `netstat` will see these pairs.
+- **WebView2 made its own HTTPS connections in every run,** from its `msedgewebview2` processes on port 443:
+  - to Microsoft's address blocks 2603:1000::/24 and 2620:1ec::/36 (ARIN [NET6-2603-1000-1](https://whois.arin.net/rest/net/NET6-2603-1000-1) and [NET6-2620-1EC-1](https://whois.arin.net/rest/net/NET6-2620-1EC-1), read 2026-11-28);
+  - to servers inside the PC's internet provider's network, likely a content cache (unconfirmed).
+  - The page loads only local files and makes no requests itself. What these connections are, and whether the app can turn them off, is workboard T-24.
+- **One bound UDP socket in WebView2,** during the pull run (mid-stream and the end), on all addresses. It's not a listening TCP port, so test 3 passes as written. It's most likely the client end of WebView2's own HTTPS over QUIC (unconfirmed, T-24).
+
+**The strict page policy: the bridge kept working,** answers to page calls included. But this run didn't prove the policy was in force, because the page had no control for it (rule R-16). Step 3 adds one: the page tries its own `eval`, and the policy must block it.
+
+**First Windows attempt, earlier the same day:** the page never loaded. Every window showed "File not found, ERR_FILE_NOT_FOUND", because .NET read the `?` in the page address as part of the file name (workboard B-03). Fixed before this run.
 
 Checked offline on Linux (2026-11-28, after the fix):
 - **10 of 10 offline tests** ([catalog](../../docs/testing/README.md#catalog-window-shell-spike)): the core's approval rules at the page boundary, the outbox, the stand-in's pace, and the bridge lockdown.
