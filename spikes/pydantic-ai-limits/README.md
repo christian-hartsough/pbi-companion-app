@@ -102,6 +102,10 @@ Next steps for T-15, once step 1 is in: connect to a sample model in Desktop and
   - The first attempt was refused because the test account had no API credit. That taught us item 10 below.
 
 - **Microsoft's real server, step 1 (2026-11-28):** the probe ran on Windows. The server offers 21 tools in both modes, and `--readonly` changes nothing in the list. Each tool takes one `request` object whose `operation` is free text. Findings and a draft operation classification: [Microsoft's MCP server: its tools, and how we govern them](../../docs/architecture/mcp-tool-surface.md).
+- **Microsoft's real server, step 2 (2026-11-28):** 20 of 21 against a throwaway PBIP project in Desktop.
+  - Every safety check passed, and Microsoft's own audit log confirms that no refused or declined call reached the server.
+  - The one miss was the probe's own expectation: GetConnection needs a connection name. That's fixed, and the rerun is pending.
+  - Findings are in [section 4 of the tool-surface doc](../../docs/architecture/mcp-tool-surface.md#4-what-step-2-showed-2026-11-28-on-windows).
 
 Every test, what it proves, the requirement it covers and its latest result are in the **[test catalog](../../docs/testing/README.md#catalog-pydantic-ai-limit-suite)**.
 
@@ -122,7 +126,7 @@ Every test, what it proves, the requirement it covers and its latest result are 
    - The MCP SDK 2.x renamed `FastMCP` to `MCPServer`.
 
    So we pin versions (`requirements.txt`) and use this suite as the upgrade regression test.
-8. **MCP SDK 2.x hides the text of unexpected exceptions** from the model, which is a safe default. A server must raise `ToolError` for messages the model should see. Whether Microsoft's server reports errors well is part of the Windows check below.
+8. **MCP SDK 2.x hides the text of unexpected exceptions** from the model, which is a safe default. A server must raise `ToolError` for messages the model should see. Microsoft's server does: its errors name what's missing and point to its Help operation. They reach the model as a retry prompt (T-15 step 2).
 9. **Cosmetic:** Pydantic AI prints a promotional banner in terminals. It makes no network calls, and `PYDANTIC_AI_NO_BANNER=1` turns it off.
 10. **The live run found a failure class the fake didn't have: out of credit.** The real API sends a 400 that only its message identifies.
    - Pydantic AI 2.76.0 maps four cases to `ModelQuotaExceededError` (read from its source): that 400, a spend limit the user set, the 402 billing error, and the monthly spend cap.
@@ -137,7 +141,6 @@ Rule R-14: no recommendation while a major variable is unvetted. These remain:
 |---|---|---|
 | Microsoft's real Power BI Modeling MCP server, through `MCPToolset` | The fake mimics its shape; the real one is a separate Windows program with its own error behavior | Step 1 done: it starts through `MCPToolset` and lists its tools ([tool surface](../../docs/architecture/mcp-tool-surface.md)). Next: reads against a throwaway model in Desktop, then a governed write (T-15). |
 | Microsoft's own write confirmation | Its README says read-write mode asks for confirmation "before applying an edit to your semantic model (once per database)". How that reaches the client isn't documented. The POC used `--skip-confirmation`, which the 1.0.1 README doesn't list. A second prompt on top of our approval, or a write that stalls, would break the approval flow. | The probe records whether the POC's flags still start the server. The governed-write step shows how the confirmation arrives. `MCPToolset` accepts an `elicitation_handler`, if it comes as an MCP elicitation request. |
-| DAX results arrive as MCP resources | Since 0.5.0-beta.12, query results come back as resources by default, not as inline text (Microsoft's changelog). Our egress tests only cover inline text. | The read step: run a query at Tier 1 and Tier 2 and check that the data canary logic still holds |
 | Usage data sent to Microsoft | Microsoft's README says the server may send usage data to Microsoft, with no documented off switch. That changes brief §7.1. | Workboard T-17: watch its connections, and test whether it still works with outbound traffic blocked except localhost |
 | Packaging Pydantic AI and the MCP client into the signed Windows app (size, antivirus) | Supply chain and antivirus friction (brief §12) | Part of the T-04 shell spike |
 
