@@ -1,7 +1,7 @@
 # Microsoft's MCP server: its tools, and how we govern them
 
 - **Source:** the read-only probe of `@microsoft/powerbi-modeling-mcp` 1.0.1, run on Windows on 2026-11-28. The raw report is [`real-mcp-tools.json`](../../spikes/pydantic-ai-limits/windows/real-mcp-tools.json); this is workboard T-15, step 1.
-- **Status:** draft. The classification is checked against the real tool list (step 1), real reads and refusals (step 2) and real governed writes (step 3), all on Windows on 2026-11-28.
+- **Status:** decided for v1 (decision log rows 26 to 30); the classes can still be refined. The classification is checked against the real tool list (step 1), real reads and refusals (step 2) and real governed writes (step 3), all on Windows on 2026-11-28.
 - **Code:** the classification is implemented in [`harness/real_surface.py`](../../spikes/pydantic-ai-limits/harness/real_surface.py) and checked offline by [`tests/test_real_surface_policy.py`](../../spikes/pydantic-ai-limits/tests/test_real_surface_policy.py). That test reads the probe report, so every operation the server lists must have a class. [`windows/probe_real_reads.py`](../../spikes/pydantic-ai-limits/windows/probe_real_reads.py) runs it against the real server (step 2).
 
 ## 1. What the server reports
@@ -14,7 +14,7 @@
   - 18 tools are marked destructive.
   - `connection_operations`, `dax_query_operations` and `trace_operations` are marked read-only. Yet the second returns data, and the third records query activity.
 - **`--readonly` doesn't change the tool list.** Both modes have the same 21 tools, with the same arguments and descriptions. It blocks writes when a tool is called, with a clear message (step 3).
-- **The POC's `--skip-confirmation` flag still starts the server,** with the same 21 tools. The 1.0.1 README doesn't list it, and step 3 saw no difference with it. The product shouldn't pass an undocumented flag [Proposed].
+- **The POC's `--skip-confirmation` flag still starts the server,** with the same 21 tools. The 1.0.1 README doesn't list it, and step 3 saw no difference with it. **The product starts the server with documented flags only** (decision log row 29).
 - **There's no `accept_eula` tool** in the list once the license is accepted through the environment variable.
 - **Its own instructions** (340 characters) tell the AI to connect first, and not to combine this server with Microsoft's hosted one.
   - They also point at Fabric and at files on disk, which v1 blocks.
@@ -26,18 +26,22 @@
   - **What that costs at Claude Opus 5.5 prices** (input $4 per million tokens; 5-minute cache writes 1.25 times that; cache reads $0.20 per million; per the Claude API reference, prices cached 2026-11-03):
     - uncached, about $0.13 per request for the Tier 1 definitions alone;
     - cached, about $0.16 for the first request of a session, then about $0.006 per request. A ten-request turn drops from about $1.27 to about $0.22.
-  - **Caching the tool list is therefore required** [Proposed]. Pydantic AI marks it when `anthropic_cache_tool_definitions` is on.
+  - **The tool list is cached on every request** (decision log row 30). Pydantic AI marks it when `anthropic_cache_tool_definitions` is on.
   - Further cuts are workboard T-20: trimming server-filled fields, or loading heavy tools on demand.
 - **Capabilities:** tools, prompts, resources and logging. Tools, prompts and resources can each change while the server runs (`list_changed`).
 
 ## 2. What the tool list means for governance
 
 1. **We classify every operation ourselves.** Classification goes by tool and operation name, compared without regard to case. The tool hints are too coarse to use.
-2. **Unknown operations are refused** until classified [Proposed]. A new server version can add operations, so "deny by default" applies to operations as well as tools.
+2. **Unknown operations are refused** until classified (decision log row 26). A new server version can add operations, so "deny by default" applies to operations as well as tools. Each one is categorized and controlled on purpose before the AI can use it.
 3. **Batches.** Every write takes a list of items, so one call can change many objects. The approval card must show every item. The approval ledger already ties an approval to the exact arguments.
-4. **Cascade deletes.** `shouldCascadeDelete` on measure, column, table and hierarchy deletes also removes dependent objects, and **it defaults to true**. A plain Delete therefore cascades. The guard refuses any Delete that doesn't set it to false, until the approval card can show what would go with it [Proposed].
+4. **Cascade deletes.** `shouldCascadeDelete` on measure, column, table and hierarchy deletes also removes dependent objects, and **it defaults to true**. A plain Delete therefore cascades. **The server never cascades on its own** (decision log row 27):
+   - every Delete carries `shouldCascadeDelete: false`, and the guard refuses one that doesn't;
+   - deleting an object with dependents goes through an approval card that lists each dependent that would also go, with a checkbox. You can uncheck any, and what you uncheck is kept;
+   - the app then deletes the checked dependents explicitly, each one shown, before the object itself.
+   - Still to work out (T-22): how to list dependents before approval, what the server does with cascade off when dependents exist, and what the card says when an unchecked dependent can't survive its parent (a relationship on a deleted column, for example).
 5. **The implicit connection.** If `connectionName` is left out, the server "uses the last connection". The guard pins every call to the session's Desktop connection.
-6. **Transactions.** Batches run in a transaction by default (`options.useTransaction` defaults to true). The guard refuses calls that turn it off or set `continueOnError`, so an approved batch applies all or nothing. `transaction_operations` stays with the app, not the model [Proposed; to vet in step 3].
+6. **Transactions.** Batches run in a transaction by default (`options.useTransaction` defaults to true). The guard refuses calls that turn it off or set `continueOnError`, so an approved batch applies all or nothing. `transaction_operations` stays with the app, not the model (decision log row 28).
 7. **Query results.**
    - A query returns up to 1,000 rows by default, and 100,000 at most.
    - Results come back as an MCP resource unless `resultMode` is `Inline`. Step 2 showed that both forms reach the model as text, so the egress checks see the data either way.
@@ -45,7 +49,7 @@
 
 ## 3. Operation classes (draft)
 
-**Which tools are offered.** At Tier 1 the model gets 17 tools. The POC allowed 18; `transaction_operations` now stays with the app [Proposed]. `dax_query_operations`, `trace_operations` and `security_role_operations` are offered only at Tier 2 ([brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc)). Within the offered tools, every operation falls into one class:
+**Which tools are offered.** At Tier 1 the model gets 17 tools. The POC allowed 18; `transaction_operations` now stays with the app (decision log row 28). `dax_query_operations`, `trace_operations` and `security_role_operations` are offered only at Tier 2 ([brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc)). Within the offered tools, every operation falls into one class:
 
 | Class | Operations | Rule |
 |---|---|---|
@@ -55,8 +59,8 @@
 | **Blocked in v1: files** | `database_operations` ImportFromTmdlFolder, ExportToTmdlFolder, ImportFromBimFile, ExportToBimFile; `connection_operations` ConnectFolder, ConnectBimFile; `trace_operations` ExportJSON | Never reaches the server ([brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc)) |
 | **Blocked in v1: cloud** | `connection_operations` ConnectFabric; `database_operations` DeployToFabric; RefreshWithAPI, CheckStatusOfRefreshWithAPI, CancelRefreshWithAPI | Never reaches the server ([ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md)) |
 | **Blocked in v1: arguments** | A Delete without `shouldCascadeDelete: false`; `useTransaction: false` or `continueOnError: true`; `impersonation` on queries; a `connectionName` other than the app's; more than 1,000 rows | Refused, with a reason the model can act on |
-| **App only** | `connection_operations` Connect and Disconnect, so the app picks the model and the AI can't point at another one; all of `transaction_operations` | Refused or hidden [Proposed] |
-| **Unclassified** | Anything else, including `relationship_operations` Find until vetted | Refused [Proposed] |
+| **App only** | `connection_operations` Connect and Disconnect, so the app picks the model and the AI can't point at another one; all of `transaction_operations` | Refused or hidden (decision log row 28) |
+| **Unclassified** | Anything else, including `relationship_operations` Find until vetted | Refused (decision log row 26) |
 
 ## 4. What step 2 showed (2026-11-28, on Windows)
 
