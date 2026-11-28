@@ -227,6 +227,23 @@ git push
 
 ## Results
 
+**Where pywebview stands: all four tests pass** (decision log row 39), so PyTauri isn't tested (row 35).
+
+**Step 3, automatic rerun (2026-11-28): passed; test 2 passes.** The raw report is [`window-shell-step3.json`](window-shell-step3.json).
+- **Every suggestion context ran on your model, columns included, and offered every name**, on the normal and strict pages:
+
+  | Context | 95% on screen within, your model | At 12,000 columns |
+  |---|---|---|
+  | Tables | 18 ms | 9 ms |
+  | A table's columns | 10 ms | 9 ms |
+  | Measures | 10 ms | 9 ms |
+  | Functions | 10 ms | 9 ms |
+
+- **Typing:** 95 percent of frames within 7 ms, none over 50 ms.
+- **The strict page proved its policy in force** while everything worked.
+- **No listening port.** WebView2 again bound a UDP socket at the end of one run (workboard T-24).
+- **The names:** 44 columns, matching the tables' own counts; 17 measures, including the two you added.
+
 **Step 3, hands-on rerun (2026-11-28): every check passed.** The raw report is [`window-shell-step3-hands-on.json`](window-shell-step3-hands-on.json).
 - **All 44 columns and all measures arrived, each with its table.** The count matches the tables' own column counts.
 - **Refresh from model now works, and the cause of B-04 is confirmed.** You added a measure in Desktop and clicked Refresh. The existing connection still read 16 measures; a new connection, 0.17 s later, read 17. Microsoft's server answers from its own copy of the model, taken when it connected (workboard T-25).
