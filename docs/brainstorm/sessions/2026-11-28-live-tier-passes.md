@@ -22,3 +22,19 @@
 
 1. **T-15:** the read-only probe of Microsoft's real MCP server ([Windows checks](../../../spikes/pydantic-ai-limits/README.md#windows-checks), step 3). It needs the user's decision on Microsoft's license; [D-24](../open-questions.md#d-24) covers the usage data it may send.
 2. **T-02:** once T-15 passes, record the model-layer ADR and amend ADR-0004.
+
+## T-15, step 1: Microsoft's real server
+
+The probe ran on Windows. Full findings and a draft operation classification are in [Microsoft's MCP server: its tools, and how we govern them](../../architecture/mcp-tool-surface.md).
+
+- **The server:** 21 tools in both modes. `--readonly` changes nothing in the list, and the POC's `--skip-confirmation` still starts it.
+- **Operations are free text** in one `request` object per tool, so the guard classifies every operation itself. Unknown operations are refused [Proposed].
+- **Things to govern** that the fake didn't show:
+  - batch writes;
+  - cascade deletes;
+  - an implicit "last connection";
+  - transactions;
+  - query impersonation;
+  - results returned as resources, with an `Inline` option.
+- **Size:** the tool definitions come to about 91,000 characters, roughly 20,000 to 30,000 tokens per request. Prompt caching matters.
+- **Pushing from Windows:** the push was rejected once because I had pushed in between (PH-16). Commit steps now end with `git pull --rebase`, then `git push`.
