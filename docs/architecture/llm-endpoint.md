@@ -117,6 +117,7 @@ Note what is missing from the diagram: there is no edge from *Unavailable* to a 
 ## 8. Runtime rules
 
 - Every request is streamed.
+- **Prompt caching:** the tool definitions and the instructions are marked for caching on every request, with a 5-minute TTL (decision log row 30). Microsoft's tool definitions alone are about 32,000 tokens.
 - The configured model, always. No server-side model fallbacks, no "smaller model when busy", no switching that changes the model.
 - **Retries:** same endpoint, same model, same request. Only for the retryable classes in section 9. Exponential backoff, `retry-after` honored, capped by `max_retries`.
 - **Complete tool calls only.** A tool call runs only from a complete tool-use block whose input passes schema validation. A stream that ends early, or a truncated or invalid tool input, is never executed.

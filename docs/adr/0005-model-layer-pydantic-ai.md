@@ -57,7 +57,7 @@ Decision log row 19 set the direction, Pydantic AI, on condition that it hit no 
 - **Two library defaults differ from our spec;** one hook each fixes them, and tests pin both. Pydantic AI also trusts its resume path for approvals, so the ledger is mandatory.
 - **fastmcp reads `FASTMCP_*` variables and a `.env` file** in the working directory. The app pins both (workboard T-21) [Planned].
 - **Telemetry hooks exist** (OpenTelemetry, a Logfire shim) but are off. The no-network test keeps them off.
-- **Not caused by this choice, but due now:** the tool definitions cost about 32,000 tokens per request on either route, so the tool list is cached ([tool surface §1](../architecture/mcp-tool-surface.md#1-what-the-server-reports)) [Proposed]. Further cuts are T-20.
+- **Not caused by this choice, but due now:** the tool definitions cost about 32,000 tokens per request on either route, so the tool list is cached ([tool surface §1](../architecture/mcp-tool-surface.md#1-what-the-server-reports), decision log row 30). Further cuts are T-20.
 
 ## Alternatives considered
 
