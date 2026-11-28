@@ -227,7 +227,15 @@ git push
 
 ## Results
 
-**Step 3, first Windows run (2026-11-28): two problems, both now fixed; rerun pending.** The raw report is [`window-shell-step3.json`](window-shell-step3.json).
+**Step 3, hands-on rerun (2026-11-28): every check passed.** The raw report is [`window-shell-step3-hands-on.json`](window-shell-step3-hands-on.json).
+- **All 44 columns and all measures arrived, each with its table.** The count matches the tables' own column counts.
+- **Refresh from model now works, and the cause of B-04 is confirmed.** You added a measure in Desktop and clicked Refresh. The existing connection still read 16 measures; a new connection, 0.17 s later, read 17. Microsoft's server answers from its own copy of the model, taken when it connected (workboard T-25).
+- **Your input:** the slowest of your key presses and clicks showed its result in 96 ms, and the meter caught the deliberate freeze (304 ms).
+- **No listening port,** and no bound UDP socket this time.
+- **One unexplained long frame** while you worked (192 ms) had no script behind it, so it was probably layout or painting, for example while you switched windows.
+- **Still to run for test 2:** the automatic column check on your model. The rerun was hands-on only. `measure_step3.py --no-hands-on` does it in about 2 minutes.
+
+**Step 3, first Windows run (2026-11-28): two problems, both now fixed.** The raw report is [`window-shell-step3.json`](window-shell-step3.json).
 - **What passed,** on your model through Microsoft's server:
   - Monaco and its Blob worker ran from `file://`, styled;
   - suggestions for tables, measures and functions were complete, with the slowest context within 19 ms (95th percentile); at 12,000 columns, within 10 ms;
