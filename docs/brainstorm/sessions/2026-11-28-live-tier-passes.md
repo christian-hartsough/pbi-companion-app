@@ -200,4 +200,4 @@ Decision log row 32. When the AI proposes deleting something that other calculat
   - Python's asyncio holds loopback TCP pairs on Windows. They're its own wake-up channel, and nothing listens.
   - WebView2 makes its own HTTPS connections to Microsoft and to servers in the internet provider's network. That's new workboard T-24.
 - **Not yet proven:** the strict page policy was in force. The bridge worked under it, but the page had no control. Step 3 adds one.
-- **Recommended:** the push bridge (Python sends events with `run_js`). It was faster at the worst moments and needs no eval-based answer path. Waiting for your yes.
+- **Decided: the push bridge** (decision log row 38). Python sends events with `run_js`: it was faster at the worst moments and needs no eval-based answer path. Chat components for step 4 must take events pushed in this way (D-22).

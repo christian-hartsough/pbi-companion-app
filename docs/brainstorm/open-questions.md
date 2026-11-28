@@ -190,6 +190,8 @@ Presets suggest `claude-opus-5-5`. The profile always names its model explicitly
 
 Evaluate **assistant-ui** (a React chat runtime with an AG-UI adapter) and **CopilotKit** (a fuller stack with human-in-the-loop approval patterns) against a thin custom component. Both speak AG-UI, an open event protocol between agents and interfaces. Pick whatever renders our approval cards with the least code and the smallest dependency footprint.
 
+**A constraint from step 2** (decision log row 38): the component must take AG-UI events that the core pushes in through the window's bridge. It can't open its own HTTP connection to a backend, and with no local web server there would be nothing to connect to (ADR-0002).
+
 <a id="d-23"></a>
 ### D-23: Where PBIP projects live
 
