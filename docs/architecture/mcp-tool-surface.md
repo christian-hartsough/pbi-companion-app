@@ -43,7 +43,8 @@
    - **Until T-22 shows what the server's own cascade removes,** every Delete carries `shouldCascadeDelete: false`, and the guard refuses one that doesn't.
      - If the server's cascade only removes what exists solely for the object, the app can use it.
      - If it also removes calculations, the app deletes the solely-dependent objects itself, each one shown.
-   - **T-22 also works out how to list both kinds before approval.** One candidate is the engine's calculation-dependency view (`$SYSTEM.DISCOVER_CALC_DEPENDENCY`), queried by the app itself rather than the AI [to verify].
+   - **Every delete says what it will indirectly break** (decision log row 32). When the AI proposes deleting something that other calculations use, the approval card lists everything that references it and will stop working. It's a notice, so you know before you approve.
+   - **T-22 also works out how to list both kinds before approval.** This is metadata the app reads for its own card; it isn't sent to the model. One candidate is the engine's calculation-dependency view (`$SYSTEM.DISCOVER_CALC_DEPENDENCY`), queried by the app itself rather than the AI [to verify].
 5. **The implicit connection.** If `connectionName` is left out, the server "uses the last connection". The guard pins every call to the session's Desktop connection.
 6. **Transactions.** Batches run in a transaction by default (`options.useTransaction` defaults to true). The guard refuses calls that turn it off or set `continueOnError`, so an approved batch applies all or nothing. `transaction_operations` stays with the app, not the model (decision log row 28).
 7. **Query results.**
