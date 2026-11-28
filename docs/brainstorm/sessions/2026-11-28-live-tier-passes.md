@@ -47,3 +47,15 @@ The probe ran on Windows. Full findings and a draft operation classification are
   - Batches are all-or-nothing by default (`useTransaction`), so the guard refuses calls that turn that off.
 - **Proposed:** the app, not the AI, opens and closes connections and owns transactions. That leaves 17 tools at Tier 1.
 - **The step 2 probe** ([`probe_real_reads.py`](../../../spikes/pydantic-ai-limits/windows/probe_real_reads.py)) passes 21 of 21 against a stand-in shaped like the real server. On Windows it runs the server with `--readonly`, against the throwaway PBIP project, and uses Microsoft's own audit log as the witness.
+
+## T-15, step 2: ran on Windows
+
+- **20 of 21 against the throwaway PBIP project.**
+  - Every safety check passed: 9 refusals, 2 hidden tools, and the declined change.
+  - Microsoft's own audit log confirms that none of them reached the server.
+  - The measure was unchanged.
+- **The miss:** GetConnection needs a connection name, which Connect's reply doesn't give. The probe now takes its name from ListConnections and pins every call to it. It also reads once with each tool, so the audit log has a positive control per tool (R-16). Rerun pending.
+- **Findings** ([tool-surface doc, section 4](../../architecture/mcp-tool-surface.md#4-what-step-2-showed-2026-11-28-on-windows)):
+  - The server's errors are usable by the model, and they arrive as a retry prompt.
+  - Query results reach the model as text in both forms.
+  - The audit log records model, measure and query calls but not connection calls. It held no object names, query text or results.

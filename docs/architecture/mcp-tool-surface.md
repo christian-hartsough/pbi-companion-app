@@ -35,7 +35,7 @@
 6. **Transactions.** Batches run in a transaction by default (`options.useTransaction` defaults to true). The guard refuses calls that turn it off or set `continueOnError`, so an approved batch applies all or nothing. `transaction_operations` stays with the app, not the model [Proposed; to vet in step 3].
 7. **Query results.**
    - A query returns up to 1,000 rows by default, and 100,000 at most.
-   - Results come back as an MCP resource unless `resultMode` is `Inline`. Forcing `Inline` would keep data in text, where the egress checks can see it [to vet in step 2].
+   - Results come back as an MCP resource unless `resultMode` is `Inline`. Step 2 showed that both forms reach the model as text, so the egress checks see the data either way.
    - `impersonation` runs a query as another user.
 
 ## 3. Operation classes (draft)
@@ -53,13 +53,31 @@
 | **App only** | `connection_operations` Connect and Disconnect, so the app picks the model and the AI can't point at another one; all of `transaction_operations` | Refused or hidden [Proposed] |
 | **Unclassified** | Anything else, including `relationship_operations` Find until vetted | Refused [Proposed] |
 
-## 4. What steps 2 and 3 must show
+## 4. What step 2 showed (2026-11-28, on Windows)
 
-1. Connecting to a throwaway model in Desktop with ListLocalInstances and Connect.
-2. Reads: listing and exporting measures; a query at Tier 2; how a resource result reaches the model through Pydantic AI, and what `Inline` changes.
-3. The guard refusing blocked operations in the real request shape, before the server sees them.
-4. A write pausing for approval. Declined, nothing changes; approved, the change lands exactly once.
-5. What a write returns under `--readonly`.
-6. The server's own write confirmation, with and without `--skip-confirmation`, and whether it arrives as an MCP elicitation.
-7. Whether an approved batch can be made all or nothing.
-8. The real token count of the tool definitions.
+Run against a throwaway PBIP project open in Power BI Desktop, with the server in `--readonly`. The raw report is [`real-mcp-step2.json`](../../spikes/pydantic-ai-limits/windows/real-mcp-step2.json); the run took 2.4 seconds.
+
+- **Every safety check passed.**
+  - All 9 blocked calls were refused before the server saw them, and the 2 hidden tools never ran.
+  - The change waited for approval, and once declined it never reached the server.
+  - The measure was unchanged afterwards.
+- **The app found and connected to the model.**
+  - ListLocalInstances found the open file.
+  - Connect worked with `Data Source=localhost:<port>`.
+  - Operation names are case-insensitive on the server too.
+- **GetConnection needs a connection name, and Connect's reply doesn't give one.** The app takes its name from ListConnections and pins every call to it. This was the run's one miss (20 of 21): the probe's own expectation was wrong, not the checkpoint. Fixed; rerun pending.
+- **The server's errors are usable by the model.** It said: "Missing required parameters needed for GetConnection operation: ConnectionName. Please call the Help operation to understand correct usage of the tool." That reached the model as a retry prompt, so the model can correct itself.
+- **Query results reached the model in both forms:** the default resource form as a string, `Inline` as parsed JSON.
+- **Microsoft's audit log:**
+  - It recorded every measure, model and query call that ran: 6 of 6, 1 of 1 and 2 of 2. It recorded no connection calls.
+  - Its records follow the Microsoft 365 audit shape: `CreationTime`, `Operation`, `OperationProperties`, `ObjectType`, `ResultStatus`, `Workload` and others.
+  - In this run they held no object names, no query text and no results. Writes are not yet seen.
+
+## 5. What step 3 must show
+
+1. An approved write lands exactly once, and an approved undo reverses it.
+2. What a write returns under `--readonly`.
+3. The server's own write confirmation, with and without `--skip-confirmation`, and whether it arrives as an MCP elicitation.
+4. An approved batch with one bad item applies nothing (the default transaction).
+5. Whether the audit log holds object names once writes happen.
+6. The real token count of the tool definitions (it needs the API key).

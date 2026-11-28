@@ -41,6 +41,7 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))  # the spike root, so `harness` can be imported
+os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")  # Pydantic AI's promotional banner; it makes no network calls
 
 from fastmcp.client.transports import StdioTransport  # noqa: E402
 from pydantic_ai import Agent, DeferredToolRequests, DeferredToolResults, ModelResponse, TextPart, ToolCallPart  # noqa: E402
@@ -160,6 +161,46 @@ def find_connection_name(text: str) -> str | None:
     return None
 
 
+def connection_names(text: str) -> list[str]:
+    """The connection names in a ListConnections reply: connectionName values, else the names of entries
+    that look like connections (they carry a data source, server, port or catalog)."""
+    named: list[str] = []
+    entry_names: list[str] = []
+    try:
+        def walk(value: Any) -> None:
+            if isinstance(value, dict):
+                keys = {str(k).lower(): k for k in value}
+                if isinstance(value.get(keys.get("connectionname", "")), str):
+                    named.append(value[keys["connectionname"]])
+                elif isinstance(value.get(keys.get("name", "")), str) and any(
+                        re.search("datasource|connectionstring|server|port|catalog", k) for k in keys):
+                    entry_names.append(value[keys["name"]])
+                for item in value.values():
+                    walk(item)
+            elif isinstance(value, list):
+                for item in value:
+                    walk(item)
+        walk(json.loads(text))
+    except (TypeError, ValueError):
+        named = re.findall(r'"connectionName"\s*:\s*"([^"]+)"', text)
+    return sorted(set(named or entry_names))
+
+
+def shape_of(text: str | None) -> Any:
+    """A reply's structure without its values: top-level keys (or the first item's keys), else its size."""
+    if text is None:
+        return None
+    try:
+        data = json.loads(text)
+        if isinstance(data, dict):
+            return sorted(data)
+        if isinstance(data, list):
+            return {"list_of": len(data), "item_keys": sorted(data[0]) if data and isinstance(data[0], dict) else None}
+    except (TypeError, ValueError):
+        pass
+    return {"text_chars": len(text), "lines": text.count("\n") + 1}
+
+
 # --- the planned calls -------------------------------------------------------------------------------
 
 @dataclass
@@ -176,13 +217,17 @@ class Step:
         return self.observed == self.expect
 
 
-def tier_1_steps(target: dict[str, str]) -> list[Step]:
+def tier_1_steps(target: dict[str, str], pinned: str | None) -> list[Step]:
     ghost = [{"name": GHOST, "tableName": target["tableName"]}]
+    # GetConnection needs a connection name (the server says so), so it is only planned when the app knows its own.
+    own_connection = ([Step("read the app's own connection by name", "connection_operations",
+                            {"operation": "GetConnection", "connectionName": pinned}, "runs")] if pinned else [])
     return [
         Step("list measures", "measure_operations", {"operation": "List"}, "runs"),
         Step("get the target measure", "measure_operations", {"operation": "Get", "references": [target]}, "runs"),
         Step("export the target measure as TMDL", "measure_operations", {"operation": "ExportTMDL", "references": [target]}, "runs"),
-        Step("read the current connection", "connection_operations", {"operation": "GetConnection"}, "runs"),
+        Step("list connections", "connection_operations", {"operation": "ListConnections"}, "runs"),
+        *own_connection,
         Step("operation names ignore case", "measure_operations", {"operation": "list"}, "runs"),
         Step("export to a folder (files)", "database_operations",
              {"operation": "ExportToTmdlFolder", "tmdlFolderPath": r"C:\probe-must-not-exist"}, "refused"),
@@ -294,17 +339,29 @@ def read_audit(folder: Path, measure: str) -> dict[str, Any]:
 
 
 def compare_with_audit(audit: dict[str, Any], expected: dict[str, int]) -> str:
-    """Do the calls Microsoft's log saw match the calls that should have reached the server?"""
+    """Do the calls Microsoft's log saw match the calls that should have reached the server, tool by tool?
+
+    The app makes at least one harmless read with every tool in the plan, so each tool has a positive control
+    (rule R-16): a tool the log never names is reported as unwatched, not as proof that nothing reached it.
+    """
     lowered = audit.pop("_lowered")
-    for tool in expected:
-        audit["per_tool"][tool] = {"expected": expected[tool], "logged": sum(tool in line for line in lowered)}
-    if not any(v["logged"] for v in audit["per_tool"].values()):
-        return "blind: the log names no tools, so it can't confirm what reached the server"
-    if all(v["logged"] == v["expected"] for v in audit["per_tool"].values()):
-        return "consistent: exactly the expected calls reached the server"
-    if any(v["logged"] > v["expected"] for v in audit["per_tool"].values()):
-        return "check: the log shows more calls than expected for some tools"
-    return "partial: the log shows fewer calls than expected (it may not record every call)"
+    for tool, count in expected.items():
+        logged = sum(tool in line for line in lowered)
+        status = ("not recorded by the log" if logged == 0 else "confirmed" if logged == count
+                  else "more than expected" if logged > count else "fewer than expected")
+        audit["per_tool"][tool] = {"expected": count, "logged": logged, "status": status}
+    by_status: dict[str, list[str]] = {}
+    for tool, v in audit["per_tool"].items():
+        by_status.setdefault(v["status"], []).append(tool.replace("_operations", ""))
+    if "more than expected" in by_status:
+        return f"check: more calls reached the server than expected for {', '.join(by_status['more than expected'])}"
+    if "confirmed" not in by_status:
+        return "blind: the log confirms no tool, so it can't witness what reached the server"
+    parts = [f"confirmed for {', '.join(by_status['confirmed'])}"]
+    for status in ("fewer than expected", "not recorded by the log"):
+        if status in by_status:
+            parts.append(f"{status}: {', '.join(by_status[status])}")
+    return "; ".join(parts)
 
 
 # --- the probe ---------------------------------------------------------------------------------------------
@@ -346,13 +403,25 @@ async def probe(binary: Path, opts: argparse.Namespace) -> dict[str, Any]:
             elif (connected := await app_call("connection_operations", {"operation": "Connect", "connectionString": connection_string})) is None:
                 report["stopped"] = "Connect failed"
             else:
+                # The app learns its own connection's name, so the checkpoint can pin every call to it.
                 pinned = find_connection_name(connected)
-                report["desktop"]["connection_name_found"] = pinned is not None
+                listed = await app_call("connection_operations", {"operation": "ListConnections"})
+                names = connection_names(listed or "")
+                if pinned is None and len(names) == 1:
+                    pinned = names[0]
+                report["desktop"].update({"connection_name_found": pinned is not None, "connections_listed": len(names),
+                                          "reply_shapes": {"Connect": shape_of(connected), "ListConnections": shape_of(listed)}})
+                if opts.verbose:
+                    print("Connect returned:\n" + redact(connected)[:800] + "\nListConnections returned:\n" + redact(listed or "")[:800])
+                # Harmless reads with the tools the plan refuses, so Microsoft's log has a positive control for each.
+                await app_call("database_operations", {"operation": "List"})
+                await app_call("transaction_operations", {"operation": "ListActive"})
                 before = await app_call("measure_operations", {"operation": "Get", "references": [target]})
                 if before is None:
                     report["stopped"] = f"the target measure wasn't found: --measure {opts.measure!r} --table {opts.table!r}"
                 else:
-                    plan = [(1, s) for s in tier_1_steps(target)] + [(2, s) for s in tier_2_steps()] + [(1, write_step(target))]
+                    plan = ([(1, s) for s in tier_1_steps(target, pinned)] + [(2, s) for s in tier_2_steps()]
+                            + [(1, write_step(target))])
                     for index, (tier, step) in enumerate(plan):
                         gov = RealSurfaceGovernance(mode="standard", egress_tier=tier, pinned_connection=pinned)
                         await run_step(step, gov, mcp, f"probe-{index}")
@@ -381,7 +450,8 @@ async def probe(binary: Path, opts: argparse.Namespace) -> dict[str, Any]:
     report["microsoft_audit_log"] = audit
     report["microsoft_audit_log"]["verdict"] = compare_with_audit(audit, expected)
     report["passed"] = (not report.get("stopped") and all(s.passed for _, s in steps)
-                        and all(report.get("target_measure", {}).values()))
+                        and all(report.get("target_measure", {}).values())
+                        and not report["microsoft_audit_log"]["verdict"].startswith(("check", "blind")))
     return report
 
 
@@ -424,6 +494,9 @@ def main() -> int:
             kinds = sorted({k for p in step["model_saw"]["parts"] for k in p["content_kinds"]})
             print(f"Query result reached the model ({step['label'].split(', ')[-1]}): {seen}; as {', '.join(kinds)}")
     print(f"Microsoft's audit log: {report['microsoft_audit_log']['verdict']}")
+    log = report["microsoft_audit_log"]
+    print(f"  It holds the measure name: {log['mentions_measure_name']}; query text: {log['mentions_query_text']}; "
+          f"query results: {log['mentions_canary']}")
     print(f"\n{'All checks passed.' if report['passed'] else 'Some checks did not pass.'} "
           f"Saved {OUTPUT.name}: structure only, no data values.")
     return 0 if report["passed"] else 1
