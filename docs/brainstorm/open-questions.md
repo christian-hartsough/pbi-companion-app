@@ -30,7 +30,7 @@ The decision backlog. Each item lists options, a recommendation and a status. Wh
 | [D-22](#d-22) | Chat building blocks: assistant-ui, CopilotKit (AG-UI) or custom? | Decide with the spike | Research |
 | [D-23](#d-23) | Where do PBIP projects in progress live? | Git; SharePoint/OneDrive for finished .pbix only | Decided: [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) |
 | [D-24](#d-24) | Microsoft's MCP server may send usage data to Microsoft: accept it, or block its outbound traffic? | None yet (R-14): workboard T-17 gathers the facts | Research |
-| [D-25](#d-25) | Should high-risk approvals also need a native Windows confirmation, which page script can't click? | None yet (R-14): needs step 2's strict-policy result and the list of high-risk operations | Open |
+| [D-25](#d-25) | Should high-risk approvals also need a native Windows confirmation, which page script can't click? | An extra confirmation inside the app, which a setting can turn off | Decided: decision log row 37 |
 
 ## Details
 
@@ -204,6 +204,8 @@ What's unknown, and gathered by workboard T-17: what it sends and where, whether
 
 <a id="d-25"></a>
 ### D-25: A native confirmation for high-risk approvals
+
+**Decided 2026-11-28** (decision log row 37). Risky changes get an extra confirmation inside the app, after the approval card, and a setting can turn it off if it becomes redundant. The approval card itself always stays. Which operations count as risky is workboard T-23. Script injected into the page is kept out by the page's own defenses: text-only model output, the fingerprint check, a ledger the page can't reach, and the strict page policy if the step 2 run shows the bridge works under it. The question as it was asked:
 
 The approval card lives in the web page. If the page ever ran injected script, that script could press Approve; a bug in a future Markdown renderer is one way in. Today's checks make that hard:
 - model text is shown only as text;
