@@ -144,3 +144,11 @@ Decision log rows 26 to 30, with your reasoning:
 ## New feature: deletes say what they will break
 
 Decision log row 32. When the AI proposes deleting something that other calculations use, the approval card lists everything that references it and will stop working: measures, calculated columns and tables, calculation items and security filters. It's a notice, so you know before you approve. It's planned for the approval cards in phase 3, and T-22 works out how the app lists the references.
+
+## Report pages on the delete card; signing deferred
+
+- **Decision log row 33:** the delete approval card also names the report pages whose visuals use the object, read from the PBIP report definition. T-22 checks that the references can be found reliably.
+- **Decision log row 34:** code signing (with your certificate or a standard commercial one) and a launch on a company-managed machine wait for hardening, phase 5. The shell spike's packaging test runs unsigned on your personal PC.
+- **Checked for the shell spike** (PyPI, 2026-11-28):
+  - pywebview 6.2.1 is from April 2026.
+  - PyTauri's last release, 0.8.0, was September 2025. Its prebuilt wheels cover Python 3.13 on Windows, so no Rust is needed.
