@@ -169,6 +169,13 @@ def main() -> int:
         print(f"Run: {label} (about 30 seconds; leave the window uncovered)...")
         runs[label] = run_chat(extra + ["--auto"], timeout_s=240)
         checks[label] = verdicts(runs[label])
+        result = runs[label].get("result") or {}
+        if result.get("error") == "the page never reported ready":
+            print(f"  The page never loaded. The window was at: {result.get('page_address_seen', 'unknown')}")
+            print("  Stopping here: the other runs would fail the same way.")
+            report["runs"], report["checks"] = runs, checks
+            REPORT.write_text(redact(json.dumps(report, indent=2)), encoding="utf-8")
+            return 1
     if not opts.no_hands_on:
         label, extra = HANDS_ON
         print("\nHands-on run: a bigger window opens. Follow the steps at the top of the window:")

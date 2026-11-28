@@ -42,6 +42,7 @@ Then the shell and chat approach is recorded as an ADR.
 
 **The setup:**
 - The window loads [`web2/index.html`](web2/index.html) through a `file://` address, with no web server. The conversation runs in [`chat_core.py`](chat_core.py) on its own thread, so the window never waits on it.
+- The address carries no query string. pywebview hands it to WebView2 through .NET's `Uri` class, which treats `?` in a file address as part of the file name (Microsoft, [Changes to the System.Uri namespace in Version 2.0](https://technet.microsoft.com/en-us/library/ms229708(v=vs.90)), read 2026-11-28; workboard B-03). Python sends the page its settings through the bridge once the page reports ready.
 - A stand-in for Claude, Pydantic AI's `FunctionModel`, streams each reply at 50 words a second: 400 words in the automatic runs, 1,000 in the hands-on one. Then it proposes creating a measure.
 - Every tool call passes our checkpoint, the limit suite's governance prototype. The fake Power BI MCP server runs as its own process over stdio, started once for the conversation. Nothing opens a network connection.
 - Events are AG-UI events from Pydantic AI's AG-UI adapter. The core numbers each one, so the page can tell if one is lost, repeated or out of order.
@@ -130,13 +131,15 @@ git push
 
 ## Results
 
-**Step 2: not run on Windows yet.** Checked offline on Linux (2026-11-28):
-- **9 of 9 offline tests** ([catalog](../../docs/testing/README.md#catalog-window-shell-spike)): the core's approval rules at the page boundary, the outbox, the stand-in's pace, and the bridge lockdown.
+**Step 2, first Windows attempt (2026-11-28): the page never loaded.** Every window showed "File not found, ERR_FILE_NOT_FOUND". The page address carried its settings as a query string, and .NET read the `?` as part of the file name (workboard B-03). Fixed the same day; rerun pending.
+
+Checked offline on Linux (2026-11-28, after the fix):
+- **10 of 10 offline tests** ([catalog](../../docs/testing/README.md#catalog-window-shell-spike)): the core's approval rules at the page boundary, the outbox, the stand-in's pace, and the bridge lockdown.
 - **The same page, core and driver in headless Chromium,** with a small stand-in for pywebview's bridge. The push, pull and strict-page runs all passed every check:
   - every event arrived once and in order;
   - two cards; one write after the approval and none after the decline, whose reason reached the model;
   - the meters caught the deliberate freeze.
-- **What that doesn't cover:** WebView2 itself, pywebview's real bridge, Windows timers, and your input. Those are what the Windows run measures.
+- **What that doesn't cover:** WebView2 itself, pywebview's real bridge, .NET (B-03 hid there), Windows timers, and your input. Those are what the Windows run measures.
 - **A detail for step 4:** after a declined change, the AG-UI adapter also sends a `REASONING_ENCRYPTED_VALUE` event. Despite the name, its value is plain JSON naming the outcome (`denied`). A chat component must ignore event types it doesn't know.
 
 **Step 1, Windows 11, 2026-11-28: passed.** Tests 3 and 4 pass for pywebview. The raw report is [`window-shell-step1.json`](window-shell-step1.json).
