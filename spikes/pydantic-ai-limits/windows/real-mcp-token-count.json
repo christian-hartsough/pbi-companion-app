@@ -1,0 +1,127 @@
+{
+  "model": "claude-opus-5-5",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "baseline_tokens": 11,
+  "sets": {
+    "tier_1": {
+      "tools": 17,
+      "sdk_tokens": 31835,
+      "pydantic_ai_tokens": 31835,
+      "chars": 78067
+    },
+    "tier_2": {
+      "tools": 20,
+      "sdk_tokens": 35278,
+      "pydantic_ai_tokens": 35278,
+      "chars": 86885
+    },
+    "all_21": {
+      "tools": 21,
+      "sdk_tokens": 35549,
+      "pydantic_ai_tokens": 35549,
+      "chars": 87609
+    }
+  },
+  "pydantic_ai_vs_sdk": {
+    "keys_sdk": [
+      "description",
+      "input_schema",
+      "name"
+    ],
+    "keys_pydantic_ai": [
+      "description",
+      "input_schema",
+      "name"
+    ],
+    "schemas_changed": [],
+    "descriptions_changed": []
+  },
+  "per_tool": [
+    {
+      "tool": "table_operations",
+      "tokens": 3817
+    },
+    {
+      "tool": "user_hierarchy_operations",
+      "tokens": 2633
+    },
+    {
+      "tool": "perspective_operations",
+      "tokens": 2559
+    },
+    {
+      "tool": "partition_operations",
+      "tokens": 2368
+    },
+    {
+      "tool": "calendar_operations",
+      "tokens": 2274
+    },
+    {
+      "tool": "calculation_group_operations",
+      "tokens": 2270
+    },
+    {
+      "tool": "security_role_operations",
+      "tokens": 2116
+    },
+    {
+      "tool": "model_operations",
+      "tokens": 2008
+    },
+    {
+      "tool": "column_operations",
+      "tokens": 2002
+    },
+    {
+      "tool": "measure_operations",
+      "tokens": 1863
+    },
+    {
+      "tool": "database_operations",
+      "tokens": 1861
+    },
+    {
+      "tool": "culture_operations",
+      "tokens": 1314
+    },
+    {
+      "tool": "named_expression_operations",
+      "tokens": 1304
+    },
+    {
+      "tool": "relationship_operations",
+      "tokens": 1266
+    },
+    {
+      "tool": "function_operations",
+      "tokens": 1208
+    },
+    {
+      "tool": "connection_operations",
+      "tokens": 970
+    },
+    {
+      "tool": "object_translation_operations",
+      "tokens": 955
+    },
+    {
+      "tool": "query_group_operations",
+      "tokens": 877
+    },
+    {
+      "tool": "dax_query_operations",
+      "tokens": 713
+    },
+    {
+      "tool": "trace_operations",
+      "tokens": 614
+    },
+    {
+      "tool": "transaction_operations",
+      "tokens": 271
+    }
+  ],
+  "fixed_tool_preamble_tokens": 286,
+  "pydantic_ai_cache_marks_last_tool": true
+}
