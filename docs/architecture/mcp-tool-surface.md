@@ -2,6 +2,7 @@
 
 - **Source:** the read-only probe of `@microsoft/powerbi-modeling-mcp` 1.0.1, run on Windows on 2026-11-28. The raw report is [`real-mcp-tools.json`](../../spikes/pydantic-ai-limits/windows/real-mcp-tools.json); this is workboard T-15, step 1.
 - **Status:** draft. The classification below is checked against the real tool list, but not yet against real calls. That is T-15 steps 2 and 3.
+- **Code:** the classification is implemented in [`harness/real_surface.py`](../../spikes/pydantic-ai-limits/harness/real_surface.py) and checked offline by [`tests/test_real_surface_policy.py`](../../spikes/pydantic-ai-limits/tests/test_real_surface_policy.py). That test reads the probe report, so every operation the server lists must have a class. [`windows/probe_real_reads.py`](../../spikes/pydantic-ai-limits/windows/probe_real_reads.py) runs it against the real server (step 2).
 
 ## 1. What the server reports
 
@@ -29,9 +30,9 @@
 1. **We classify every operation ourselves.** Classification goes by tool and operation name, compared without regard to case. The tool hints are too coarse to use.
 2. **Unknown operations are refused** until classified [Proposed]. A new server version can add operations, so "deny by default" applies to operations as well as tools.
 3. **Batches.** Every write takes a list of items, so one call can change many objects. The approval card must show every item. The approval ledger already ties an approval to the exact arguments.
-4. **Cascade deletes.** `shouldCascadeDelete` on measure, column, table and hierarchy deletes also removes dependent objects. Refuse it until the approval card can show what would go with it [Proposed].
+4. **Cascade deletes.** `shouldCascadeDelete` on measure, column, table and hierarchy deletes also removes dependent objects, and **it defaults to true**. A plain Delete therefore cascades. The guard refuses any Delete that doesn't set it to false, until the approval card can show what would go with it [Proposed].
 5. **The implicit connection.** If `connectionName` is left out, the server "uses the last connection". The guard pins every call to the session's Desktop connection.
-6. **Transactions.** `transaction_operations` and the write tools' batch `options` control transactions. The app should own them, not the model, so that an approved batch applies all or nothing [to vet in step 3].
+6. **Transactions.** Batches run in a transaction by default (`options.useTransaction` defaults to true). The guard refuses calls that turn it off or set `continueOnError`, so an approved batch applies all or nothing. `transaction_operations` stays with the app, not the model [Proposed; to vet in step 3].
 7. **Query results.**
    - A query returns up to 1,000 rows by default, and 100,000 at most.
    - Results come back as an MCP resource unless `resultMode` is `Inline`. Forcing `Inline` would keep data in text, where the egress checks can see it [to vet in step 2].
@@ -39,7 +40,7 @@
 
 ## 3. Operation classes (draft)
 
-**Which tools are offered.** At Tier 1 the model gets 18 tools. `dax_query_operations`, `trace_operations` and `security_role_operations` are offered only at Tier 2 ([brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc)). Within the offered tools, every operation falls into one class:
+**Which tools are offered.** At Tier 1 the model gets 17 tools. The POC allowed 18; `transaction_operations` now stays with the app [Proposed]. `dax_query_operations`, `trace_operations` and `security_role_operations` are offered only at Tier 2 ([brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc)). Within the offered tools, every operation falls into one class:
 
 | Class | Operations | Rule |
 |---|---|---|
@@ -47,9 +48,9 @@
 | **Read: data** | `dax_query_operations` Execute and Validate; every `trace_operations` operation except ExportJSON; `model_operations` GetStats, until vetted | Tier 2 only; rows capped |
 | **Write** | Create, Update, Delete, Rename, Move, and every Add, Remove, Update, Rename and Reorder variant; Activate, Deactivate, MarkAsDateTable, CreateFieldParameter, CreateParameter, UpdateParameter; RefreshWithXMLA; `dax_query_operations` ClearCache | Needs approval; refused in read-only mode |
 | **Blocked in v1: files** | `database_operations` ImportFromTmdlFolder, ExportToTmdlFolder, ImportFromBimFile, ExportToBimFile; `connection_operations` ConnectFolder, ConnectBimFile; `trace_operations` ExportJSON | Never reaches the server ([brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc)) |
-| **Blocked in v1: cloud** | `connection_operations` ConnectFabric, and Connect to anything but localhost; `database_operations` DeployToFabric; RefreshWithAPI, CheckStatusOfRefreshWithAPI, CancelRefreshWithAPI | Never reaches the server ([ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md)) |
-| **Blocked in v1: arguments** | `impersonation` on queries; `shouldCascadeDelete: true`; a `connectionName` other than the session's | Refused, with a reason the model can act on |
-| **App only** | All of `transaction_operations` | Not offered to the model [to vet] |
+| **Blocked in v1: cloud** | `connection_operations` ConnectFabric; `database_operations` DeployToFabric; RefreshWithAPI, CheckStatusOfRefreshWithAPI, CancelRefreshWithAPI | Never reaches the server ([ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md)) |
+| **Blocked in v1: arguments** | A Delete without `shouldCascadeDelete: false`; `useTransaction: false` or `continueOnError: true`; `impersonation` on queries; a `connectionName` other than the app's; more than 1,000 rows | Refused, with a reason the model can act on |
+| **App only** | `connection_operations` Connect and Disconnect, so the app picks the model and the AI can't point at another one; all of `transaction_operations` | Refused or hidden [Proposed] |
 | **Unclassified** | Anything else, including `relationship_operations` Find until vetted | Refused [Proposed] |
 
 ## 4. What steps 2 and 3 must show
