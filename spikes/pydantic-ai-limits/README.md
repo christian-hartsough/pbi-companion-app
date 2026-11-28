@@ -2,10 +2,11 @@
 
 **Question:** Pydantic AI would save us a lot of work as the model layer ([D-05](../../docs/brainstorm/open-questions.md#d-05)). Does it hit a wall on any of the deepest controls we plan to have?
 
-**Answer so far (2026-11-27): no wall found offline.**
-- **49 of 49** pass on Linux, stable across runs. On Windows, 46 of 46 pass; the three newest cases were added after that run.
+**Answer so far (2026-11-28): no wall found, offline or live.**
+- **Offline:** 49 of 49 pass on Linux, stable across runs. On Windows, 46 of 46 pass; the three newest cases were added after that run.
+- **Live: 3 of 3 pass** against the real Claude API, on Windows.
 - **Two library defaults differ from our spec**, and one small hook of ours fixes each.
-- **Three things are still unvetted** (see [the end of this page](#not-yet-vetted)). Under rule R-14, they block a recommendation until they're checked.
+- **Microsoft's real MCP server and a packaged build are still unvetted** (see [the end of this page](#not-yet-vetted)). Under rule R-14, they block a recommendation until they're checked.
 
 ## How the test works
 
@@ -82,7 +83,12 @@ Next steps for T-15, once step 1 is in: connect to a sample model in Desktop and
 ## Results
 
 - **Offline: 49 of 49 pass on Linux,** stable across runs and a fresh install of the pinned requirements. **On Windows, 46 of 46** (before the three quota cases were added). The first Windows run found a blind spot in one test's network watcher (workboard B-02), fixed the same day.
-- **Live:** 1 of 3 passed on Linux and on Windows: a real 401 is classified correctly. The API refused the other two because the test account has no API credit. That refusal is now three offline cases (item 10 below).
+- **Live: 3 of 3 on Windows (2026-11-28).**
+  - Real Claude accepts adaptive thinking and effort through Pydantic AI.
+  - A write the model chose to make paused for approval, then ran exactly once.
+  - Prompt caching read on the second request.
+  - A wrong key is reported as a sign-in failure.
+  - The first attempt was refused because the test account had no API credit. That taught us item 10 below.
 
 Every test, what it proves, the requirement it covers and its latest result are in the **[test catalog](../../docs/testing/README.md#catalog-pydantic-ai-limit-suite)**.
 
@@ -116,7 +122,6 @@ Rule R-14: no recommendation while a major variable is unvetted. These remain:
 
 | Variable | Why it matters | How to vet it |
 |---|---|---|
-| The real Claude API through Pydantic AI: thinking and effort accepted, a real tool-call round trip, caching that actually reads | The fake speaks the wire format, but it isn't Claude | Partly done: a real 401 is classified correctly on Linux and Windows. The other two need a key whose account has API credit ([Windows checks](#windows-checks), step 2). |
 | Microsoft's real Power BI Modeling MCP server, through `MCPToolset` | The fake mimics its shape; the real one is a separate Windows program with its own error behavior | [Windows checks](#windows-checks), step 3: the read-only probe. Then reads against a sample model in Desktop, then a governed write on a throwaway model (T-15). |
 | Microsoft's own write confirmation | Its README says read-write mode asks for confirmation "before applying an edit to your semantic model (once per database)". How that reaches the client isn't documented. The POC used `--skip-confirmation`, which the 1.0.1 README doesn't list. A second prompt on top of our approval, or a write that stalls, would break the approval flow. | The probe records whether the POC's flags still start the server. The governed-write step shows how the confirmation arrives. `MCPToolset` accepts an `elicitation_handler`, if it comes as an MCP elicitation request. |
 | DAX results arrive as MCP resources | Since 0.5.0-beta.12, query results come back as resources by default, not as inline text (Microsoft's changelog). Our egress tests only cover inline text. | The read step: run a query at Tier 1 and Tier 2 and check that the data canary logic still holds |
