@@ -208,11 +208,18 @@ cd C:\src\pbi-companion-app\spikes\window-shell
 .venv\Scripts\python measure_step3.py --file Throwaway
 ```
 
+To open just the hands-on window again, add `--hands-on-only`. It skips the automatic windows and saves to `window-shell-step3-hands-on.json`, so the full run's report stays as it was:
+
+```powershell
+cd C:\src\pbi-companion-app\spikes\window-shell
+.venv\Scripts\python measure_step3.py --file Throwaway --hands-on-only
+```
+
 Then push the report:
 
 ```powershell
 cd C:\src\pbi-companion-app\spikes\window-shell
-git add window-shell-step3.json
+git add window-shell-step3*.json
 git commit -m "T-04 step 3: Monaco DAX editor in pywebview"
 git pull --rebase
 git push

@@ -17,6 +17,8 @@ Order of work:
    - types DAX for about 10 seconds, with suggestions popping up, while frames are measured.
    The strict page also proves its policy is in force: its own eval() must be blocked.
 3. **One hands-on run** (skip it with --no-hands-on): you write a few measures with autocomplete, then click Finish.
+   --hands-on-only opens just this window again. It saves to window-shell-step3-hands-on.json, so the full
+   run's report stays as it was.
 
 Sockets are checked when the page is ready, when your model's names reach it, and at the end. Results go to
 window-shell-step3.json: counts, timings and pass or fail only. No names from your model are saved.
@@ -183,7 +185,12 @@ def main() -> int:
     parser.add_argument("--source", choices=["real", "fake"], default="real",
                         help="fake: a made-up model, with no Power BI needed (a dry run)")
     parser.add_argument("--no-hands-on", action="store_true", help="skip the run where you write measures")
+    parser.add_argument("--hands-on-only", action="store_true",
+                        help="only the run where you write measures; saves window-shell-step3-hands-on.json")
     opts = parser.parse_args()
+    if opts.hands_on_only and opts.no_hands_on:
+        parser.error("--hands-on-only and --no-hands-on can't be used together")
+    report_path = REPORT.with_name("window-shell-step3-hands-on.json") if opts.hands_on_only else REPORT
     problem = preflight(opts.source)
     if problem:
         print(problem)
@@ -195,12 +202,12 @@ def main() -> int:
     report["positive_control"] = control = positive_control()
     if not (control["checker_sees_a_known_listener"] and control["checker_sees_a_known_connection"]):
         print("The socket checker missed a known listener or connection, so its results would mean nothing. Stopping.")
-        REPORT.write_text(redact(json.dumps(report, indent=2)), encoding="utf-8")
+        report_path.write_text(redact(json.dumps(report, indent=2)), encoding="utf-8")
         return 2
 
     runs: dict[str, Any] = {}
     checks: dict[str, dict[str, bool]] = {}
-    for label, extra in AUTOMATIC:
+    for label, extra in ([] if opts.hands_on_only else AUTOMATIC):
         print(f"Run: {label} (about 40 seconds; leave the window uncovered)...")
         runs[label] = run_editor(common + extra + ["--auto"], timeout_s=300)
         checks[label] = verdicts(runs[label])
@@ -214,7 +221,7 @@ def main() -> int:
             if result.get("page_address_seen"):
                 print(f"  The window was at: {redact(result['page_address_seen'])}")
             report["runs"], report["checks"] = runs, checks
-            REPORT.write_text(redact(json.dumps(report, indent=2)), encoding="utf-8")
+            report_path.write_text(redact(json.dumps(report, indent=2)), encoding="utf-8")
             return 1
     if not opts.no_hands_on:
         label, extra = HANDS_ON
@@ -222,13 +229,13 @@ def main() -> int:
         print("  1. Click Check the meter once.")
         print("  2. Write two or three DAX measures with autocomplete: ' for tables, a table then [ for its")
         print("     columns, [ for measures, letters for functions.")
-        print("  3. Add a measure in Power BI Desktop, then click Refresh from model once.")
+        print("  3. Add a new measure in Power BI Desktop, then click Refresh from model once.")
         print("  4. Click Finish. The window closes by itself.")
         runs[label] = run_editor(common + extra + ["--timeout", "900"], timeout_s=960)
         checks[label] = verdicts(runs[label], hands_on=True)
 
     report["runs"], report["checks"] = runs, checks
-    REPORT.write_text(redact(json.dumps(report, indent=2)), encoding="utf-8")
+    report_path.write_text(redact(json.dumps(report, indent=2)), encoding="utf-8")
     print("\nRun                          Suggestions p95 (your model / 12,000 columns)   Typing frames p95")
     for label, run in runs.items():
         stats = _get(run, "result", "page_stats") or {}
@@ -245,7 +252,7 @@ def main() -> int:
     if strict:
         print(f"\nStrict page policy: {'everything works under it' if all(strict.values()) else 'see the failed checks'}"
               " (a finding, not test 2).")
-    print(f"\n{'Test 2 and test 3 passed.' if ok else 'Some checks did not pass.'} Saved {REPORT.name}.")
+    print(f"\n{'Test 2 and test 3 passed.' if ok else 'Some checks did not pass.'} Saved {report_path.name}.")
     return 0 if ok else 1
 
 
