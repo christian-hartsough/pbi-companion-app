@@ -48,6 +48,25 @@ If Windows Security warns about a file during the build or the run, don't restor
 
 ## Results
 
+**Windows (2026-11-28): no wall.** The machine ran Windows 11, Python 3.13.17 and PyInstaller 6.22.3. The raw report is [`packaging-report.json`](packaging-report.json).
+
+| Route | Size | Files | Build | Cold start | Warm start | Full smoke test | Defender |
+|---|---|---|---|---|---|---|---|
+| Pydantic AI | 61.9 MB | 210 | 68 s | 4.8 s | 3.7 s | Passed in 5.4 s, including Microsoft's real server: 21 tools over stdio | No threats; nothing removed |
+| Official SDKs alone | 53.4 MB | 171 | 45 s | 3.5 s | 2.4 s | Passed in 4.2 s, including Microsoft's real server: 21 tools | No threats; nothing removed |
+
+- **Pydantic AI adds 8.5 MB (16 percent) and about 1.2 s of startup.** The numbers are the same on Linux.
+- **Both pass the security checks.**
+  - Both unsigned builds passed a Microsoft Defender scan, which ran without admin rights.
+  - Real-time protection removed nothing, during the build or the runs.
+- **Most of the size is shared:**
+  - `cryptography` (9.9 MB, pulled in by the MCP SDK);
+  - the Python runtime (6.1 MB);
+  - OpenSSL (7.3 MB);
+  - `pydantic_core` (5.8 MB).
+- **Microsoft's server adds 40.1 MB** on top. The Python core and the server together come to about 100 MB, before the window shell.
+- **Startup is the cost to watch.** 3.7 s warm, just for the imports, is noticeable in a desktop app. The window can open first and load the model layer behind it (T-04).
+
 **Linux reference (cloud session, 2026-11-28).** Both builds work frozen, with the governed turn and the MCP tool list passing against a stand-in server.
 
 | Route | Size | Files | Cold start | Warm start |

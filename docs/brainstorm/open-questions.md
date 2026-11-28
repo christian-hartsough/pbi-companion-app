@@ -10,7 +10,7 @@ The decision backlog. Each item lists options, a recommendation and a status. Wh
 | [D-02](#d-02) | Allow same-endpoint model fallback when the model refuses? | No, keep it off | Open |
 | [D-03](#d-03) | Product and agent names | Decide before the first build | Open |
 | [D-04](#d-04) | UI shell: keep Streamlit or move to a desktop shell? | A native desktop app: Python core + TypeScript interface in a WebView2 window | Decided: [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
-| [D-05](#d-05) | How does the app talk to the model: official SDKs with our own loop, or Pydantic AI on top of them? | Direction set: Pydantic AI. T-14 and T-15 passed (2026-11-28); next the packaging check (T-18) and token count (T-19), then the ADR (T-02) | Open |
+| [D-05](#d-05) | How does the app talk to the model: official SDKs with our own loop, or Pydantic AI on top of them? | Direction set: Pydantic AI. T-14, T-15 and T-18 passed (2026-11-28); next the token count (T-19), then the ADR (T-02) | Open |
 | [D-06](#d-06) | Machine policy delivery: ProgramData JSON, registry/ADMX, or both? | JSON first | Proposed |
 | [D-07](#d-07) | Split Full Model Access into local preview and data egress? | Yes | Proposed |
 | [D-08](#d-08) | Treat Studio page screenshots as data (Tier 2)? | Yes | Proposed |
