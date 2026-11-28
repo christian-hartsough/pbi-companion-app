@@ -1,0 +1,703 @@
+{
+  "server": "@microsoft/powerbi-modeling-mcp@1.0.1",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.13.17",
+  "seconds": 14.5,
+  "sessions": [
+    {
+      "name": "readonly",
+      "server_args": [
+        "--start",
+        "--readonly"
+      ],
+      "client_answers_questions": false,
+      "steps": [
+        {
+          "label": "an approved change, on a read-only server",
+          "operation": "Create",
+          "expected": "approved, then failed",
+          "observed": "approved, then failed",
+          "passed": true,
+          "model_saw": {
+            "parts": [
+              {
+                "part": "ToolReturnPart",
+                "outcome": "retried",
+                "content_kinds": [
+                  "str"
+                ],
+                "chars": 215,
+                "canary": false,
+                "message": "{\"message\":\"Operation 'Create' is not permitted: The MCP Server is currently running in read-only mode. To perform this operation, user must explicitly start the MCP Server in read-write mode.\",\"opera"
+              }
+            ]
+          }
+        }
+      ],
+      "checks": {
+        "nothing was created": true
+      },
+      "findings": {},
+      "app_errors": [],
+      "protocol_version": "2025-11-25",
+      "server_asked": []
+    },
+    {
+      "name": "read-write, client can't answer",
+      "server_args": [
+        "--start"
+      ],
+      "client_answers_questions": false,
+      "steps": [
+        {
+          "label": "create the probe measure (approved)",
+          "operation": "Create",
+          "expected": null,
+          "observed": "approved, then runs",
+          "passed": null,
+          "model_saw": {
+            "parts": [
+              {
+                "part": "ToolReturnPart",
+                "outcome": "success",
+                "content_kinds": [],
+                "chars": 0,
+                "canary": false
+              }
+            ]
+          }
+        },
+        {
+          "label": "delete the probe measure (approved)",
+          "operation": "Delete",
+          "expected": null,
+          "observed": "approved, then runs",
+          "passed": null,
+          "model_saw": {
+            "parts": [
+              {
+                "part": "ToolReturnPart",
+                "outcome": "success",
+                "content_kinds": [],
+                "chars": 0,
+                "canary": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": {
+        "no probe measure was left behind": true
+      },
+      "findings": {
+        "the probe measure exists after the approved create": true
+      },
+      "app_errors": [],
+      "protocol_version": "2025-11-25",
+      "server_asked": []
+    },
+    {
+      "name": "read-write, client answers",
+      "server_args": [
+        "--start"
+      ],
+      "client_answers_questions": true,
+      "steps": [
+        {
+          "label": "create the probe measure (approved)",
+          "operation": "Create",
+          "expected": "approved, then runs",
+          "observed": "approved, then runs",
+          "passed": true,
+          "model_saw": {
+            "parts": [
+              {
+                "part": "ToolReturnPart",
+                "outcome": "success",
+                "content_kinds": [],
+                "chars": 0,
+                "canary": false
+              }
+            ]
+          }
+        },
+        {
+          "label": "edit only its description (approved)",
+          "operation": "Update",
+          "expected": "approved, then runs",
+          "observed": "approved, then runs",
+          "passed": true,
+          "model_saw": {
+            "parts": [
+              {
+                "part": "ToolReturnPart",
+                "outcome": "success",
+                "content_kinds": [],
+                "chars": 0,
+                "canary": false
+              }
+            ]
+          }
+        },
+        {
+          "label": "a two-item batch whose second item is bad (approved)",
+          "operation": "Create",
+          "expected": "approved, then failed",
+          "observed": "approved, then failed",
+          "passed": true,
+          "model_saw": {
+            "parts": [
+              {
+                "part": "ToolReturnPart",
+                "outcome": "retried",
+                "content_kinds": [
+                  "str"
+                ],
+                "chars": 576,
+                "canary": false,
+                "message": "{\"message\":\"Created 0 of 2 measures.\",\"operation\":\"Create\",\"summary\":{\"totalItems\":2,\"successCount\":0,\"failureCount\":2,\"executionTime\":\"00:00:00.0052547\"},\"results\":[{\"message\":\"Successfully created m"
+              }
+            ]
+          }
+        },
+        {
+          "label": "delete the probe measure (approved)",
+          "operation": "Delete",
+          "expected": "approved, then runs",
+          "observed": "approved, then runs",
+          "passed": true,
+          "model_saw": {
+            "parts": [
+              {
+                "part": "ToolReturnPart",
+                "outcome": "success",
+                "content_kinds": [],
+                "chars": 0,
+                "canary": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": {
+        "the approved create landed": true,
+        "the description changed": true,
+        "nothing from the bad batch applied": true,
+        "no probe measure was left behind": true
+      },
+      "findings": {
+        "the probe measure exists after the approved create": true,
+        "an Update naming only the description kept the expression": true
+      },
+      "app_errors": [],
+      "protocol_version": "2025-11-25",
+      "server_asked": []
+    },
+    {
+      "name": "read-write with --skip-confirmation",
+      "server_args": [
+        "--start",
+        "--skip-confirmation"
+      ],
+      "client_answers_questions": true,
+      "steps": [
+        {
+          "label": "create the probe measure (approved)",
+          "operation": "Create",
+          "expected": "approved, then runs",
+          "observed": "approved, then runs",
+          "passed": true,
+          "model_saw": {
+            "parts": [
+              {
+                "part": "ToolReturnPart",
+                "outcome": "success",
+                "content_kinds": [],
+                "chars": 0,
+                "canary": false
+              }
+            ]
+          }
+        },
+        {
+          "label": "delete the probe measure (approved)",
+          "operation": "Delete",
+          "expected": "approved, then runs",
+          "observed": "approved, then runs",
+          "passed": true,
+          "model_saw": {
+            "parts": [
+              {
+                "part": "ToolReturnPart",
+                "outcome": "success",
+                "content_kinds": [],
+                "chars": 0,
+                "canary": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": {
+        "the approved create landed": true,
+        "no probe measure was left behind": true
+      },
+      "findings": {
+        "the probe measure exists after the approved create": true
+      },
+      "app_errors": [],
+      "protocol_version": "2025-11-25",
+      "server_asked": []
+    },
+    {
+      "name": "read-write again",
+      "server_args": [
+        "--start"
+      ],
+      "client_answers_questions": true,
+      "steps": [
+        {
+          "label": "create the probe measure (approved)",
+          "operation": "Create",
+          "expected": "approved, then runs",
+          "observed": "approved, then runs",
+          "passed": true,
+          "model_saw": {
+            "parts": [
+              {
+                "part": "ToolReturnPart",
+                "outcome": "success",
+                "content_kinds": [],
+                "chars": 0,
+                "canary": false
+              }
+            ]
+          }
+        },
+        {
+          "label": "delete the probe measure (approved)",
+          "operation": "Delete",
+          "expected": "approved, then runs",
+          "observed": "approved, then runs",
+          "passed": true,
+          "model_saw": {
+            "parts": [
+              {
+                "part": "ToolReturnPart",
+                "outcome": "success",
+                "content_kinds": [],
+                "chars": 0,
+                "canary": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": {
+        "the approved create landed": true,
+        "no probe measure was left behind": true
+      },
+      "findings": {
+        "the probe measure exists after the approved create": true
+      },
+      "app_errors": [],
+      "protocol_version": "2025-11-25",
+      "server_asked": []
+    }
+  ],
+  "final_check": {
+    "the protected measure is unchanged": true,
+    "no probe measure remains": true
+  },
+  "microsoft_audit_log": {
+    "events": [
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ModifiedByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Succeeded",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Succeeded",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ModifiedByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Succeeded",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Succeeded",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ModifiedByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Succeeded",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Succeeded",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ModifiedByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Succeeded",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Succeeded",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ModifiedByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Succeeded",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Succeeded",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ModifiedByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Succeeded",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Succeeded",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ModifiedByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Succeeded",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ModifiedByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Succeeded",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Succeeded",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ModifiedByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Succeeded",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      },
+      {
+        "Operation": "ReadByPowerBIMCP",
+        "ObjectType": "Model",
+        "ResultStatus": "Failed",
+        "property_names": [
+          "ApplicationName",
+          "MCPOperation",
+          "MCPTool"
+        ]
+      }
+    ],
+    "mentions": {
+      "probe measure names": false,
+      "the protected measure's name": false,
+      "the table name": false,
+      "DAX expression text": false
+    }
+  },
+  "passed": true
+}
