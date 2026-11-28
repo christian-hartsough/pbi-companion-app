@@ -28,6 +28,7 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 | [`docs/architecture/open-webui-vs-native-desktop-app.md`](docs/architecture/open-webui-vs-native-desktop-app.md) | Open WebUI vs. our app: differences, pros and cons, and interim guidance for people using Open WebUI today. |
 | [`docs/architecture/model-layer-sdks-vs-pydantic-ai.md`](docs/architecture/model-layer-sdks-vs-pydantic-ai.md) | How the app talks to the model: official SDKs vs. Pydantic AI, and the bake-off that decides it. |
 | [`docs/architecture/mcp-tool-surface.md`](docs/architecture/mcp-tool-surface.md) | Microsoft's MCP server as it really is (21 tools, probed on Windows), and the draft classification our guard applies to every operation. |
+| [`spikes/window-shell/`](spikes/window-shell/) | Window-shell spike (T-04): pywebview first, measured against the four pass/fail tests. |
 | [`spikes/packaging/`](spikes/packaging/) | Packaging check (T-18): both model-layer routes as packaged Windows apps, with size, startup and Defender's verdict. |
 | [`spikes/pydantic-ai-limits/`](spikes/pydantic-ai-limits/) | Limit tests: does Pydantic AI carry our deepest controls? 49 of 49 pass offline on Linux, and 46 of 46 on Windows. Live: 3 of 3 on Windows. Still pending: Microsoft's real MCP server (T-15). |
 | [`docs/adr/`](docs/adr/) | Architecture decision records, one decision per file. |
