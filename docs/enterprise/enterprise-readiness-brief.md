@@ -294,6 +294,7 @@ The current mode is also given to the model so it knows, for example, that it is
 - **No silent cascade deletes** [Planned; decision log rows 27 and 31]. Microsoft's Delete cascades by default, so the app turns that off.
   - Objects that exist only for the deleted one, such as a relationship on a deleted column, go with it and are listed on the approval card.
   - Calculations that reference it are deleted only if you tick them; the rest are kept and flagged.
+  - Every proposed delete lists what it will indirectly break: the measures, calculated columns and tables, calculation items and security filters that use it [Planned; decision log row 32].
 - **The app owns connections and transactions** [Planned; decision log row 28]. You pick the Desktop model and every call is held to it; the AI can't switch models or run transactions.
 - **The classification itself.** Each of Microsoft's tools takes many operations, named in free text, so the guard classifies every operation itself. Unknown operations are refused. See the classes in [Microsoft's MCP server: its tools, and how we govern them](../architecture/mcp-tool-surface.md#3-operation-classes-draft).
 - **Single choke point.** The guard, the pre-change snapshot and the audit record wrap every call.
