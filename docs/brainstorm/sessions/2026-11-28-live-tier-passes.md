@@ -86,3 +86,12 @@ Five server sessions against the throwaway PBIP project, plus a final read-only 
 3. **T-02, the decision record:** model layer, amending ADR-0004.
 
 T-15 is done.
+
+## T-18: packaging passed on Windows
+
+- **Both routes run as packaged Windows apps.** Each listed Microsoft's 21 real tools over stdio, and the Pydantic AI app ran its governed turn.
+- **Microsoft Defender found no threats** in either unsigned build, and real-time protection removed nothing.
+- **Pydantic AI's cost:** 61.9 MB against 53.4 MB (8.5 MB more), and about 1.2 s more startup (3.7 s warm against 2.4 s).
+- **Size:** Microsoft's server adds 40 MB, so the core comes to about 100 MB before the window shell.
+- **Startup is the thing to watch.** The window can open first and load the model layer behind it (T-04).
+- **Next on the plan: T-19,** the token count.

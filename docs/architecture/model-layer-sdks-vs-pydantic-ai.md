@@ -107,6 +107,8 @@ Full results, findings and remaining checks: [spikes/pydantic-ai-limits](../../s
   - 46 of 46 pass on Windows.
   - The first live run found a failure class the fake lacked: out of credit. Three more offline cases now cover it, making 49 of 49.
   - Live, 2026-11-28: 3 of 3 on Windows. T-14 is done.
+  - Microsoft's real MCP server through Pydantic AI, 2026-11-28: tool list, reads and refusals, and governed writes all passed (T-15).
+  - Packaged on Windows, 2026-11-28: both routes run frozen and Defender found no threats. Pydantic AI adds 8.5 MB and about 1.2 s of startup (T-18).
   - The latest results are in the [test catalog](../testing/README.md).
 
 ## Sources
