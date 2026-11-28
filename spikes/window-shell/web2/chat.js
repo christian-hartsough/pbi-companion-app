@@ -16,9 +16,9 @@
 (function () {
   "use strict";
 
-  var params = new URLSearchParams(window.location.search);
-  var config = { bridge: params.get("bridge") || "push", auto: params.get("auto") === "1",
-                 page: params.get("page") || "normal" };
+  // Python sends the settings with run_js once the page reports ready (configure, below). The page address has no
+  // query string: pywebview passes it through .NET's Uri, which reads "?" in a file address as part of the name.
+  var config = null;
   var AUTO_STALL_MS = 200;      // the automatic run's deliberate freeze
   var HANDS_ON_STALL_MS = 300;  // the Check the meter button's deliberate freeze
   var SCRIPT = [                // the automatic run: approve the first change, decline the second
@@ -215,7 +215,7 @@
   }
   function describe(call) {
     var a = call.parsed || {};
-    var what = (a.operation || "change") + " measure " + (a.name ? "“" + a.name + "”" : "");
+    var what = (a.operation || "change") + " measure " + (a.name ? "\u201c" + a.name + "\u201d" : "");
     return what.charAt(0).toUpperCase() + what.slice(1) + (a.table ? " in table " + a.table : "") + ".";
   }
 
@@ -436,9 +436,17 @@
     });
   }
 
-  window.chatTest = { receive: receive, collectStats: collectStats };
-  $("mode").textContent = (config.auto ? "Automatic" : "Hands-on") + " · " + config.bridge + " bridge" +
-    (config.page === "strict" ? " · strict page policy" : "");
+  function configure(settings) {  // called once by Python, with run_js, after the page reports ready
+    if (config) { return; }
+    config = { bridge: settings.bridge === "pull" ? "pull" : "push", auto: settings.auto === true,
+               page: settings.page === "strict" ? "strict" : "normal" };
+    $("mode").textContent = (config.auto ? "Automatic" : "Hands-on") + " \u00b7 " + config.bridge + " bridge" +
+      (config.page === "strict" ? " \u00b7 strict page policy" : "");
+    if (config.bridge === "pull") { pull(); }
+    if (config.auto) { startAuto(); } else { startHandsOn(); }
+  }
+
+  window.chatTest = { receive: receive, collectStats: collectStats, configure: configure };
   window.addEventListener("pywebviewready", function () {
     api = window.pywebview.api;
     api.ready({ dom_ms: Math.round(performance.now()), edge: edgeVersion(),
@@ -446,7 +454,6 @@
     setPhase("idle");
     window.requestAnimationFrame(onFrame);
     startPings();
-    if (config.bridge === "pull") { pull(); }
-    if (config.auto) { startAuto(); } else { startHandsOn(); }
+    setStatus("Connected. Waiting for Python...");
   });
 })();
