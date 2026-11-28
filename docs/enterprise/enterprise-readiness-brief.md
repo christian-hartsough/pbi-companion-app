@@ -298,6 +298,10 @@ The current mode is also given to the model so it knows, for example, that it is
 - **The app owns connections and transactions** [Planned; decision log row 28]. You pick the Desktop model and every call is held to it; the AI can't switch models or run transactions.
 - **The classification itself.** Each of Microsoft's tools takes many operations, named in free text, so the guard classifies every operation itself. Unknown operations are refused. See the classes in [Microsoft's MCP server: its tools, and how we govern them](../architecture/mcp-tool-surface.md#3-operation-classes-draft).
 - **Single choke point.** The guard, the pre-change snapshot and the audit record wrap every call.
+- **The interface can't approve by itself** [Planned; decision log row 36; tested in the window-shell spike].
+  - The window's page reaches the core only through a short list of functions. It can't reach the approval ledger.
+  - An approval must name the change that's waiting and carry the fingerprint its card showed. Anything else is refused.
+  - Model text is shown only as text, never as HTML. A strict Content-Security-Policy for the page is being tested (T-04 step 2). Whether high-risk changes also need a native Windows confirmation is [D-25](../brainstorm/open-questions.md#d-25).
 - **Approval gate in code.** Setters refuse disallowed modes; accessors re-check policy.
 - **Standards enforcement.** Measure writes that violate company standards are blocked.
 - **Studio file access.** Studio edits PBIR files directly, so its file operations must be confined to the active project's report folder, with path-traversal checks. [Planned: verify in POC]

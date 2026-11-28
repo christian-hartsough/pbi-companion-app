@@ -30,6 +30,7 @@ The decision backlog. Each item lists options, a recommendation and a status. Wh
 | [D-22](#d-22) | Chat building blocks: assistant-ui, CopilotKit (AG-UI) or custom? | Decide with the spike | Research |
 | [D-23](#d-23) | Where do PBIP projects in progress live? | Git; SharePoint/OneDrive for finished .pbix only | Decided: [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) |
 | [D-24](#d-24) | Microsoft's MCP server may send usage data to Microsoft: accept it, or block its outbound traffic? | None yet (R-14): workboard T-17 gathers the facts | Research |
+| [D-25](#d-25) | Should high-risk approvals also need a native Windows confirmation, which page script can't click? | None yet (R-14): needs step 2's strict-policy result and the list of high-risk operations | Open |
 
 ## Details
 
@@ -200,6 +201,25 @@ Microsoft's README for the Power BI Modeling MCP server says: "The software may 
 - **Block it.** Block the server's outbound traffic except to localhost. v1 might tolerate that, because it only talks to the local Desktop engine.
 
 What's unknown, and gathered by workboard T-17: what it sends and where, whether it still works when blocked, and whether Microsoft offers an opt-out. No recommendation until then (R-14).
+
+<a id="d-25"></a>
+### D-25: A native confirmation for high-risk approvals
+
+The approval card lives in the web page. If the page ever ran injected script, that script could press Approve; a bug in a future Markdown renderer is one way in. Today's checks make that hard:
+- model text is shown only as text;
+- an approval must name the waiting change and carry the fingerprint its card showed;
+- the page can't reach the approval ledger (decision log row 36).
+
+The options:
+- **The page only.** The card stays the only confirmation, behind a strict Content-Security-Policy.
+- **Native for high-risk changes.** Deletes, bulk changes, or anything on a production model also open a Windows dialog, which page script can't click. pywebview has one: `create_confirmation_dialog` (version 6.2.1, read 2026-11-28).
+- **Native for every change.** The safest, and the slowest to use.
+
+What's unknown:
+- whether WebView2 keeps pywebview's bridge working under a strict policy (T-04 step 2's strict run);
+- which operations count as high-risk (the [operation classes](../architecture/mcp-tool-surface.md#3-operation-classes-draft)).
+
+No recommendation until then (R-14).
 
 ## Idea parking lot
 

@@ -30,7 +30,7 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 | [`docs/architecture/mcp-tool-surface.md`](docs/architecture/mcp-tool-surface.md) | Microsoft's MCP server as it really is (21 tools, probed on Windows), and the draft classification our guard applies to every operation. |
 | [`spikes/window-shell/`](spikes/window-shell/) | Window-shell spike (T-04): pywebview first, measured against the four pass/fail tests. |
 | [`spikes/packaging/`](spikes/packaging/) | Packaging check (T-18): both model-layer routes as packaged Windows apps, with size, startup and Defender's verdict. |
-| [`spikes/pydantic-ai-limits/`](spikes/pydantic-ai-limits/) | Limit tests: does Pydantic AI carry our deepest controls? 49 of 49 pass offline on Linux, and 46 of 46 on Windows. Live: 3 of 3 on Windows. Still pending: Microsoft's real MCP server (T-15). |
+| [`spikes/pydantic-ai-limits/`](spikes/pydantic-ai-limits/) | Limit tests: does Pydantic AI carry our deepest controls? 60 of 60 pass offline on Linux, and 46 of 46 on Windows. Live: 3 of 3 on Windows. Microsoft's real server, probed and governed on Windows (T-15). |
 | [`docs/adr/`](docs/adr/) | Architecture decision records, one decision per file. |
 | [`docs/brainstorm/open-questions.md`](docs/brainstorm/open-questions.md) | Decision backlog with options, recommendations and status. |
 | [`docs/brainstorm/sessions/`](docs/brainstorm/sessions/) | Dated notes from each working session. |
