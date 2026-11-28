@@ -229,3 +229,11 @@ Decision log row 32. When the AI proposes deleting something that other calculat
 - **New task T-25:** keep the server's view of the model current, since stale metadata would make the delete notice and the AI's reads wrong.
 - **Offline after the fixes:** 22 of 22 tests; the headless check passes with the column context running.
 - **Next:** you rerun step 3 and add a measure in Desktop before clicking Refresh.
+
+## Step 3's hands-on rerun: refresh fixed, the cause confirmed
+
+- **Every check passed.** All 44 columns and every measure arrived with their tables.
+- **Confirmed:** Microsoft's server answers from its own copy of the model, taken when it connected. After you added a measure in Desktop, the existing connection still read 16 measures, and a reconnect read 17. A reconnect costs 0.15 to 0.17 s.
+- **The first run's other half:** the server groups its lists by table, and the first parser kept only the largest group, 8 of 44 columns. Both bugs together hid the new measure.
+- **T-25 is confirmed and matters for governance.** Approval cards and the AI's reads need a current view, and an approved change could otherwise overwrite an edit made in Desktop since.
+- **Left for test 2:** one automatic run with the column check on your model.

@@ -59,9 +59,10 @@ def test_app_reads_use_only_metadata_reads_on_the_pinned_connection(tmp_path):
     assert per_table == sorted(catalog.tables)  # each table's columns listed once, by name
 
 
-@pytest.mark.parametrize("shape", ["real", "grouped"])
+@pytest.mark.parametrize("shape", ["grouped", "flat"])
 def test_columns_and_measures_keep_their_table(tmp_path, shape):
-    # Step 3's Windows run: the real server's column and measure items don't name their table (B-05).
+    # The real server groups column and measure lists by table (step 3's rerun); the first parser kept only the
+    # largest group (B-05). A flat list with no table names is handled too.
     catalog, _ = run_with_server(tmp_path, connected_catalog, FAKE_REAL_MCP_SHAPE=shape)
     sales = [c["name"] for c in catalog.columns if c["table"] == "Sales"]
     assert sales == ["Amount", "Cost", "Quantity", "Order Date", "ProductKey", "StoreKey"]
@@ -70,7 +71,7 @@ def test_columns_and_measures_keep_their_table(tmp_path, shape):
 
 
 def test_refresh_sees_a_desktop_edit_only_after_reconnecting(tmp_path):
-    # The stand-in copies what the run suggested: answers come from a copy of the model taken at Connect (B-04).
+    # The stand-in copies what the rerun confirmed: answers come from a copy of the model taken at Connect (B-04).
     desktop = tmp_path / "desktop-edits.json"
 
     async def body(reader):
