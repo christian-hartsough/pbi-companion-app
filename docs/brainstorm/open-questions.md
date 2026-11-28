@@ -10,7 +10,7 @@ The decision backlog. Each item lists options, a recommendation and a status. Wh
 | [D-02](#d-02) | Allow same-endpoint model fallback when the model refuses? | No, keep it off | Open |
 | [D-03](#d-03) | Product and agent names | Decide before the first build | Open |
 | [D-04](#d-04) | UI shell: keep Streamlit or move to a desktop shell? | A native desktop app: Python core + TypeScript interface in a WebView2 window | Decided: [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
-| [D-05](#d-05) | How does the app talk to the model: official SDKs with our own loop, or Pydantic AI on top of them? | Direction set: Pydantic AI, unless T-14 (live) or T-15 (Windows) finds a wall | Open |
+| [D-05](#d-05) | How does the app talk to the model: official SDKs with our own loop, or Pydantic AI on top of them? | Direction set: Pydantic AI. T-14 passed (2026-11-28); final unless T-15 (Windows, Microsoft's real MCP server) finds a wall | Open |
 | [D-06](#d-06) | Machine policy delivery: ProgramData JSON, registry/ADMX, or both? | JSON first | Proposed |
 | [D-07](#d-07) | Split Full Model Access into local preview and data egress? | Yes | Proposed |
 | [D-08](#d-08) | Treat Studio page screenshots as data (Tier 2)? | Yes | Proposed |
@@ -88,7 +88,7 @@ This layer sits between our safety code and the model: every tool call the model
 - **Managed Agents:** Anthropic hosts the loop and a cloud sandbox, but our tools must run on the user's machine next to Power BI Desktop.
 - **Anthropic's built-in tool-runner helper:** Claude-only, so it doesn't fit a loop that must also serve the ChatGPT version.
 
-**Status (2026-11-27): direction set, Pydantic AI.** Rather than building both routes, we stress-tested Pydantic AI against our deepest controls: [limit tests](../../spikes/pydantic-ai-limits/README.md). Offline, **46 of 46 pass and no wall was found**. Two library defaults needed one small hook each. Under rule R-14 the decision becomes final only after the remaining checks: the live tier against the real Claude API (T-14), and Microsoft's real MCP server plus a packaged Windows build (T-15). An earlier version of this entry recommended the SDK route while half of Pydantic AI's column was still unverified ([PH-09](../../WORKBOARD.md#4-potholes)).
+**Status (2026-11-28): direction set, Pydantic AI; T-14 passed, live included.** Rather than building both routes, we stress-tested Pydantic AI against our deepest controls: [limit tests](../../spikes/pydantic-ai-limits/README.md). Offline, **46 of 46 pass and no wall was found**. Two library defaults needed one small hook each. Under rule R-14 the decision becomes final only after the remaining checks: the live tier against the real Claude API (T-14), and Microsoft's real MCP server plus a packaged Windows build (T-15). An earlier version of this entry recommended the SDK route while half of Pydantic AI's column was still unverified ([PH-09](../../WORKBOARD.md#4-potholes)).
 
 Sources, checked 2026-11-27: [LangChain Anthropic integration](https://docs.langchain.com/oss/python/integrations/chat/anthropic), [LangChain prompt caching middleware](https://reference.langchain.com/python/langchain-anthropic/middleware/prompt_caching), [Pydantic AI deferred tools](https://ai.pydantic.dev/deferred-tools).
 

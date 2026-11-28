@@ -10,7 +10,7 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
 | Pydantic AI limits, offline | Pydantic AI can carry our deepest controls; the fake model misbehaves on purpose | [`spikes/pydantic-ai-limits/tests`](../../spikes/pydantic-ai-limits/tests/) | [`requirements.txt`](../../spikes/pydantic-ai-limits/requirements.txt) | 49 of 49 on Linux; 46 of 46 on Windows, run before the 3 quota cases were added (2026-11-27) |
-| Pydantic AI limits, live | The same controls against the real Claude API | [`tests/test_live.py`](../../spikes/pydantic-ai-limits/tests/test_live.py) | `RUN_LIVE=1`; two tests also need `ANTHROPIC_API_KEY` from an account with API credit | 1 passed on Linux and Windows; 2 blocked: the test account has no API credit (2026-11-27) |
+| Pydantic AI limits, live | The same controls against the real Claude API | [`tests/test_live.py`](../../spikes/pydantic-ai-limits/tests/test_live.py) | `RUN_LIVE=1`; two tests also need `ANTHROPIC_API_KEY` from an account with API credit | 3 of 3 on Windows (2026-11-28) |
 | Real MCP probe (Windows) | Microsoft's real server starts through Pydantic AI's MCP client. Records its tools and their hints, what `--readonly` changes, and whether the POC's flags still work. It calls no tool. | [`windows/probe_real_mcp.py`](../../spikes/pydantic-ai-limits/windows/probe_real_mcp.py) | Windows; Node.js 18+ to install the server; you accept Microsoft's license | Not run yet (2026-11-27) |
 
 **How to run:** the first three with `python tools/<name>.py`. The limit suites are described in the [spike README](../../spikes/pydantic-ai-limits/README.md#run-it), and the Windows steps under [Windows checks](../../spikes/pydantic-ai-limits/README.md#windows-checks).
@@ -95,8 +95,8 @@ Running the harness against the real modeling server on Windows is workboard **T
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
 | `test_live_wrong_key_is_an_authentication_error` | A real 401 from Anthropic maps to our authentication failure class | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass on Linux and Windows (2026-11-27) |
-| `test_live_approval_round_trip` | Real Claude pauses a write for approval, and it runs once after approval | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Blocked: the test account has no API credit (2026-11-27) |
-| `test_live_prompt_caching_reads_on_the_second_request` | Prompt caching actually reads on the second request | [Inventory §18](../feature-inventory.md#18-token-cost--cache-accounting) | Blocked: the test account has no API credit (2026-11-27) |
+| `test_live_approval_round_trip` | Real Claude pauses a write for approval, and it runs once after approval | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass on Windows (2026-11-28) |
+| `test_live_prompt_caching_reads_on_the_second_request` | Prompt caching actually reads on the second request | [Inventory §18](../feature-inventory.md#18-token-cost--cache-accounting) | Pass on Windows (2026-11-28) |
 
 ## Catalog: config contract checks
 
@@ -119,6 +119,7 @@ Running the harness against the real modeling server on Windows is workboard **T
 | 2026-11-27 | Pydantic AI limits, offline | Windows machine | Same packages; Python 3.13.17 | 46 of 46 | After the B-02 fix |
 | 2026-11-27 | Pydantic AI limits, live | Windows machine to `api.anthropic.com` | Same; model `claude-opus-5-5` | 1 passed, 2 blocked | The wrong-key test passed. The API refused the other two: "Your credit balance is too low". That refusal became three offline cases |
 | 2026-11-27 | Pydantic AI limits, offline | Cloud session (Linux) | Same; Python 3.13.18 | 49 of 49 | With the three new quota cases |
+| 2026-11-28 | Pydantic AI limits, live | Windows machine to `api.anthropic.com` | Same; model `claude-opus-5-5`; Python 3.13.17 | 3 of 3 | After API credit was added to the test account |
 
 ## Adding a test
 
