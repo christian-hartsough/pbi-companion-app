@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 0, closing blockers ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-11-27
+- **Last updated:** 2026-11-28
 
 ## How to use this board
 
@@ -27,8 +27,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 | ID | Task | Pri | Status | Needs | Links |
 |---|---|---|---|---|---|
-| T-14 | Pydantic AI limit tests. Offline: 49 of 49 on Linux, 46 of 46 on Windows, no walls. Live: the wrong-key test passes on both. The approval round trip and the caching check reached the API, which refused them: the test account has no API credit | P0 | Doing | API credit on the key's account (Claude Console, Plans & Billing), then [Windows checks](spikes/pydantic-ai-limits/README.md#windows-checks), step 2 | [Limit tests](spikes/pydantic-ai-limits/README.md), [catalog](docs/testing/README.md) |
-| T-02 | Confirm the model layer: Pydantic AI on the official SDKs unless T-14 or T-15 finds a wall. Record it as an ADR and amend ADR-0004 (Pydantic AI's model layer becomes our model interface). | P0 | Todo | T-14, T-15 | [D-05](docs/brainstorm/open-questions.md#d-05), [comparison](docs/architecture/model-layer-sdks-vs-pydantic-ai.md) |
+| T-02 | Confirm the model layer: Pydantic AI on the official SDKs unless T-15 finds a wall (T-14 found none). Record it as an ADR and amend ADR-0004 (Pydantic AI's model layer becomes our model interface). | P0 | Todo | T-15 | [D-05](docs/brainstorm/open-questions.md#d-05), [comparison](docs/architecture/model-layer-sdks-vs-pydantic-ai.md) |
 | T-15 | Windows check of Microsoft's real Power BI Modeling MCP server through Pydantic AI. Done: the offline suite passes on Windows (46 of 46). Next: the read-only probe of the server's tools and modes (written, checked against stand-ins). Then: reads against a sample model in Desktop; a governed write on a throwaway model, including Microsoft's own write confirmation; a packaged Windows build (size, antivirus) | P0 | Doing | The Windows machine ([PH-08](#4-potholes)); you accept Microsoft's license | [Windows checks](spikes/pydantic-ai-limits/README.md#windows-checks), [not yet vetted](spikes/pydantic-ai-limits/README.md#not-yet-vetted) |
 | T-12 | Define the internal model interface (messages, tools, streaming events, usage, errors) and a fake provider for tests | P1 | Todo | T-02 | [ADR-0004](docs/adr/0004-claude-first-chatgpt-later.md) |
 | T-03 | Tag every feature in the inventory as v1, later or cut | P1 | Todo | | [Inventory](docs/feature-inventory.md) |
@@ -55,6 +54,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-27 | Owner fields removed from tracking (one-person project) | Decision log row 18 |
 | 2026-11-27 | Test catalog with run log, enforced by `tools/check_test_catalog.py`; first live test passed | [Test catalog](docs/testing/README.md), decision log row 21 |
 | 2026-11-27 | Pydantic AI limit suite, offline: 46 of 46 pass, no walls; rule R-14 added | [Limit tests](spikes/pydantic-ai-limits/README.md), decision log rows 19-20 |
+| 2026-11-28 | **T-14:** Pydantic AI limit tests. Offline: 49 of 49 on Linux, 46 of 46 on Windows. Live: 3 of 3 on Windows. No walls | [Limit tests](spikes/pydantic-ai-limits/README.md), [catalog](docs/testing/README.md) |
 | 2026-11-27 | Brief corrected from Microsoft's MCP server package: usage data to Microsoft (§1, §7.1), its own audit log (§10, §11), GA status, license and launcher (§12), row limits (§4.2) | PH-11, decision log rows 22-23 |
 
 ## 2. Decisions waiting
@@ -63,7 +63,7 @@ The details and recommendations are in the [backlog](docs/brainstorm/open-questi
 
 | Group | Items |
 |---|---|
-| **Blocking (P0):** decide now | [D-05](docs/brainstorm/open-questions.md#d-05) how the app talks to the model (direction: Pydantic AI; final once T-14 and T-15 pass) |
+| **Blocking (P0):** decide now | [D-05](docs/brainstorm/open-questions.md#d-05) how the app talks to the model (direction: Pydantic AI; T-14 passed; final once T-15 passes) |
 | **Answered by the spike** | [D-21](docs/brainstorm/open-questions.md#d-21) window shell · [D-22](docs/brainstorm/open-questions.md#d-22) chat building blocks · [D-11](docs/brainstorm/open-questions.md#d-11) packaging |
 | **Proposed:** these become decisions unless overruled | [D-06](docs/brainstorm/open-questions.md#d-06) policy delivery · [D-07](docs/brainstorm/open-questions.md#d-07) split Full Model Access · [D-08](docs/brainstorm/open-questions.md#d-08) screenshots are data · [D-10](docs/brainstorm/open-questions.md#d-10) audit redaction · [D-17](docs/brainstorm/open-questions.md#d-17) preset model |
 | **Needs research** | [D-12](docs/brainstorm/open-questions.md#d-12) sensitivity labels · [D-13](docs/brainstorm/open-questions.md#d-13) keyless first-party auth · [D-24](docs/brainstorm/open-questions.md#d-24) usage data from Microsoft's MCP server (T-17) |
@@ -142,5 +142,6 @@ python tools/check_test_catalog.py
 
 ## 6. Session notes
 
+- [2026-11-28: The live tier passes on Windows](docs/brainstorm/sessions/2026-11-28-live-tier-passes.md)
 - [2026-11-27: Interface architecture and hosting](docs/brainstorm/sessions/2026-11-27-ui-and-hosting.md)
 - [2026-11-26: Kickoff](docs/brainstorm/sessions/2026-11-26-kickoff.md)

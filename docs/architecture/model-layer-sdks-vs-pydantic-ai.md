@@ -102,10 +102,11 @@ Full results, findings and remaining checks: [spikes/pydantic-ai-limits](../../s
 - **Approvals need our own ledger.** Pydantic AI trusts whatever the resume code says was approved.
 - **Two defaults differ from our spec, each fixed with one hook.** A tool call cut off by the output limit is re-asked rather than stopped; calls with invalid arguments skip the toolset checkpoint, so they're audited from a hook.
 - **Fallback features are opt-in** (`FallbackModel`, `ModelFallback`, `RetryOnModelErrors`) and banned by a static test. Pydantic AI adds no retries of its own.
-- **Not yet vetted:** the real Claude API (live tier, T-14), Microsoft's real MCP server, and a packaged Windows build (T-15).
+- **Not yet vetted:** Microsoft's real MCP server and a packaged Windows build (T-15).
 - **Since then, same day:**
   - 46 of 46 pass on Windows.
   - The first live run found a failure class the fake lacked: out of credit. Three more offline cases now cover it, making 49 of 49.
+  - Live, 2026-11-28: 3 of 3 on Windows. T-14 is done.
   - The latest results are in the [test catalog](../testing/README.md).
 
 ## Sources
