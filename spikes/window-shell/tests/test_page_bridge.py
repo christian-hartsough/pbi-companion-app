@@ -60,6 +60,17 @@ def test_page_bridge_with_an_object_lets_a_crafted_call_reach_the_ledger(app):
     assert app.core.gov.ledger.approved.get("call-1")  # approved with no click
 
 
+def test_page_address_has_no_query_or_fragment():
+    # pywebview passes the address through .NET's Uri, which reads "?" and "#" in a file address as part of the file
+    # name: the window showed ERR_FILE_NOT_FOUND on Windows (B-03). Linux can't reproduce that, so this pins the rule.
+    for page in ("normal", "strict"):
+        opts = step2_chat.parse_args(["--page", page, "--bridge", "pull", "--auto"])
+        address = step2_chat.page_url(opts)
+        assert address.startswith("file://") and "?" not in address and "#" not in address
+        assert address.rsplit("/", 1)[-1] in ("index.html", "strict.html")
+        assert step2_chat.page_config(opts) == {"bridge": "pull", "auto": True, "page": page}  # sent with run_js
+
+
 def test_page_bridge_with_exposed_functions_reaches_nothing_else(app):
     functions = {f.__name__: f for f in step2_chat.page_functions(app)}
     window = StandInWindow(functions=functions)  # what step2_chat does: expose(), and no js_api object

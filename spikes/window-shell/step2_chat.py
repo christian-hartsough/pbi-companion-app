@@ -13,6 +13,10 @@ js_api object. pywebview finds the Python side of a page call by walking attribu
 dot, with no check on the path (webview/util.py, js_bridge_call, version 6.2.1). An object that held the core would
 let a page call reach the approval ledger. With exposed functions only, there is nothing to walk.
 
+The page address carries no query string. pywebview hands it to WebView2 through .NET's Uri class, which treats '?'
+in a file address as part of the file name, so the window showed ERR_FILE_NOT_FOUND (Windows, 2026-11-28; workboard
+B-03). Python sends the page its settings with run_js once the page reports ready (configure in web2/chat.js).
+
 The page's own measurements come back through finish(). This script adds the core's summary and writes JSON lines
 to the --report file: READY, STREAMING (the first reply text has arrived), DONE (the conversation is over and
 everything still runs, so the measuring script can check ports), then RESULT.
@@ -152,9 +156,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def page_url(opts: argparse.Namespace) -> str:
-    """The page's file:// address. The query string tells the page its mode before it can call Python."""
-    page = WEB / ("strict.html" if opts.page == "strict" else "index.html")
-    return page.as_uri() + f"?bridge={opts.bridge}&auto={int(opts.auto)}&page={opts.page}"
+    """The page's file:// address, with no query string or fragment: see the module docstring (B-03)."""
+    return (WEB / ("strict.html" if opts.page == "strict" else "index.html")).as_uri()
+
+
+def page_config(opts: argparse.Namespace) -> dict[str, Any]:
+    """What the page needs to know, sent with run_js once it's ready: no eval, so a strict page policy can't block it."""
+    return {"bridge": opts.bridge, "auto": opts.auto, "page": opts.page}
 
 
 def drive(app: App, window: Any, opts: argparse.Namespace, result: dict[str, Any], shown: dict[str, float]) -> None:
@@ -164,6 +172,10 @@ def drive(app: App, window: Any, opts: argparse.Namespace, result: dict[str, Any
     try:
         if not app.ready_event.wait(60):
             result["error"] = "the page never reported ready"
+            try:
+                result["page_address_seen"] = window.get_current_url()  # where the window ended up instead
+            except Exception as error:  # report it rather than crash the measurement
+                result["page_address_error"] = str(error)[:200]
             return
         assert app.ready_at is not None
         result["shown_s"] = round(shown.get("at", app.ready_at) - T0, 2)
@@ -173,6 +185,7 @@ def drive(app: App, window: Any, opts: argparse.Namespace, result: dict[str, Any
         if opts.bridge == "push":
             pusher = Pusher(window, app.core.outbox)
             pusher.start()
+        window.run_js(f"window.chatTest.configure({json.dumps(page_config(opts))})")  # the page starts from here
         if not app.finished.wait(opts.timeout):
             result["error"] = "the page never finished"
             try:
