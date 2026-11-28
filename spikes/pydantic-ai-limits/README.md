@@ -160,7 +160,7 @@ Rule R-14: no recommendation while a major variable is unvetted. These remain:
 | Variable | Why it matters | How to vet it |
 |---|---|---|
 | Usage data sent to Microsoft | Microsoft's README says the server may send usage data to Microsoft, with no documented off switch. That changes brief §7.1. | Workboard T-17: watch its connections, and test whether it still works with outbound traffic blocked except localhost |
-| Packaging Pydantic AI and the MCP client into the signed Windows app (size, antivirus) | Supply chain and antivirus friction (brief §12) | Part of the T-04 shell spike |
+| Packaging Pydantic AI and the MCP client into a Windows app (size, startup, antivirus) | Supply chain and antivirus friction (brief §12) | Workboard T-18: the [packaging spike](../packaging/README.md) builds both routes. Both pass as Linux builds; Windows pending. Signing comes with the shell spike (T-04). |
 
 ## Layout
 
