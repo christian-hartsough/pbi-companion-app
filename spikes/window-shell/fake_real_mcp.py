@@ -5,13 +5,15 @@ Like the real server, every tool takes one `request` object with an `operation`,
 {"operation", "message", "data"}. It holds a made-up Contoso model and answers only what step 3 needs: finding,
 connecting to and disconnecting from the "Desktop" model, and listing tables, columns, measures and functions.
 
-What it copies from the real server, as step 3's Windows run saw it (2026-11-28):
-- Table items carry a column count. Column and measure items carry no table name, so the app lists them one
-  table at a time with filter.tableNames (FAKE_REAL_MCP_SHAPE=grouped nests them under their table instead).
+What it copies from the real server, as step 3's Windows runs saw it (2026-11-28; key names from the reports):
+- ListLocalInstances and ListConnections items carry the real keys (connectionString, parentWindowTitle, port...;
+  connectionName, connectedAt, databaseName...).
+- Table items carry columnCount and measureCount. Column and measure lists come grouped by table:
+  data: [{"tableName", "columns": [...]}]. FAKE_REAL_MCP_SHAPE=flat gives one flat list with no table names instead.
 - Lists stop at filter.maxResults, 200 by default, as the real server's schema says.
-- Answers come from a copy of the model taken at Connect. Measures added to the FAKE_REAL_MCP_DESKTOP_FILE (JSON,
-  table -> measure names) stand in for edits made in Desktop: they show up only after a new Connect. This copies
-  what the run suggested (8 refreshes, the same 15 measures); the next Windows run confirms it or not.
+- Answers come from a copy of the model taken at Connect: confirmed by the rerun, where the same connection still
+  read 16 measures after you added one in Desktop, and a reconnect read 17. Measures added to the
+  FAKE_REAL_MCP_DESKTOP_FILE (JSON, table -> measure names) stand in for such edits.
 
 Every request is appended to the JSON-lines file in FAKE_REAL_MCP_LOG. FAKE_REAL_MCP_EXTRA_TABLES adds that
 many made-up tables of 20 columns and 2 measures each, for scale checks.
@@ -29,7 +31,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 LOG = os.environ.get("FAKE_REAL_MCP_LOG")
 DESKTOP_FILE = os.environ.get("FAKE_REAL_MCP_DESKTOP_FILE")  # edits "made in Desktop" after the app connected
-SHAPE = os.environ.get("FAKE_REAL_MCP_SHAPE", "real")
+SHAPE = os.environ.get("FAKE_REAL_MCP_SHAPE", "grouped")
 PORT = 51234
 COLUMNS = {
     "Sales": [("Amount", "Decimal"), ("Cost", "Decimal"), ("Quantity", "Int64"), ("Order Date", "DateTime"),
@@ -88,9 +90,9 @@ def _list(request: dict[str, Any], items_by_table: dict[str, list[dict[str, Any]
     wanted = flt.get("tableNames")
     limit = int(flt.get("maxResults") or 200)
     tables = [t for t in items_by_table if not wanted or t in wanted]
-    if SHAPE == "grouped":
-        return _reply("List", [{"tableName": t, what: items_by_table[t][:limit]} for t in tables], what)
-    return _reply("List", [item for t in tables for item in items_by_table[t]][:limit], what)
+    if SHAPE == "flat":
+        return _reply("List", [item for t in tables for item in items_by_table[t]][:limit], what)
+    return _reply("List", [{"tableName": t, what: items_by_table[t][:limit]} for t in tables], what)
 
 
 @server.tool(description="Connections: ListLocalInstances, Connect, Disconnect, ListConnections.")
@@ -98,8 +100,10 @@ def connection_operations(request: dict[str, Any]) -> dict[str, Any]:
     _log("connection_operations", request)
     op = _operation(request)
     if op == "listlocalinstances":
-        return _reply("ListLocalInstances", [{"processId": 4242, "port": PORT, "dataSource": f"localhost:{PORT}",
-                                              "fileName": "Contoso Sales", "title": "Contoso Sales - Power BI Desktop"}])
+        return _reply("ListLocalInstances", [{"connectionString": f"Data Source=localhost:{PORT}",
+                                              "parentProcessName": "PBIDesktop", "port": PORT, "processId": 4242,
+                                              "parentWindowTitle": "Contoso Sales - Power BI Desktop",
+                                              "startTime": "2026-11-28T09:00:00"}])
     if op == "connect":
         state["connections"] += 1
         state["connection"] = f"Contoso-Desktop-{PORT}-{state['connections']}"
@@ -110,7 +114,10 @@ def connection_operations(request: dict[str, Any]) -> dict[str, Any]:
         return {"operation": "Disconnect", "message": "Disconnected", "data": None}
     if op == "listconnections":
         names = [state["connection"]] if state["connection"] else []
-        return _reply("ListConnections", [{"connectionName": n, "dataSource": f"localhost:{PORT}"} for n in names])
+        return _reply("ListConnections", [{"connectionName": n, "serverName": f"localhost:{PORT}",
+                                           "databaseName": "made-up", "connectedAt": "2026-11-28T09:00:00",
+                                           "hasTrace": False, "hasTransaction": False, "isCloudConnection": False,
+                                           "isOffline": False, "sessionId": "made-up"} for n in names])
     raise ToolError(f"Unsupported operation: {request.get('operation')}")
 
 
@@ -120,8 +127,9 @@ def table_operations(request: dict[str, Any]) -> dict[str, Any]:
     if _operation(request) != "list":
         raise ToolError(f"Unsupported operation: {request.get('operation')}")
     snap = _snapshot()
-    return _reply("List", [{"name": t, "columnCount": len(cols), "partitionCount": 1, "storageMode": "Import"}
-                           for t, cols in snap["columns"].items()], "tables")
+    return _reply("List", [{"name": t, "columnCount": len(cols), "measureCount": len(snap["measures"].get(t, [])),
+                            "partitionCount": 1, "storageMode": "Import"} for t, cols in snap["columns"].items()],
+                  "tables")
 
 
 @server.tool(description="Columns: List, with filter.tableNames and filter.maxResults (default 200).")

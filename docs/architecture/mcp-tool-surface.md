@@ -110,15 +110,20 @@ Run with [`windows/probe_real_writes.py`](../../spikes/pydantic-ai-limits/window
 ## 6. What the editor's reads showed (T-04 step 3, 2026-11-28, on Windows)
 
 The DAX editor's app-side reads ran against the throwaway model, with `--readonly`, metadata reads only.
-- **List replies:** `{"operation", "message", "data"}`, with these item keys (key names only were recorded):
-  - tables: `name`, `columnCount`, `partitionCount`, `storageMode`;
-  - columns: `name`, `dataType`, `formatString`, `summarizeBy`, `fullTextIndexingBehavior`, `stringIndexingBehavior`;
-  - measures: `name`, `formatString`.
-- **Column and measure items don't name their table.** The app lists them one table at a time (`filter.tableNames`) and takes the table from its own request (workboard B-05). The tables' `columnCount` gives a cross-check.
-- **The server's view didn't change after an edit in Desktop.** You added a measure in Power BI Desktop, then the app re-read the model eight times on its connection. Every read returned the same 15 measures (workboard B-04).
-  - The likely cause is that the server answers from its own copy of the model, taken when it connected. Later reads took 1 to 5 ms against about 200 ms for the first, which fits a copy held in memory.
-  - Not yet confirmed. The next run reads once on the same connection, then reconnects and reads again.
-  - **Why it matters for governance:** an approval card's "what this will break" list, and the AI's own reads, could miss edits you made in Desktop (workboard T-25).
+Two runs: the first, and a hands-on rerun. The reports keep key names and list lengths only, never values.
+- **Replies** are `{"operation", "message", "data"}`. In `data`:
+  - **ListLocalInstances:** `connectionString`, `parentProcessName`, `parentWindowTitle`, `port`, `processId`, `startTime`.
+  - **ListConnections:** `connectionName`, `connectedAt`, `databaseName`, `serverName`, `sessionId`, `hasTrace`, `hasTransaction`, `isCloudConnection`, `isOffline`.
+  - **Tables:** `name`, `columnCount`, `measureCount`, `partitionCount`, `storageMode`. The rerun's first item had `measureCount`, and the first run's didn't.
+  - **Columns and measures:** grouped by table, `[{"tableName", "columns": [...]}]` and `[{"tableName", "measures": [...]}]`. Column items carry `name`, `dataType`, `formatString`, `summarizeBy` and two indexing settings; measure items carry `name`, sometimes `formatString`.
+- **The first parser kept only the largest group** (workboard B-05): 8 of 44 columns and 15 of 16 measures, with no table names. The app now lists each table on its own (`filter.tableNames`). All 44 columns arrived, matching the tables' own column counts.
+- **Confirmed: the server answers from its own copy of the model, taken when it connected** (workboard B-04).
+  - You added a measure in Desktop and clicked Refresh. The app's existing connection still read 16 measures; a new connection, opened 0.17 s later, read 17.
+  - A reconnect takes 0.15 to 0.17 s, and re-reading this model's names takes 0.03 to 0.12 s more.
+  - In the first run, the stale copy and the largest-group parser together hid the new measure through eight refreshes.
+  - **Why it matters for governance** (workboard T-25):
+    - an approval card's "what this will break" list, and the AI's own reads, can miss edits you made in Desktop;
+    - a change approved against a stale view can overwrite an edit you made in Desktop since.
 
 ## 7. Still open
 

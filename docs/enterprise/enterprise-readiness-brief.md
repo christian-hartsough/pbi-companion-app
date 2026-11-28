@@ -298,7 +298,7 @@ The current mode is also given to the model so it knows, for example, that it is
   - Objects that exist only for the deleted one, such as a relationship on a deleted column, go with it and are listed on the approval card.
   - Calculations that reference it are deleted only if you tick them; the rest are kept and flagged.
   - Every proposed delete lists what it will indirectly break: the measures, calculated columns and tables, calculation items and security filters that use it, and the report pages whose visuals use it [Planned; decision log rows 32 and 33].
-  - That list must come from a current view of the model. In the window-shell spike, Microsoft's server didn't see a measure added in Desktop until, it seems, a reconnect (workboard T-25). [Open]
+  - That list must come from a current view of the model. In the window-shell spike, Microsoft's server didn't see a measure added in Desktop until the app reconnected: it answers from a copy of the model taken when it connected. When the app refreshes its view is workboard T-25. [Open]
 - **The app owns connections and transactions** [Planned; decision log row 28]. You pick the Desktop model and every call is held to it; the AI can't switch models or run transactions.
 - **The classification itself.** Each of Microsoft's tools takes many operations, named in free text, so the guard classifies every operation itself. Unknown operations are refused. See the classes in [Microsoft's MCP server: its tools, and how we govern them](../architecture/mcp-tool-surface.md#3-operation-classes-draft).
 - **Single choke point.** The guard, the pre-change snapshot and the audit record wrap every call.
