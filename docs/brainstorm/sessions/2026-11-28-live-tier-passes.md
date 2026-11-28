@@ -59,3 +59,10 @@ The probe ran on Windows. Full findings and a draft operation classification are
   - The server's errors are usable by the model, and they arrive as a retry prompt.
   - Query results reach the model as text in both forms.
   - The audit log records model, measure and query calls but not connection calls. It held no object names, query text or results.
+
+## T-15, step 2 closed; step 3 built
+
+- **Step 2 rerun: 22 of 22.** The app took its connection name from ListConnections, pinned every call to it, and read its own connection by name. Microsoft's log confirmed the database, measure, query and model calls; it doesn't record connection or transaction calls.
+- **Step 3** ([`probe_real_writes.py`](../../../spikes/pydantic-ai-limits/windows/probe_real_writes.py)) runs five server sessions plus a final read-only check. Every path passes against a stand-in.
+- **The one path a stand-in can't check:** the server asking its own question. The newest MCP protocol (2026-07-28) has no channel for a server to send a question back to the client, and the stand-in's library negotiates it. So the probe records which protocol version Microsoft's server negotiates.
+- **Safety change to the plan:** the description edit runs on the probe's own measure, not on `Actual`. If an update wipes the fields it doesn't name, only the probe's copy is affected.
