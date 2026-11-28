@@ -18,7 +18,7 @@ From the [delivery plan](../../docs/plan/delivery-plan.md#2-native-desktop-app-p
 ## Steps
 
 1. **A bare window, measured** ([`step1_window.py`](step1_window.py), [`measure_step1.py`](measure_step1.py)): how fast it shows, whether anything listens on a port, the packaged size, and a Defender scan. It also checks whether the window can open first and load the model layer behind it, since the model layer takes about 3.7 s to load (T-18).
-2. **Streaming chat through our checkpoint:**
+2. **Streaming chat through our checkpoint** ([`step2_chat.py`](step2_chat.py), [`chat_core.py`](chat_core.py), [`web2/`](web2/), [`measure_step2.py`](measure_step2.py)):
    - a fake Claude streams into the window while it stays responsive;
    - an approval card round trip;
    - whether Pydantic AI's AG-UI events reach the page through pywebview's bridge, with no local web server.
@@ -37,6 +37,52 @@ Then the shell and chat approach is recorded as an ADR.
 - **Ports:** at each run's READY point, the script lists the listening TCP ports and bound UDP sockets of the whole process tree, including WebView2's `msedgewebview2` processes. A deliberate listener runs first as the positive control (rule R-16).
 - **Responsiveness:** the page pings Python every 100 ms and records the round trips by phase: idle, model layer loading, after. A spinner shows whether drawing stays smooth.
 - **Packaging:** a one-folder, windowed PyInstaller build, unsigned. It's measured cold and warm, and scanned by Defender with the packaging check's scanner (report only).
+
+## What step 2 checks, and how
+
+**The setup:**
+- The window loads [`web2/index.html`](web2/index.html) through a `file://` address, with no web server. The conversation runs in [`chat_core.py`](chat_core.py) on its own thread, so the window never waits on it.
+- A stand-in for Claude, Pydantic AI's `FunctionModel`, streams each reply at 50 words a second: 400 words in the automatic runs, 1,000 in the hands-on one. Then it proposes creating a measure.
+- Every tool call passes our checkpoint, the limit suite's governance prototype. The fake Power BI MCP server runs as its own process over stdio, started once for the conversation. Nothing opens a network connection.
+- Events are AG-UI events from Pydantic AI's AG-UI adapter. The core numbers each one, so the page can tell if one is lost, repeated or out of order.
+
+**Two ways to get events to the page:**
+- **push:** a Python thread sends each batch of new events into the page with `window.run_js`. `run_js` waits until the page has run it, so a busy page gets bigger batches, not a backlog.
+- **pull:** the page asks for new events with a call that waits up to 250 ms for one to arrive.
+
+**The approval card.** A change pauses the run, and the card shows it with the start of its fingerprint. Approve or Decline goes to Python with the fingerprint the card showed. The core refuses an answer for any other change, a second answer to the same card, and a new message while a change waits. Then our ledger records the approval and the run resumes.
+
+**What the page can reach in Python:** only the seven functions in `page_functions()` (ready, ping, send, respond, poll, mark and finish).
+- They're plain functions passed to `window.expose()`, with no `js_api` object (decision log row 36).
+- Why: pywebview finds a call's Python side by walking attributes from the `js_api` object, dot by dot, with no check on the path. A leading underscore only hides a name from the page's list. With an object that holds the app, a crafted page call can approve a change without a click.
+- [`tests/test_page_bridge.py`](tests/test_page_bridge.py) shows both with pywebview's real dispatcher.
+
+**Model text is untrusted.** The page only ever sets it as text, never as HTML.
+
+**The measurements, by phase** (idle, streaming, the card waiting for you, waiting for Python):
+- **Frame gaps,** so stutter shows, and long frames over 50 ms, from the Long Animation Frames API.
+- **Bridge round trips:** the page pings Python every 100 ms.
+- **Delivery:** the time from the core making an event to the page having it.
+- **Your input,** in the hands-on run: how long each key press and click took to show, from the Event Timing API.
+- **The control (rule R-16).** Each page freezes itself once on purpose, for 200 ms in the automatic runs and 300 ms when you click *Check the meter*. The meters must see it; otherwise "smooth" could just mean they were blind.
+- **Sockets:** at ready, when the first reply text arrives, and at the end, the script lists listening ports, bound UDP sockets and TCP connections across the whole process tree. A deliberate listener and connection run first as the checker's positive control.
+
+**A strict page policy.** One automatic run loads [`web2/strict.html`](web2/strict.html), the same page under a Content-Security-Policy that allows only the page's own files.
+- pywebview builds its bridge with `new Function` and wraps scripts in `eval`, which such a policy can block.
+- In headless Chromium on Linux, the policy blocked the page's own `eval`, but not code the host injected. WebView2 may differ: **[verify on Windows]**.
+- This run is a finding for hardening, not part of test 1.
+
+**Pass marks for test 1,** set before the first run (rule R-14):
+
+| Check | Pass mark |
+|---|---|
+| Events | Every event arrives once, in order |
+| Delivery | 95 percent within 50 ms |
+| Drawing while text streams | 95 percent of frames within 33 ms (30 frames a second or better), and at most 1 percent over 50 ms. A frame over 50 ms is a long frame ([Chrome for Developers](https://developer.chrome.com/docs/web-platform/long-animation-frames), read 2026-11-28) |
+| Bridge while text streams | 95 percent of round trips within 50 ms |
+| Approval card | Approve writes exactly once. Decline writes nothing, and the model hears why. Each answer's result arrives within 1 s |
+| Your input (hands-on) | Every key press and click shows its result within 200 ms, the "good" mark for Interaction to Next Paint ([web.dev](https://web.dev/articles/inp), read 2026-11-28) |
+| Test 3 | No listening TCP port at ready, mid-stream or the end |
 
 ## Run it on Windows
 
@@ -59,7 +105,39 @@ git pull --rebase
 git push
 ```
 
+## Run step 2 on Windows
+
+The step 1 environment needs one new package (the AG-UI protocol), so install the requirements again. The measuring script runs three automatic windows of about 30 seconds each, then opens the hands-on window and waits for you.
+
+```powershell
+cd C:\src\pbi-companion-app
+git pull --rebase
+cd C:\src\pbi-companion-app\spikes\window-shell
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pytest
+.venv\Scripts\python measure_step2.py
+```
+
+Then push the report:
+
+```powershell
+cd C:\src\pbi-companion-app\spikes\window-shell
+git add window-shell-step2.json
+git commit -m "T-04 step 2: streaming chat in pywebview"
+git pull --rebase
+git push
+```
+
 ## Results
+
+**Step 2: not run on Windows yet.** Checked offline on Linux (2026-11-28):
+- **9 of 9 offline tests** ([catalog](../../docs/testing/README.md#catalog-window-shell-spike)): the core's approval rules at the page boundary, the outbox, the stand-in's pace, and the bridge lockdown.
+- **The same page, core and driver in headless Chromium,** with a small stand-in for pywebview's bridge. The push, pull and strict-page runs all passed every check:
+  - every event arrived once and in order;
+  - two cards; one write after the approval and none after the decline, whose reason reached the model;
+  - the meters caught the deliberate freeze.
+- **What that doesn't cover:** WebView2 itself, pywebview's real bridge, Windows timers, and your input. Those are what the Windows run measures.
+- **A detail for step 4:** after a declined change, the AG-UI adapter also sends a `REASONING_ENCRYPTED_VALUE` event. Despite the name, its value is plain JSON naming the outcome (`denied`). A chat component must ignore event types it doesn't know.
 
 **Step 1, Windows 11, 2026-11-28: passed.** Tests 3 and 4 pass for pywebview. The raw report is [`window-shell-step1.json`](window-shell-step1.json).
 

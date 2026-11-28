@@ -9,9 +9,11 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Config contract | Endpoint profiles and policies match our schemas; bad configs, including every way to add a fallback, are rejected | [`tools/validate_config.py`](../../tools/validate_config.py) | `jsonschema` | 30 of 30 (2026-11-27) |
 | Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
-| Pydantic AI limits, offline | Pydantic AI can carry our deepest controls; the fake model misbehaves on purpose | [`spikes/pydantic-ai-limits/tests`](../../spikes/pydantic-ai-limits/tests/) | [`requirements.txt`](../../spikes/pydantic-ai-limits/requirements.txt) | 53 of 53 on Linux (2026-11-28); 46 of 46 on Windows, run before the quota and real-policy cases were added |
+| Pydantic AI limits, offline | Pydantic AI can carry our deepest controls; the fake model misbehaves on purpose | [`spikes/pydantic-ai-limits/tests`](../../spikes/pydantic-ai-limits/tests/) | [`requirements.txt`](../../spikes/pydantic-ai-limits/requirements.txt) | 60 of 60 on Linux (2026-11-28); 46 of 46 on Windows, run before the quota, real-policy and AG-UI cases were added |
 | Pydantic AI limits, live | The same controls against the real Claude API | [`tests/test_live.py`](../../spikes/pydantic-ai-limits/tests/test_live.py) | `RUN_LIVE=1`; two tests also need `ANTHROPIC_API_KEY` from an account with API credit | 3 of 3 on Windows (2026-11-28) |
 | Window shell, step 1 (Windows) | A bare pywebview window: how fast it shows, no listening port anywhere in its process tree, the JavaScript-to-Python bridge's speed while the model layer loads, and the packaged size with a Defender scan | [`spikes/window-shell/measure_step1.py`](../../spikes/window-shell/measure_step1.py) | Windows; [requirements](../../spikes/window-shell/requirements.txt) | Passed on Windows (2026-11-28): no listening port in any run. The window shows in 0.66 s warm, packaged, and the model layer loads behind it in 3.3 s. 64.4 MB; Defender clean |
+| Window shell, offline | The chat core behind the step 2 window keeps the approval guarantees at the page boundary, and the page can't reach the approval ledger through pywebview's bridge | [`spikes/window-shell/tests`](../../spikes/window-shell/tests/) | [requirements](../../spikes/window-shell/requirements.txt) | 9 of 9 on Linux (2026-11-28) |
+| Window shell, step 2 (Windows) | Streaming chat through our checkpoint in a pywebview window: smooth drawing and a responsive bridge while text streams, the approval card round trip, push against pull, a strict page policy, and no listening port | [`spikes/window-shell/measure_step2.py`](../../spikes/window-shell/measure_step2.py) | Windows; [requirements](../../spikes/window-shell/requirements.txt) | Not run on Windows yet. The same page, core and driver passed in headless Chromium on Linux (2026-11-28) |
 | Token count (T-19) | What Microsoft's tool definitions cost per request at Tier 1 and Tier 2, as written and as Pydantic AI sends them, with each tool's share | [`windows/probe_token_count.py`](../../spikes/pydantic-ai-limits/windows/probe_token_count.py) | An API key (token counting is free) | Ran (2026-11-28): 31,835 tokens at Tier 1 and 35,278 at Tier 2; Pydantic AI sends the definitions unchanged |
 | Packaging (Windows) | Both model-layer routes build and run as packaged Windows apps. Records size, startup and Microsoft Defender's verdict | [`spikes/packaging/build_and_measure.py`](../../spikes/packaging/build_and_measure.py) | Windows; PyInstaller 6.22.3; [requirements](../../spikes/packaging/requirements.txt) | Passed on Windows (2026-11-28): 61.9 MB vs 53.4 MB; cold start 4.8 s vs 3.5 s; Defender found no threats; nothing removed |
 | Real MCP governed writes (Windows) | Step 3: approved changes land and are undone. A read-only server refuses them; a bad batch applies nothing; an Update keeps the fields it doesn't name. It records whether the server asks its own question before writing, with and without `--skip-confirmation`. | [`windows/probe_real_writes.py`](../../spikes/pydantic-ai-limits/windows/probe_real_writes.py) | Windows; the throwaway model open; your consent to its changes | Passed on Windows (2026-11-28): 5 sessions and a final check; the server asked no confirmation in any session |
@@ -112,6 +114,45 @@ Running the harness against the real modeling server on Windows is workboard **T
 | `test_argument_rules_refuse_unsafe_calls` | Cascading deletes (the server's default), half-applying batches, other connections, impersonation, too many rows and data at Tier 1 are refused | [Tool surface §2](../architecture/mcp-tool-surface.md#2-what-the-tool-list-means-for-governance) | Pass |
 | `test_tool_visibility_by_tier` | 17 tools at Tier 1, 20 at Tier 2; transactions, `accept_eula` and unknown tools are never shown | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
 
+### Approvals through AG-UI: `tests/test_ag_ui_approvals.py`
+
+The window talks to the core in AG-UI events (T-04), so these prove the approval guarantees hold on that path. An approval is an AG-UI interrupt, and the answer comes back as a resume entry.
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_ag_ui_write_ends_the_run_with_an_approval_interrupt` | A proposed write ends the run with an interrupt carrying our argument fingerprint; the text streamed first; nothing was written | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_ag_ui_approved_resume_runs_the_write_exactly_once` | After the app records your approval, the resumed run writes once | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_ag_ui_replayed_approval_never_writes_twice` | Sending the same approval again (a double click, a retry) writes nothing more | [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
+| `test_ag_ui_declined_approval_never_writes` | A decline writes nothing, and the model is told your reason | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_ag_ui_approval_the_app_never_recorded_is_refused` | An "approved" answer without the app recording your approval is refused by our ledger ([ADR-0005](../adr/0005-model-layer-pydantic-ai.md) rule 3) | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_ag_ui_approve_with_edits_runs_only_the_edit_you_approved` | Your edited change runs; an edit in the answer that you never approved is refused | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_ag_ui_approval_for_a_call_the_model_never_made_is_rejected` | An approval for a call the model never made is rejected with an error, and nothing runs | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+
+## Catalog: window-shell spike
+
+### The chat core behind the step 2 window: `tests/test_chat_core.py`
+
+The page can only send a message and answer the approval card. These show the core keeps the approval guarantees at that boundary, and that events reach the page whole and in order.
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_chat_core_numbers_events_in_order_and_pauses_on_the_change` | Events are numbered from 1 with no gaps; the reply streams in pieces; a proposed change pauses the run with its fingerprint, and nothing is written | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_chat_core_approval_writes_once_and_a_second_answer_is_refused` | An approval writes once; a second answer to the same card (a double click, a replayed call) is refused | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_chat_core_refuses_approval_of_a_change_the_card_did_not_show` | An approval carrying a different fingerprint from the waiting change is refused, and the card can still be answered properly | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_chat_core_decline_writes_nothing_and_the_model_hears_why` | A decline writes nothing, the model is told your reason, and the conversation carries on | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_chat_core_refuses_a_new_message_while_a_change_waits` | A new message waits until the pending change is answered | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_outbox_waits_for_new_events_and_gives_the_same_ones_again` | The outbox waits for new events, wakes when one arrives, and gives the same events again if asked: a lost answer loses nothing | [T-04 test 1](../../spikes/window-shell/README.md#the-four-passfail-tests) | Pass |
+| `test_stand_in_model_streams_at_the_set_pace` | The stand-in model holds its set pace, so the window measurements stream at a known rate | [T-04 test 1](../../spikes/window-shell/README.md#the-four-passfail-tests) | Pass |
+
+### What the page can reach through the bridge: `tests/test_page_bridge.py`
+
+These run pywebview's real call dispatcher against a stand-in window. It walks attributes from the `js_api` object with no check on the path (`js_bridge_call` in pywebview's `webview/util.py`, version 6.2.1 as installed, read 2026-11-28).
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_page_bridge_with_an_object_lets_a_crafted_call_reach_the_ledger` | Positive control ([R-16](../../WORKBOARD.md#5-working-rules)): with the usual `js_api` object holding the app, a crafted page call approves a change with no click, even through an underscore name | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_page_bridge_with_exposed_functions_reaches_nothing_else` | With our exposed functions and no `js_api` object, the same crafted calls reach nothing. Exposed functions still answer | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+
 ## Catalog: config contract checks
 
 [`tools/validate_config.py`](../../tools/validate_config.py) runs three groups of checks. Run it to see each one by name.
@@ -134,6 +175,8 @@ Running the harness against the real modeling server on Windows is workboard **T
 | 2026-11-27 | Pydantic AI limits, live | Windows machine to `api.anthropic.com` | Same; model `claude-opus-5-5` | 1 passed, 2 blocked | The wrong-key test passed. The API refused the other two: "Your credit balance is too low". That refusal became three offline cases |
 | 2026-11-27 | Pydantic AI limits, offline | Cloud session (Linux) | Same; Python 3.13.18 | 49 of 49 | With the three new quota cases |
 | 2026-11-28 | Pydantic AI limits, live | Windows machine to `api.anthropic.com` | Same; model `claude-opus-5-5`; Python 3.13.17 | 3 of 3 | After API credit was added to the test account |
+| 2026-11-28 | Pydantic AI limits, offline | Cloud session (Linux) | Same, plus ag-ui-protocol 1.0.0; Python 3.13.18 | 60 of 60 | With the 7 AG-UI approval cases; 3 live tests skipped |
+| 2026-11-28 | Window shell, offline | Cloud session (Linux) | pywebview 6.2.1 (its dispatcher only, no window), same Pydantic AI packages | 9 of 9 | The step 2 core and the page bridge. The step 2 page, core and driver also ran in headless Chromium with a stand-in bridge: push, pull and the strict page all passed |
 | 2026-11-28 | Real MCP probe | Windows machine | `@microsoft/powerbi-modeling-mcp` 1.0.1; same Python packages | Ran | 21 tools in each mode; started in 1.2 to 1.5 s; [findings](../architecture/mcp-tool-surface.md) |
 | 2026-11-28 | Window shell, step 1 | Windows machine | pywebview 6.2.1, pythonnet 3.2.1, PyInstaller 6.22.3 | Passed | 7 runs; no listening port; the bridge stays responsive while the model layer loads; [results](../../spikes/window-shell/README.md#results) |
 | 2026-11-28 | Token count | Windows machine to `api.anthropic.com` (free endpoint) | `claude-opus-5-5` | Ran | 31,835 / 35,278 / 35,549 tokens for 17 / 20 / 21 tools; identical on both routes; the API's tool preamble is about 286 |
