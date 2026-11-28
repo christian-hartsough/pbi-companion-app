@@ -113,3 +113,9 @@ T-15 is done.
 - **Licenses:** the Pydantic AI route brings 13 more packages, all permissive (MIT, Apache-2.0, ISC, BSD).
 - **Hardening:** fastmcp reads `FASTMCP_*` variables and a `.env` file in the working directory, so the app must pin both (T-21).
 - **[ADR-0005](../../adr/0005-model-layer-pydantic-ai.md) drafted as Proposed:** Pydantic AI on the official Claude SDK. It amends ADR-0004 rule 4 and waits for your acceptance.
+
+## Decided: the model layer
+
+- **ADR-0005 accepted:** Pydantic AI on the official Claude SDK ([ADR-0005](../../adr/0005-model-layer-pydantic-ai.md), decision log row 25). D-05 is closed, and ADR-0004 rule 4 is amended.
+- **T-12 reworded** to fit: set up the core's model layer per the ADR, promoting the governance package from the spike.
+- **Five proposals from the real-server testing** were walked through; see the next section.
