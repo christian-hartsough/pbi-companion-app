@@ -215,3 +215,17 @@ Decision log row 32. When the AI proposes deleting something that other calculat
 - **Pass marks set before any run:** suggestions on screen within 100 ms (web.dev's RAIL mark), on your model and on a made-up 12,000-column model.
 - **Offline results:** suggestions in about 11 ms, every context complete, typing smooth, on the normal and strict pages. 17 of 17 offline tests.
 - **Next:** you run step 3 on Windows with the throwaway model open.
+
+## T-04, step 3's first Windows run: two problems found
+
+- **Passed on your model:**
+  - the editor ran from `file://` with its worker;
+  - suggestions were complete for tables, measures and functions, within 19 ms (10 ms at 12,000 columns);
+  - typing stayed at full frame rate, and your hands-on typing peaked at 72 ms;
+  - the strict page proved its policy in force;
+  - no listening port.
+- **B-05:** Microsoft's list replies don't name each column's or measure's table. The column context was skipped, and the test passed anyway (PH-19). Columns and measures are now listed per table, and every context must run.
+- **B-04:** Refresh from model never showed the measure you added in Desktop: eight reads, the same 15 measures. The likely cause is that the server answers from a copy taken at connect. A refresh now reads on the same connection, then reconnects and reads again, recording both.
+- **New task T-25:** keep the server's view of the model current, since stale metadata would make the delete notice and the AI's reads wrong.
+- **Offline after the fixes:** 22 of 22 tests; the headless check passes with the column context running.
+- **Next:** you rerun step 3 and add a measure in Desktop before clicking Refresh.

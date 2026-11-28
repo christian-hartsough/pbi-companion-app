@@ -57,11 +57,15 @@
       var ev = item.event || {};
       try {
         if (ev.type === "STATE_SNAPSHOT" && ev.snapshot && ev.snapshot.modelCatalog) {
+          var before = catalog ? summaryText() : null;
           catalog = ev.snapshot.modelCatalog;
           source = ev.snapshot.source || null;
           Dax.setCatalog(catalog);
           if (!timings.catalog_ms) { timings.catalog_ms = Math.round(performance.now()); api.mark("catalog"); }
           $("catalog").textContent = summaryText();
+          if (before !== null) {
+            setStatus("Read the model again at " + new Date().toLocaleTimeString() + ". Before: " + before + ".");
+          }
           maybeStartAuto();
         } else if (ev.type === "RUN_ERROR") {
           setStatus("Error: " + ev.message);
@@ -90,13 +94,15 @@
   function scenariosFor(names) {  // built from the names, so no model name is written into the test
     var list = [];
     if (names.tables.length) { list.push({ name: "tables", text: "Probe = '", kind: "table", expect: names.tables.length }); }
-    var tableWithColumns = null, counts = {};
+    // Every context runs, even when the names give it nothing to offer: then it fails instead of being skipped.
+    // (B-05: the first Windows run skipped the column context, because no column came back with its table.)
+    var best = null, counts = {};
     names.columns.forEach(function (c) { counts[c.table] = (counts[c.table] || 0) + 1; });
     names.measures.forEach(function (m) { counts[m.table] = (counts[m.table] || 0) + 1; });
-    names.tables.forEach(function (t) { if (!tableWithColumns && counts[t]) { tableWithColumns = t; } });
-    if (tableWithColumns) {
-      list.push({ name: "a table's columns", text: "Probe = " + Dax.tableRef(tableWithColumns) + "[", kind: "column",
-                  expect: counts[tableWithColumns] });
+    names.tables.forEach(function (t) { if (best === null || (counts[t] || 0) > (counts[best] || 0)) { best = t; } });
+    if (best !== null) {
+      list.push({ name: "a table's columns", text: "Probe = " + Dax.tableRef(best) + "[", kind: "column",
+                  expect: counts[best] || 0 });
     }
     if (names.measures.length) { list.push({ name: "measures", text: "Probe = [", kind: "measure", expect: names.measures.length }); }
     list.push({ name: "functions", text: "Probe = SU", kind: "word", expect: null });

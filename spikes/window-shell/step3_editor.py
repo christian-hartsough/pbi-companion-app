@@ -6,6 +6,9 @@ address. Monaco comes from web3/dist, built by editor/build.mjs.
 A thread of its own starts the model's MCP server, connects to the model and reads its names (metadata.py), then
 pushes them to the page as an AG-UI STATE_SNAPSHOT event (decision log row 38). The app makes these reads itself,
 and only metadata reads are allowed; the AI isn't involved in step 3.
+
+Refresh from model reads twice: once on the same connection, then after reconnecting. Both counts are recorded,
+and the page gets the second. The first Windows run's refreshes never saw a measure added in Desktop (B-04).
 - --source real: Microsoft's server, as installed for T-15 (pinned 1.0.1), started with --start --readonly. It
   connects to the Power BI Desktop model whose entry names --file. You must accept Microsoft's license first.
 - --source fake: fake_real_mcp.py, a made-up Contoso model in the real server's shape, for offline checks.
@@ -63,7 +66,7 @@ class EditorCore:
     def __init__(self, source: str, file_hint: str, port: int | None = None) -> None:
         self.source, self.file_hint, self.port = source, file_hint, port
         self.outbox = Outbox()
-        self.summary: dict[str, Any] = {"source": source, "reads": []}
+        self.summary: dict[str, Any] = {"source": source, "reads": [], "refreshes": []}
         self.reader: md.AppReader | None = None
         self._loop = asyncio.new_event_loop()
         self._thread = threading.Thread(target=self._serve, name="editor-core", daemon=True)
@@ -104,25 +107,46 @@ class EditorCore:
                 self.reader = md.AppReader(call=lambda tool, args: toolset.direct_call_tool(tool, args))
                 found = await md.connect_to_desktop(self.reader, self.file_hint, self.port)
                 self.summary["desktop"] = found
-                if not found.get("found"):
+                if found.get("found"):
+                    self._push(await self._read())
+                else:
                     self._error(f"No open Power BI Desktop model matched --file {self.file_hint!r}.")
-                while not self._stopping:
-                    if found.get("found"):
-                        await self._read_and_push()
+                while True:
                     await self._wake.wait()
                     self._wake.clear()
+                    if self._stopping:
+                        break
+                    if found.get("found"):
+                        await self._refresh()
         except Exception as error:  # the page shows it, and the report keeps it
             self._error(f"{type(error).__name__}: {error}")
         finally:
             if self.reader is not None:
                 self.summary["app_reads"] = self.reader.log
+                self.summary["reply_outlines"] = self.reader.outlines
 
-    async def _read_and_push(self) -> None:
+    async def _read(self) -> md.Catalog:
         assert self.reader is not None
         started = time.perf_counter()
         catalog = await md.read_catalog(self.reader)
         self.summary["reads"].append({"seconds": round(time.perf_counter() - started, 2), "counts": catalog.counts(),
-                                      "full_pages": catalog.full_pages})
+                                      "columns_reported": catalog.columns_reported, "full_pages": catalog.full_pages})
+        return catalog
+
+    async def _refresh(self) -> None:
+        """Read on the same connection, then reconnect and read again: the counts show which one sees edits."""
+        assert self.reader is not None
+        same = await self._read()
+        started = time.perf_counter()
+        found = await md.reconnect(self.reader, self.file_hint, self.port)
+        entry: dict[str, Any] = {"same_connection": same.counts(), "reconnect_s": round(time.perf_counter() - started, 2),
+                                 "pinned_again": bool(found.get("pinned"))}
+        fresh = await self._read() if found.get("found") else same
+        entry["after_reconnect"] = fresh.counts()
+        self.summary["refreshes"].append(entry)
+        self._push(fresh)
+
+    def _push(self, catalog: md.Catalog) -> None:
         event = StateSnapshotEvent(snapshot={"modelCatalog": catalog.for_page(), "source": self.source},
                                    timestamp=int(time.time() * 1000))
         self.outbox.put(event.model_dump(mode="json", by_alias=True, exclude_none=True))

@@ -96,7 +96,8 @@ Then the shell and chat approach is recorded as an ADR.
 
 **Your model's names, read by the app itself.**
 - [`metadata.py`](metadata.py) connects to the Desktop model the way T-15 did: it finds the model, connects, and pins that connection for every later call.
-- Then it lists tables, columns, measures and the model's own DAX functions, with metadata reads only.
+- Then it lists tables, then each table's columns and measures, then the model's own DAX functions, with metadata reads only. Microsoft's list replies don't name each column's or measure's table, so each table is listed on its own (workboard B-05).
+- **Refresh from model** reads once on the same connection, then reconnects and reads again, and records both counts. In the first Windows run, refreshes on the same connection never saw a measure added in Desktop (B-04).
 - Each call is checked against the real server's operation classes first, so anything else is refused before it reaches the server. The server also runs with `--readonly`.
 - The page gets names, tables and column data types only, never expressions or descriptions, as an AG-UI `STATE_SNAPSHOT` event pushed through the bridge (decision log row 38).
 - Lists on Microsoft's server stop at 200 items by default, so the app asks for up to 5,000 and flags a list that comes back full.
@@ -219,7 +220,21 @@ git push
 
 ## Results
 
-**Step 3: not run on Windows yet.** Checked offline on Linux (2026-11-28):
+**Step 3, first Windows run (2026-11-28): two problems, both now fixed; rerun pending.** The raw report is [`window-shell-step3.json`](window-shell-step3.json).
+- **What passed,** on your model through Microsoft's server:
+  - Monaco and its Blob worker ran from `file://`, styled;
+  - suggestions for tables, measures and functions were complete, with the slowest context within 19 ms (95th percentile); at 12,000 columns, within 10 ms;
+  - typing stayed at the display's full rate, with no frame over 50 ms;
+  - your hands-on typing: 340 inputs, and the slowest showed its result in 72 ms;
+  - the strict page proved its policy was in force (its own `eval` was blocked) while the editor and autocomplete worked;
+  - no listening TCP port in any run.
+- **Problem 1, B-05:** the automatic run never ran the column context, and it still passed.
+  - Microsoft's list replies don't name each column's or measure's table, so no table had columns, and the test skipped the case instead of failing it.
+  - In use, `'Fact'[` would have offered no columns.
+- **Problem 2, B-04:** you added a measure in Desktop and clicked Refresh from model. Eight reads on the app's connection all returned the same 15 measures.
+- **Also seen:** WebView2 again held a bound UDP socket in one run (workboard T-24). The first list of tables took about 200 ms, and later reads took 1 to 5 ms.
+
+**Before the first run,** checked offline on Linux (2026-11-28):
 - **17 of 17 offline tests**, 7 of them new: the app's reads (metadata only, pinned, names only to the page, a full list flagged) and the editor page's bridge.
 - **The step 3 page, core and driver in headless Chromium,** with the stand-in server in Microsoft's request shape. The normal and strict pages passed every check `measure_step3.py` applies:
   - suggestions were on screen in about 11 ms; the slowest context took 25 ms at the 95th percentile, on the stand-in model and at 12,000 columns;
