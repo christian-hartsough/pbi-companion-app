@@ -187,3 +187,17 @@ Decision log row 32. When the AI proposes deleting something that other calculat
 - **Workboard T-23** lists the risky operations (deletes and bulk changes first) and designs the second prompt and its setting.
 - **Step 2's run:** it ran on Windows, but the report hasn't reached the branch yet. Setting up GitHub Desktop may have switched branches or made a second copy of the repository.
 - **The first Windows attempt never loaded the page** (workboard B-03). Every window showed ERR_FILE_NOT_FOUND: pywebview passes the address through .NET's `Uri`, which read the `?` before the page's settings as part of the file name. Fixed: a plain address, with the settings sent through the bridge. A test pins it, and the measuring script now stops after the first window if the page doesn't load (PH-18).
+
+## T-04, step 2 passed on Windows
+
+- **Test 1 passes for pywebview,** with both bridges, and test 3 holds ([results](../../../spikes/window-shell/README.md#results)):
+  - while text streamed, frames stayed at the display's 144 Hz pace, with none over 50 ms in the automatic runs;
+  - events arrived within about 2 ms; the bridge answered within about 2 ms;
+  - your 126 inputs during streaming each reached the page within 7 ms, and the slowest showed its result in 136 ms;
+  - one write per approval, none per decline.
+- **The meters' controls worked:** the deliberate freezes showed up every time.
+- **Network findings:**
+  - Python's asyncio holds loopback TCP pairs on Windows. They're its own wake-up channel, and nothing listens.
+  - WebView2 makes its own HTTPS connections to Microsoft and to servers in the internet provider's network. That's new workboard T-24.
+- **Not yet proven:** the strict page policy was in force. The bridge worked under it, but the page had no control. Step 3 adds one.
+- **Recommended:** the push bridge (Python sends events with `run_js`). It was faster at the worst moments and needs no eval-based answer path. Waiting for your yes.
