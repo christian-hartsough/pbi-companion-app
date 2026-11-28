@@ -78,3 +78,11 @@ Five server sessions against the throwaway PBIP project, plus a final read-only 
 - **Microsoft's server never asked its own confirmation.** That held with or without `--skip-confirmation`, and whether the client could answer or not. Our approval is the only gate, as designed. Proposed: drop the undocumented flag.
 - **Microsoft's audit log covers writes too.** It records `ModifiedByPowerBIMCP` events with the tool and operation, and still no object names or DAX.
 - **Left for T-15:** a packaged Windows build (size, antivirus), and the real token count of the tool definitions.
+
+## The plan from here, in order
+
+1. **T-18, the packaging check** (started): both model-layer routes as packaged Windows apps. The [packaging spike](../../../spikes/packaging/README.md) builds the Pydantic AI route and the official SDKs alone the same way, runs a smoke test in each, and asks Microsoft Defender to scan them. As Linux builds, both pass: 78.7 MB against 70.2 MB, so Pydantic AI adds about 8.5 MB and 0.9 s of startup there. Windows is next.
+2. **T-19, the token count:** what Microsoft's tool definitions really cost per request.
+3. **T-02, the decision record:** model layer, amending ADR-0004.
+
+T-15 is done.
