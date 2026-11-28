@@ -119,3 +119,13 @@ T-15 is done.
 - **ADR-0005 accepted:** Pydantic AI on the official Claude SDK ([ADR-0005](../../adr/0005-model-layer-pydantic-ai.md), decision log row 25). D-05 is closed, and ADR-0004 rule 4 is amended.
 - **T-12 reworded** to fit: set up the core's model layer per the ADR, promoting the governance package from the spike.
 - **Five proposals from the real-server testing** were walked through; see the next section.
+
+## Decided: the five rules from the real-server testing
+
+Decision log rows 26 to 30, with your reasoning:
+
+1. **Unclassified operations are refused.** We don't use new tools blindly; each is categorized and controlled on purpose first.
+2. **No cascade delete without our approval.** The server never cascades on its own. Deleting an object with dependents goes through an approval card that lists each dependent with a checkbox, and anything you uncheck is kept. The mechanics are T-22: how to list dependents, what the server does when they exist, and dependents that can't survive their parent.
+3. **Only the app manages connections and transactions,** so the AI sees 17 tools at Tier 1.
+4. **The server starts with documented flags only.** `--skip-confirmation` is dropped, since it does nothing.
+5. **The tool list is cached** on every request, along with the instructions.

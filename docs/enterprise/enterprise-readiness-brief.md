@@ -288,9 +288,12 @@ The current mode is also given to the model so it knows, for example, that it is
 
 ### 8.2 Code-enforced gates [POC]
 
-- **Deny-by-default tool allowlist.** 18 Power BI Modeling MCP tools are allowed. The DAX query, trace and security-role tools are excluded unless data access is enabled. Microsoft's `accept_eula` tool is never allowed: a person accepts the license, not the agent (decision log row 23). [Planned]
+- **Deny-by-default tool allowlist.** The POC allows 18 Power BI Modeling MCP tools; the product allows 17 at Tier 1, because transactions stay with the app (decision log row 28). The DAX query, trace and security-role tools are excluded unless data access is enabled. Microsoft's `accept_eula` tool is never allowed: a person accepts the license, not the agent (decision log row 23). [Planned]
 - **Runtime guard.** Every tool call is inspected. Local file, PBIP, TMDL and BIM access through MCP tools is blocked. Writes are rejected unless approved.
-- **Operation-level classification** [Planned]. Each of Microsoft's tools takes many operations, named in free text, so the guard classifies every operation itself. Unknown operations are refused. See the draft classes in [Microsoft's MCP server: its tools, and how we govern them](../architecture/mcp-tool-surface.md#3-operation-classes-draft).
+- **Operation-level classification** [Planned; decision log row 26]. Unknown or new operations are refused until we classify them, so a server update can't widen what the AI can do.
+- **No silent cascade deletes** [Planned; decision log row 27]. Microsoft's Delete cascades by default; the app turns that off, and lists every dependent on the approval card with a checkbox, so you approve exactly what is deleted.
+- **The app owns connections and transactions** [Planned; decision log row 28]. You pick the Desktop model and every call is held to it; the AI can't switch models or run transactions.
+- **The classification itself.** Each of Microsoft's tools takes many operations, named in free text, so the guard classifies every operation itself. Unknown operations are refused. See the classes in [Microsoft's MCP server: its tools, and how we govern them](../architecture/mcp-tool-surface.md#3-operation-classes-draft).
 - **Single choke point.** The guard, the pre-change snapshot and the audit record wrap every call.
 - **Approval gate in code.** Setters refuse disallowed modes; accessors re-check policy.
 - **Standards enforcement.** Measure writes that violate company standards are blocked.
@@ -363,7 +366,7 @@ Also proposed: a *Delete all local data* command and an uninstall option to purg
 
 **Proposed** [Planned]
 - **Signed binaries and installer** (Authenticode), so AppLocker and WDAC publisher rules can allow them.
-- **Bundle and pin every runtime:** Python, the Power BI Modeling MCP server (exact version and hash, no `@latest`, no first-run download) and the Desktop bridge (no global `npm install`). For the MCP server, that means shipping its platform binary and never running Microsoft's npm launcher: if the platform package is missing, the launcher runs `npm install` at run time (its `index.js`, version 1.0.1). Microsoft also documents a standalone download of the binary (its GitHub README, read 2026-11-27).
+- **Bundle and pin every runtime:** Python, the Power BI Modeling MCP server (exact version and hash, no `@latest`, no first-run download) and the Desktop bridge (no global `npm install`). For the MCP server, that means shipping its platform binary, starting it with documented flags only (decision log row 29), and never running Microsoft's npm launcher: if the platform package is missing, the launcher runs `npm install` at run time (its `index.js`, version 1.0.1). Microsoft also documents a standalone download of the binary (its GitHub README, read 2026-11-27).
 - **No executable content written to user-writable folders at runtime.** It is a common reason WDAC and EDR tools block apps.
 - **Dependency vulnerability scanning in CI**, an SBOM attached to every release, and build provenance attestations. [Open]
 - **Packaging** as MSIX or an Intune Win32 app, per-user install, updates controlled by IT, no auto-update. [Open: [D-11](../brainstorm/open-questions.md#d-11)]
