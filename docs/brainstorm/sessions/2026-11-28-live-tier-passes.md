@@ -180,3 +180,9 @@ Decision log row 32. When the AI proposes deleting something that other calculat
 - **Offline results:** 9 of 9 new tests, and the limit suite at 60 of 60 with the AG-UI approval cases. The page, core and driver also ran in headless Chromium with a stand-in bridge; push, pull and strict-page runs all passed.
 - **New open question [D-25](../open-questions.md#d-25):** should high-risk approvals also need a native Windows confirmation?
 - **Next:** you run step 2 on Windows.
+
+## D-25 decided: risky changes ask twice, in the app
+
+- **Decision log row 37:** after the approval card, a risky change asks once more inside the app before it runs. A setting skips the second prompt if it becomes redundant; the approval card always stays.
+- **Workboard T-23** lists the risky operations (deletes and bulk changes first) and designs the second prompt and its setting.
+- **Step 2's run:** it ran on Windows, but the report hasn't reached the branch yet. Setting up GitHub Desktop may have switched branches or made a second copy of the repository.
