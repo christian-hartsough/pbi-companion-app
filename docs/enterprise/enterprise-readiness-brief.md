@@ -367,7 +367,8 @@ Also proposed: a *Delete all local data* command and an uninstall option to purg
 - **No executable content written to user-writable folders at runtime.** It is a common reason WDAC and EDR tools block apps.
 - **Dependency vulnerability scanning in CI**, an SBOM attached to every release, and build provenance attestations. [Open]
 - **Packaging** as MSIX or an Intune Win32 app, per-user install, updates controlled by IT, no auto-update. [Open: [D-11](../brainstorm/open-questions.md#d-11)]
-- **EDR false positives.** PyInstaller-built executables are often flagged; signing and submission to the EDR vendor go on the release checklist.
+- **EDR false positives.** PyInstaller-built executables are often flagged; signing and submission to the EDR vendor go on the release checklist. In T-18, unsigned one-folder builds of the Python core passed a Microsoft Defender scan, and real-time protection removed nothing. That was one Windows 11 machine on 2026-11-28; other EDR products and downloaded copies are untested.
+- **Size.** The Python core is about 62 MB with Pydantic AI and 53 MB without it. Microsoft's server adds 40 MB, before the window shell (T-18).
 - **The model layer.** The direction is Pydantic AI on the official Anthropic SDK (decision log row 19): more dependencies than the SDK alone, but far less code of our own. Final once the limit tests pass. [Open: [D-05](../brainstorm/open-questions.md#d-05)]
 
 **Third-party components**
