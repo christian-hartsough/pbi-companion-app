@@ -305,7 +305,8 @@ The current mode is also given to the model so it knows, for example, that it is
 - **The interface can't approve by itself** [Planned; decision log row 36; tested in the window-shell spike].
   - The window's page reaches the core only through a short list of functions. It can't reach the approval ledger.
   - An approval must name the change that's waiting and carry the fingerprint its card showed. Anything else is refused.
-  - Model text is shown only as text, never as HTML. A strict Content-Security-Policy for the page is being tested (T-04 step 2).
+  - Model text is shown only as text, never as HTML.
+  - The page runs under a Content-Security-Policy: scripts only from the app's own files, with no inline script and no `eval`. Inline styles are allowed, because the DAX editor (Monaco) writes its own styles and has no nonce support. In WebView2, a control in the page proved the policy in force while the editor and the bridge worked (T-04 step 3). [Planned]
 - **Risky changes ask twice** [Planned; decision log row 37]. After the approval card, a risky change gets one more confirmation inside the app before it runs. A user setting can skip the second prompt; the approval card itself always stays. Under the planned tighten-only policy layering (§8.3), an administrator can keep the second prompt on. Which operations count as risky is still to be set (workboard T-23).
 - **Approval gate in code.** Setters refuse disallowed modes; accessors re-check policy.
 - **Standards enforcement.** Measure writes that violate company standards are blocked.
@@ -396,7 +397,8 @@ Also proposed: a *Delete all local data* command and an uninstall option to purg
 | `skills_for_fabric` report-authoring skills | Microsoft | Studio guidance, vendored | MIT |
 | Anthropic Python SDK | Anthropic | Endpoint client | MIT [Planned] |
 | Microsoft Edge WebView2 Runtime | Microsoft | Renders the app window | Evergreen runtime, kept up to date automatically by Microsoft [Planned] |
-| pywebview or PyTauri | Open source | Native window around the interface | Chosen by the spike ([D-21](../brainstorm/open-questions.md#d-21)); license reviewed at selection [Planned] |
+| pywebview 6.2.1 | Open source | Native window around the interface | BSD 3-Clause (its package metadata, read 2026-11-28). Chosen by the window-shell spike (decision log row 39) |
+| Monaco Editor 0.57.0 | Microsoft, open source | The DAX editor | MIT. It bundles DOMPurify 3.4.15 (MPL-2.0 or Apache-2.0) and marked 14.0.0 (MIT), per their package files, read 2026-11-28. Built with esbuild 0.28.2 (MIT), which isn't shipped [Planned] |
 | Streamlit | Snowflake | UI in the POC only | Apache 2.0; retired by [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
 | Python | Python Software Foundation | Runtime, bundled | PSF license |
 

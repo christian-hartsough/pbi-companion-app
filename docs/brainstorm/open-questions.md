@@ -26,7 +26,7 @@ The decision backlog. Each item lists options, a recommendation and a status. Wh
 | [D-18](#d-18) | Adopt Tabular Editor 3's AI assistant instead of building? | No | Decided: [decision log](../decisions.md) |
 | [D-19](#d-19) | Build on Open WebUI? | No | Decided: [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
 | [D-20](#d-20) | A remote service that edits cloud-stored files or published models? | Not in v1; revisit as a git pull-request mode | Decided for v1: [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) |
-| [D-21](#d-21) | Window shell: pywebview or PyTauri? | Decide with the spike | Research |
+| [D-21](#d-21) | Window shell: pywebview or PyTauri? | pywebview | Decided: decision log row 39 |
 | [D-22](#d-22) | Chat building blocks: assistant-ui, CopilotKit (AG-UI) or custom? | Decide with the spike | Research |
 | [D-23](#d-23) | Where do PBIP projects in progress live? | Git; SharePoint/OneDrive for finished .pbix only | Decided: [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) |
 | [D-24](#d-24) | Microsoft's MCP server may send usage data to Microsoft: accept it, or block its outbound traffic? | None yet (R-14): workboard T-17 gathers the facts | Research |
@@ -179,7 +179,7 @@ Presets suggest `claude-opus-5-5`. The profile always names its model explicitly
 
 **Spike order: pywebview first, PyTauri only if pywebview fails a test** (decision log row 35). [Spike](../../spikes/window-shell/README.md).
 
-**Where it stands (2026-11-28):** pywebview passed tests 1, 3 and 4 on Windows: smooth streaming with a responsive window, no listening port, and an unsigned package Defender passes. Test 2, Monaco with live-model DAX autocomplete, is step 3. Signing and a managed machine wait for phase 5 (decision log row 34).
+**Decided 2026-11-28: pywebview** (decision log row 39). It passed all four tests on Windows, so PyTauri wasn't tested (row 35). Signing and a managed machine wait for phase 5 (decision log row 34).
 
 **Project health, checked 2026-11-28 (PyPI):**
 - pywebview's latest release is 6.2.1, from 2026-04-15. It reaches WebView2 on Windows through pythonnet (3.2.1, 2026-10-08).
