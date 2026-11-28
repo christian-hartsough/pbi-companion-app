@@ -129,3 +129,14 @@ Decision log rows 26 to 30, with your reasoning:
 3. **Only the app manages connections and transactions,** so the AI sees 17 tools at Tier 1.
 4. **The server starts with documented flags only.** `--skip-confirmation` is dropped, since it does nothing.
 5. **The tool list is cached** on every request, along with the instructions.
+
+## Cascade deletes refined, and the next task
+
+- **Cascade deletes, refined** (decision log row 31):
+  - Objects that exist only for the deleted one, like a relationship on a deleted column, go with it and are listed for information.
+  - Calculations that reference it need your tick; unchecked ones are kept and flagged.
+  - T-22 finds out what the server's own cascade removes, and how to list both kinds before approval.
+- **T-04 before T-12.** The delivery plan already puts the spike (phase 1) before the core (phase 2), and the board now matches.
+  - The spike decides how the window talks to the core, so it shapes T-12's command and event API.
+  - The spike can run on the limit suite's proven harness.
+  - Pydantic AI 2.76 ships an AG-UI adapter (an optional extra). The spike tests whether its events can reach the chat over the window's own channel instead of a local web server.
