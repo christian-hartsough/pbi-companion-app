@@ -301,7 +301,8 @@ The current mode is also given to the model so it knows, for example, that it is
 - **The interface can't approve by itself** [Planned; decision log row 36; tested in the window-shell spike].
   - The window's page reaches the core only through a short list of functions. It can't reach the approval ledger.
   - An approval must name the change that's waiting and carry the fingerprint its card showed. Anything else is refused.
-  - Model text is shown only as text, never as HTML. A strict Content-Security-Policy for the page is being tested (T-04 step 2). Whether high-risk changes also need a native Windows confirmation is [D-25](../brainstorm/open-questions.md#d-25).
+  - Model text is shown only as text, never as HTML. A strict Content-Security-Policy for the page is being tested (T-04 step 2).
+- **Risky changes ask twice** [Planned; decision log row 37]. After the approval card, a risky change gets one more confirmation inside the app before it runs. A user setting can skip the second prompt; the approval card itself always stays. Under the planned tighten-only policy layering (§8.3), an administrator can keep the second prompt on. Which operations count as risky is still to be set (workboard T-23).
 - **Approval gate in code.** Setters refuse disallowed modes; accessors re-check policy.
 - **Standards enforcement.** Measure writes that violate company standards are blocked.
 - **Studio file access.** Studio edits PBIR files directly, so its file operations must be confined to the active project's report folder, with path-traversal checks. [Planned: verify in POC]
