@@ -341,7 +341,7 @@ The current mode is also given to the model so it knows, for example, that it is
 | Rollback snapshots (50 per file) | `...\snapshots\` | C1 | Unencrypted | Retention aligned with transcripts |
 | Settings | `...\settings.json` | Configuration | n/a | Unchanged |
 | Credentials | `%USERPROFILE%\.pbi_companion\credentials.dat` | C4 | DPAPI-encrypted | Windows Credential Manager [Planned] |
-| Microsoft's MCP server: audit logs and settings | `%LOCALAPPDATA%\Microsoft\powerbi-authoring-mcp\` (`Logs\`, `config.json`) | C5; whether the logs also hold C1 is checked in T-15 | Written by Microsoft's server. Logs are kept 7 days, without tenant, user or network request fields (its README) | Point the logs at a protected folder with `PBI_MODELING_MCP_AUDIT_LOG_PATH`, and align retention [Open] |
+| Microsoft's MCP server: audit logs and settings | `%LOCALAPPDATA%\Microsoft\powerbi-authoring-mcp\` (`Logs\`, `config.json`) | C5. In T-15 step 2 they held no object names, query text or results, for reads and queries; writes not yet seen | Written by Microsoft's server. Logs are kept 7 days, without tenant, user or network request fields (its README) | Point the logs at a protected folder with `PBI_MODELING_MCP_AUDIT_LOG_PATH`, and align retention [Open] |
 
 Also proposed: a *Delete all local data* command and an uninstall option to purge everything [Planned]. The diagnostics bundle already excludes keys and makes transcripts opt-in [POC]; add a preview of what will be included before export [Planned].
 
@@ -349,7 +349,7 @@ Also proposed: a *Delete all local data* command and an uninstall option to purg
 
 **POC.** Paired decision and outcome events with call id, duration and status; a runtime-guard audit view; a user action log; one session id across both logs; a diagnostics bundle.
 
-**Microsoft's server keeps its own audit log:** daily JSON-lines files of audit metadata, kept seven days (its README, read 2026-11-27). It is independent of ours, so it is a second record of what ran. IT can redirect it with `PBI_MODELING_MCP_AUDIT_LOG_PATH`.
+**Microsoft's server keeps its own audit log:** daily JSON-lines files of audit metadata, kept seven days (its README, read 2026-11-27). It is independent of ours, so it is a second record of what ran. IT can redirect it with `PBI_MODELING_MCP_AUDIT_LOG_PATH`. In T-15 step 2 it recorded every model, measure and query call, and no connection calls; its records follow the Microsoft 365 audit shape.
 
 **Proposed** [Planned]
 - **A Windows Event Log channel** for security-relevant events: session start, policy loaded (with hashes), endpoint configured or changed, mode changes, approvals, writes, undos, policy refusals, endpoint errors. Existing forwarders for Microsoft Sentinel, Splunk and similar tools pick these up, so no custom SIEM integration is needed.
