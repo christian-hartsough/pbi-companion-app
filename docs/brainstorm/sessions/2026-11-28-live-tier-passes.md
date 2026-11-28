@@ -66,3 +66,15 @@ The probe ran on Windows. Full findings and a draft operation classification are
 - **Step 3** ([`probe_real_writes.py`](../../../spikes/pydantic-ai-limits/windows/probe_real_writes.py)) runs five server sessions plus a final read-only check. Every path passes against a stand-in.
 - **The one path a stand-in can't check:** the server asking its own question. The newest MCP protocol (2026-07-28) has no channel for a server to send a question back to the client, and the stand-in's library negotiates it. So the probe records which protocol version Microsoft's server negotiates.
 - **Safety change to the plan:** the description edit runs on the probe's own measure, not on `Actual`. If an update wipes the fields it doesn't name, only the probe's copy is affected.
+
+## T-15, step 3: governed writes passed
+
+Five server sessions against the throwaway PBIP project, plus a final read-only check. Every check passed. Details are in [the tool-surface doc, section 5](../../architecture/mcp-tool-surface.md#5-what-step-3-showed-2026-11-28-on-windows).
+
+- **Approved writes land, and approved deletes remove them.**
+- **`--readonly` refuses writes when called,** with a clear message.
+- **A bad batch applies nothing,** though its first item claims "Successfully created" before the rollback.
+- **Updates are partial.**
+- **Microsoft's server never asked its own confirmation.** That held with or without `--skip-confirmation`, and whether the client could answer or not. Our approval is the only gate, as designed. Proposed: drop the undocumented flag.
+- **Microsoft's audit log covers writes too.** It records `ModifiedByPowerBIMCP` events with the tool and operation, and still no object names or DAX.
+- **Left for T-15:** a packaged Windows build (size, antivirus), and the real token count of the tool definitions.

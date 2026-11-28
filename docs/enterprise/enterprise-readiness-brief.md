@@ -284,7 +284,7 @@ The MCP server connects to Power BI Desktop's local Analysis Services instance, 
 
 The current mode is also given to the model so it knows, for example, that it is read-only. Enforcement stays in code. [POC]
 
-**A possible second layer.** Microsoft's server has its own `--readonly` mode, which "prevents any write operations to your semantic model" (its README, read 2026-11-27). It is set when the server starts, so changing the app's mode would mean restarting the server. Whether to use it waits until T-15 shows what it blocks. The probe found that `--readonly` doesn't change the tool list, so any blocking happens when a tool is called. [Open]
+**A possible second layer.** Microsoft's server has its own `--readonly` mode, which "prevents any write operations to your semantic model" (its README, read 2026-11-27). It is set when the server starts, so changing the app's mode would mean restarting the server. T-15 showed that it lists the same tools but refuses every write when called, with a clear message. Whether to use it is still open: it is set at startup, so switching modes means restarting the server. [Open]
 
 ### 8.2 Code-enforced gates [POC]
 
@@ -341,7 +341,7 @@ The current mode is also given to the model so it knows, for example, that it is
 | Rollback snapshots (50 per file) | `...\snapshots\` | C1 | Unencrypted | Retention aligned with transcripts |
 | Settings | `...\settings.json` | Configuration | n/a | Unchanged |
 | Credentials | `%USERPROFILE%\.pbi_companion\credentials.dat` | C4 | DPAPI-encrypted | Windows Credential Manager [Planned] |
-| Microsoft's MCP server: audit logs and settings | `%LOCALAPPDATA%\Microsoft\powerbi-authoring-mcp\` (`Logs\`, `config.json`) | C5. In T-15 step 2 they held no object names, query text or results, for reads and queries; writes not yet seen | Written by Microsoft's server. Logs are kept 7 days, without tenant, user or network request fields (its README) | Point the logs at a protected folder with `PBI_MODELING_MCP_AUDIT_LOG_PATH`, and align retention [Open] |
+| Microsoft's MCP server: audit logs and settings | `%LOCALAPPDATA%\Microsoft\powerbi-authoring-mcp\` (`Logs\`, `config.json`) | C5. In T-15 they held no object names, table names, DAX or results, for reads, queries and writes | Written by Microsoft's server. Logs are kept 7 days, without tenant, user or network request fields (its README) | Point the logs at a protected folder with `PBI_MODELING_MCP_AUDIT_LOG_PATH`, and align retention [Open] |
 
 Also proposed: a *Delete all local data* command and an uninstall option to purge everything [Planned]. The diagnostics bundle already excludes keys and makes transcripts opt-in [POC]; add a preview of what will be included before export [Planned].
 
@@ -349,7 +349,7 @@ Also proposed: a *Delete all local data* command and an uninstall option to purg
 
 **POC.** Paired decision and outcome events with call id, duration and status; a runtime-guard audit view; a user action log; one session id across both logs; a diagnostics bundle.
 
-**Microsoft's server keeps its own audit log:** daily JSON-lines files of audit metadata, kept seven days (its README, read 2026-11-27). It is independent of ours, so it is a second record of what ran. IT can redirect it with `PBI_MODELING_MCP_AUDIT_LOG_PATH`. In T-15 step 2 it recorded every model, measure and query call, and no connection calls; its records follow the Microsoft 365 audit shape.
+**Microsoft's server keeps its own audit log:** daily JSON-lines files of audit metadata, kept seven days (its README, read 2026-11-27). It is independent of ours, so it is a second record of what ran. IT can redirect it with `PBI_MODELING_MCP_AUDIT_LOG_PATH`. In T-15 it recorded each read and change as a `ReadByPowerBIMCP` or `ModifiedByPowerBIMCP` event on the model. Each event carries the MCP tool, the operation and the result. It recorded no connection calls.
 
 **Proposed** [Planned]
 - **A Windows Event Log channel** for security-relevant events: session start, policy loaded (with hashes), endpoint configured or changed, mode changes, approvals, writes, undos, policy refusals, endpoint errors. Existing forwarders for Microsoft Sentinel, Splunk and similar tools pick these up, so no custom SIEM integration is needed.
