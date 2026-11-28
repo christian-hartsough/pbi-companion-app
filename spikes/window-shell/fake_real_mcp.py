@@ -2,16 +2,24 @@
 checks (T-04). Linux can't run the real one (decision log row 22).
 
 Like the real server, every tool takes one `request` object with an `operation`, and replies
-{"operation", "message", "data"}. It holds a made-up Contoso model and answers only what step 3 needs: finding
-and connecting to the "Desktop" model, and listing tables, columns, measures and functions. Lists stop at
-`filter.maxResults`, 200 by default, as the real server's schema says. Anything else is an error.
+{"operation", "message", "data"}. It holds a made-up Contoso model and answers only what step 3 needs: finding,
+connecting to and disconnecting from the "Desktop" model, and listing tables, columns, measures and functions.
 
-Every request is appended to the JSON-lines file in FAKE_REAL_MCP_LOG, so tests can prove what reached the server.
-FAKE_REAL_MCP_EXTRA_TABLES adds that many made-up tables of 20 columns and 2 measures each, for scale checks.
+What it copies from the real server, as step 3's Windows run saw it (2026-11-28):
+- Table items carry a column count. Column and measure items carry no table name, so the app lists them one
+  table at a time with filter.tableNames (FAKE_REAL_MCP_SHAPE=grouped nests them under their table instead).
+- Lists stop at filter.maxResults, 200 by default, as the real server's schema says.
+- Answers come from a copy of the model taken at Connect. Measures added to the FAKE_REAL_MCP_DESKTOP_FILE (JSON,
+  table -> measure names) stand in for edits made in Desktop: they show up only after a new Connect. This copies
+  what the run suggested (8 refreshes, the same 15 measures); the next Windows run confirms it or not.
+
+Every request is appended to the JSON-lines file in FAKE_REAL_MCP_LOG. FAKE_REAL_MCP_EXTRA_TABLES adds that
+many made-up tables of 20 columns and 2 measures each, for scale checks.
 """
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 from typing import Any
@@ -20,8 +28,9 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 LOG = os.environ.get("FAKE_REAL_MCP_LOG")
+DESKTOP_FILE = os.environ.get("FAKE_REAL_MCP_DESKTOP_FILE")  # edits "made in Desktop" after the app connected
+SHAPE = os.environ.get("FAKE_REAL_MCP_SHAPE", "real")
 PORT = 51234
-CONNECTION = f"Contoso-Desktop-{PORT}"
 COLUMNS = {
     "Sales": [("Amount", "Decimal"), ("Cost", "Decimal"), ("Quantity", "Int64"), ("Order Date", "DateTime"),
               ("ProductKey", "Int64"), ("StoreKey", "Int64")],
@@ -38,13 +47,25 @@ for index in range(int(os.environ.get("FAKE_REAL_MCP_EXTRA_TABLES", "0") or 0)):
     MEASURES[table] = [f"Measure {table[-3:]} A", f"Measure {table[-3:]} B"]
 
 server = MCPServer(name="fake-powerbi-modeling-real-shape")
+state: dict[str, Any] = {"connections": 0, "connection": None, "snapshot": None}
+
+
+def _engine() -> dict[str, Any]:
+    """The model as the Desktop engine has it now: the built-in tables, plus any edits "made in Desktop"."""
+    measures = copy.deepcopy(MEASURES)
+    if DESKTOP_FILE and os.path.exists(DESKTOP_FILE):
+        with open(DESKTOP_FILE, encoding="utf-8") as handle:
+            for table, names in json.load(handle).items():
+                measures.setdefault(table, []).extend(names)
+    return {"columns": copy.deepcopy(COLUMNS), "measures": measures}
 
 
 def _log(tool: str, request: dict[str, Any]) -> None:
     if LOG:
         with open(LOG, "a", encoding="utf-8") as handle:
             handle.write(json.dumps({"tool": tool, "operation": request.get("operation"),
-                                     "connectionName": request.get("connectionName")}) + "\n")
+                                     "connectionName": request.get("connectionName"),
+                                     "tableNames": (request.get("filter") or {}).get("tableNames")}) + "\n")
 
 
 def _reply(operation: str, data: Any, what: str = "items") -> dict[str, Any]:
@@ -52,64 +73,84 @@ def _reply(operation: str, data: Any, what: str = "items") -> dict[str, Any]:
     return {"operation": operation, "message": f"{count} {what}", "data": data}
 
 
-def _limited(items: list[dict[str, Any]], request: dict[str, Any]) -> list[dict[str, Any]]:
-    flt = request.get("filter") if isinstance(request.get("filter"), dict) else {}
-    tables = flt.get("tableNames")
-    if tables:
-        items = [i for i in items if i["tableName"] in tables]
-    return items[: int(flt.get("maxResults") or 200)]
-
-
 def _operation(request: dict[str, Any]) -> str:
-    return str(request.get("operation") or "")
+    return str(request.get("operation") or "").lower()
 
 
-@server.tool(description="Connections: ListLocalInstances, Connect, ListConnections.")
+def _snapshot() -> dict[str, Any]:
+    if state["snapshot"] is None:
+        raise ToolError("Not connected. Use connection_operations Connect first.")
+    return state["snapshot"]
+
+
+def _list(request: dict[str, Any], items_by_table: dict[str, list[dict[str, Any]]], what: str) -> dict[str, Any]:
+    flt = request.get("filter") if isinstance(request.get("filter"), dict) else {}
+    wanted = flt.get("tableNames")
+    limit = int(flt.get("maxResults") or 200)
+    tables = [t for t in items_by_table if not wanted or t in wanted]
+    if SHAPE == "grouped":
+        return _reply("List", [{"tableName": t, what: items_by_table[t][:limit]} for t in tables], what)
+    return _reply("List", [item for t in tables for item in items_by_table[t]][:limit], what)
+
+
+@server.tool(description="Connections: ListLocalInstances, Connect, Disconnect, ListConnections.")
 def connection_operations(request: dict[str, Any]) -> dict[str, Any]:
     _log("connection_operations", request)
-    op = _operation(request).lower()
+    op = _operation(request)
     if op == "listlocalinstances":
         return _reply("ListLocalInstances", [{"processId": 4242, "port": PORT, "dataSource": f"localhost:{PORT}",
                                               "fileName": "Contoso Sales", "title": "Contoso Sales - Power BI Desktop"}])
     if op == "connect":
+        state["connections"] += 1
+        state["connection"] = f"Contoso-Desktop-{PORT}-{state['connections']}"
+        state["snapshot"] = _engine()  # the server's own copy, taken now
         return {"operation": "Connect", "message": "Connected", "data": {"dataSource": f"localhost:{PORT}"}}
+    if op == "disconnect":
+        state["connection"], state["snapshot"] = None, None
+        return {"operation": "Disconnect", "message": "Disconnected", "data": None}
     if op == "listconnections":
-        return _reply("ListConnections", [{"connectionName": CONNECTION, "dataSource": f"localhost:{PORT}"}])
+        names = [state["connection"]] if state["connection"] else []
+        return _reply("ListConnections", [{"connectionName": n, "dataSource": f"localhost:{PORT}"} for n in names])
     raise ToolError(f"Unsupported operation: {request.get('operation')}")
 
 
 @server.tool(description="Tables: List.")
 def table_operations(request: dict[str, Any]) -> dict[str, Any]:
     _log("table_operations", request)
-    if _operation(request).lower() != "list":
+    if _operation(request) != "list":
         raise ToolError(f"Unsupported operation: {request.get('operation')}")
-    return _reply("List", [{"name": table, "isHidden": False} for table in COLUMNS], "tables")
+    snap = _snapshot()
+    return _reply("List", [{"name": t, "columnCount": len(cols), "partitionCount": 1, "storageMode": "Import"}
+                           for t, cols in snap["columns"].items()], "tables")
 
 
 @server.tool(description="Columns: List, with filter.tableNames and filter.maxResults (default 200).")
 def column_operations(request: dict[str, Any]) -> dict[str, Any]:
     _log("column_operations", request)
-    if _operation(request).lower() != "list":
+    if _operation(request) != "list":
         raise ToolError(f"Unsupported operation: {request.get('operation')}")
-    items = [{"tableName": t, "name": c, "dataType": d} for t, cols in COLUMNS.items() for c, d in cols]
-    return _reply("List", _limited(items, request), "columns")
+    snap = _snapshot()
+    return _list(request, {t: [{"name": c, "dataType": d, "formatString": "", "summarizeBy": "None"} for c, d in cols]
+                           for t, cols in snap["columns"].items()}, "columns")
 
 
 @server.tool(description="Measures: List, with filter.tableNames and filter.maxResults (default 200).")
 def measure_operations(request: dict[str, Any]) -> dict[str, Any]:
     _log("measure_operations", request)
-    if _operation(request).lower() != "list":
+    if _operation(request) != "list":
         raise ToolError(f"Unsupported operation: {request.get('operation')}")
-    items = [{"tableName": t, "name": m, "expression": "made-up", "description": "made-up"}
-             for t, names in MEASURES.items() for m in names]
-    return _reply("List", _limited(items, request), "measures")
+    snap = _snapshot()
+    by_table = {t: [{"name": m, "formatString": "0", "expression": "made-up"} for m in names]
+                for t, names in snap["measures"].items()}
+    return _list(request, {t: by_table.get(t, []) for t in snap["columns"]}, "measures")
 
 
 @server.tool(description="Model functions: List.")
 def function_operations(request: dict[str, Any]) -> dict[str, Any]:
     _log("function_operations", request)
-    if _operation(request).lower() != "list":
+    if _operation(request) != "list":
         raise ToolError(f"Unsupported operation: {request.get('operation')}")
+    _snapshot()
     return _reply("List", [{"name": name, "expression": "made-up"} for name in FUNCTIONS], "functions")
 
 

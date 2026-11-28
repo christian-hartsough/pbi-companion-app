@@ -5,9 +5,15 @@ and the model's own DAX functions. Every call is checked against the real server
 (harness/real_surface.py): anything but a metadata read is refused before it reaches the server. The server also
 runs with --readonly, as a second layer.
 
-Microsoft's server replies {"operation", "message", "data"} (T-15 step 2), but the items' exact keys inside "data"
-weren't recorded. So the parsers accept any JSON that holds named items, and the step 3 run records the keys it
-saw: key names and counts only, never the names themselves.
+Microsoft's server replies {"operation", "message", "data"} (T-15 step 2). Step 3's first Windows run (2026-11-28)
+showed two things the design now handles:
+- Column and measure items carry no table name (their keys: name, dataType, formatString and the like). So the
+  app lists columns and measures one table at a time, with filter.tableNames, and takes the table from the request.
+- Eight refreshes all returned the same 15 measures after a measure was added in Desktop. The likely cause is that
+  the server answers from its own copy of the model, taken when it connected. So a refresh reads once on the
+  same connection, then reconnects and reads again, and records both counts. The next run shows which was right.
+The parsers accept any JSON that holds named items. The log records each reply's outline, with keys and list
+lengths but no values, so the report shows the real shape without any names from the model.
 
 The catalog sent to the page holds names, tables and data types only. Expressions and descriptions stay here.
 """
@@ -15,6 +21,7 @@ The catalog sent to the page holds names, tables and data types only. Expression
 from __future__ import annotations
 
 import json
+import re
 import sys
 import time
 from dataclasses import dataclass, field
@@ -63,6 +70,7 @@ class AppReader:
     call: Call
     pinned: str | None = None
     log: list[dict[str, Any]] = field(default_factory=list)  # tool, operation, ok, ms, reply keys: no values
+    outlines: dict[str, Any] = field(default_factory=dict)   # the first reply of each kind of call, without values
 
     async def read(self, tool: str, request: dict[str, Any]) -> str:
         request = dict(request)
@@ -81,6 +89,13 @@ class AppReader:
             raise
         self.log.append({"tool": tool, "operation": request.get("operation"), "ok": True,
                          "ms": round((time.perf_counter() - started) * 1000, 1), "reply_keys": keys_of(text)})
+        filtered = bool((request.get("filter") or {}).get("tableNames"))
+        kind = f"{tool} {request.get('operation')}" + (" (one table)" if filtered else "")
+        if kind not in self.outlines:
+            try:
+                self.outlines[kind] = outline_of(json.loads(text))
+            except (TypeError, ValueError):
+                self.outlines[kind] = {"text_chars": len(text)}
         return text
 
 
@@ -96,6 +111,27 @@ def keys_of(text: str) -> dict[str, Any]:
         out["item_keys"] = sorted(items[0])
         out["items"] = len(items)
     return out
+
+
+FIELD_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,40}$")
+
+
+def outline_of(value: Any, depth: int = 0) -> Any:
+    """A reply's shape with no values: dict keys, list lengths, and the type of each leaf.
+
+    Keys are kept only when they look like field names. A dict keyed by something else (a model's table names,
+    say) is summarized by its size, so no name from the model can reach the report through a key.
+    """
+    if depth > 5:
+        return "..."
+    if isinstance(value, dict):
+        if len(value) > 30 or not all(FIELD_NAME.match(str(k)) for k in value):
+            first = next(iter(value.values()), None)
+            return {"keys_hidden": len(value), "first": outline_of(first, depth + 1) if value else None}
+        return {str(k): outline_of(v, depth + 1) for k, v in sorted(value.items())}
+    if isinstance(value, list):
+        return {"list_of": len(value), "first": outline_of(value[0], depth + 1) if value else None}
+    return type(value).__name__
 
 
 def items_in(data: Any) -> list[dict[str, Any]]:
@@ -150,6 +186,7 @@ class Catalog:
     measures: list[dict[str, str]] = field(default_factory=list)  # {"table", "name"}
     functions: list[str] = field(default_factory=list)            # the model's own DAX functions
     full_pages: list[str] = field(default_factory=list)           # lists that came back exactly full: maybe cut off
+    columns_reported: int | None = None  # the sum of the tables' own column counts, to check the per-table lists
 
     def for_page(self) -> dict[str, Any]:
         return {"tables": self.tables, "columns": self.columns, "measures": self.measures,
@@ -161,19 +198,28 @@ class Catalog:
 
 
 async def read_catalog(reader: AppReader, limit: int = LIST_LIMIT) -> Catalog:
-    """List tables, columns, measures and the model's functions, with metadata reads only."""
+    """List tables, then each table's columns and measures, then the model's functions: metadata reads only.
+
+    Column and measure items from Microsoft's server don't name their table, so each table is listed on its own
+    and its items take the table's name. The tables' own column counts give a cross-check.
+    """
     catalog = Catalog()
     tables = parse_items(await reader.read("table_operations", {"operation": "List"}))
     catalog.tables = sorted({str(name_of(t)) for t in tables})
-    for tool, target in (("column_operations", catalog.columns), ("measure_operations", catalog.measures)):
-        items = parse_items(await reader.read(tool, {"operation": "List", "filter": {"maxResults": limit}}))
-        if len(items) >= limit:
-            catalog.full_pages.append(tool)
-        for item in items:
-            entry = {"table": str(field_of(item, "tableName", "table") or ""), "name": str(name_of(item))}
-            if tool == "column_operations":
-                entry["type"] = str(field_of(item, "dataType", "type") or "")
-            target.append(entry)
+    reported = [field_of(t, "columnCount") for t in tables]
+    if reported and all(isinstance(n, int) for n in reported):
+        catalog.columns_reported = sum(reported)
+    for table in catalog.tables:
+        for tool, target in (("column_operations", catalog.columns), ("measure_operations", catalog.measures)):
+            request = {"operation": "List", "filter": {"tableNames": [table], "maxResults": limit}}
+            items = parse_items(await reader.read(tool, request))
+            if len(items) >= limit:
+                catalog.full_pages.append(f"{tool}: one table's list")
+            for item in items:
+                entry = {"table": str(field_of(item, "tableName", "table") or table), "name": str(name_of(item))}
+                if tool == "column_operations":
+                    entry["type"] = str(field_of(item, "dataType", "type") or "")
+                target.append(entry)
     try:  # DAX functions defined in the model (user-defined functions); older models may have none
         functions = parse_items(await reader.read("function_operations", {"operation": "List"}))
         catalog.functions = sorted({str(name_of(f)) for f in functions})
@@ -182,6 +228,18 @@ async def read_catalog(reader: AppReader, limit: int = LIST_LIMIT) -> Catalog:
     except Exception:  # an engine without functions: autocomplete works without them
         catalog.functions = []
     return catalog
+
+
+async def reconnect(reader: AppReader, file_hint: str, port: int | None = None) -> dict[str, Any]:
+    """Close the app's connection and open a new one, so the server takes a fresh copy of the model.
+
+    Disconnect, like Connect, is the app's own (decision log row 28), so it goes straight to the server.
+    """
+    if reader.pinned:
+        await reader.call("connection_operations",
+                          {"request": {"operation": "Disconnect", "connectionName": reader.pinned}})
+    reader.pinned = None
+    return await connect_to_desktop(reader, file_hint, port)
 
 
 async def connect_to_desktop(reader: AppReader, file_hint: str, port: int | None = None) -> dict[str, Any]:
