@@ -152,3 +152,11 @@ Decision log row 32. When the AI proposes deleting something that other calculat
 - **Checked for the shell spike** (PyPI, 2026-11-28):
   - pywebview 6.2.1 is from April 2026.
   - PyTauri's last release, 0.8.0, was September 2025. Its prebuilt wheels cover Python 3.13 on Windows, so no Rust is needed.
+
+## T-04 started: pywebview first
+
+- **Decision log row 35:** test pywebview first, and PyTauri only if pywebview fails a test. You'd rather not build on a toolset that may be abandoned; PyTauri has had no release since September 2025.
+- **Step 1 is built** ([window-shell spike](../../../spikes/window-shell/README.md)): a bare window, measured from source and as a packaged app.
+  - It checks how fast the window shows, and whether any port listens anywhere in its process tree. A deliberate listener runs first as the positive control.
+  - It measures the JavaScript-to-Python bridge's speed while the model layer loads behind the window, and the packaged size with a Defender scan.
+- **From pywebview's own source:** it starts a web server only for relative paths, and its JavaScript bridge uses WebView2's message channel. The interface must therefore load from `file://` as a classic-script bundle.
