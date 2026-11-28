@@ -9,8 +9,9 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Config contract | Endpoint profiles and policies match our schemas; bad configs, including every way to add a fallback, are rejected | [`tools/validate_config.py`](../../tools/validate_config.py) | `jsonschema` | 30 of 30 (2026-11-27) |
 | Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
-| Pydantic AI limits, offline | Pydantic AI can carry our deepest controls; the fake model misbehaves on purpose | [`spikes/pydantic-ai-limits/tests`](../../spikes/pydantic-ai-limits/tests/) | [`requirements.txt`](../../spikes/pydantic-ai-limits/requirements.txt) | 49 of 49 on Linux; 46 of 46 on Windows, run before the 3 quota cases were added (2026-11-27) |
+| Pydantic AI limits, offline | Pydantic AI can carry our deepest controls; the fake model misbehaves on purpose | [`spikes/pydantic-ai-limits/tests`](../../spikes/pydantic-ai-limits/tests/) | [`requirements.txt`](../../spikes/pydantic-ai-limits/requirements.txt) | 53 of 53 on Linux (2026-11-28); 46 of 46 on Windows, run before the quota and real-policy cases were added |
 | Pydantic AI limits, live | The same controls against the real Claude API | [`tests/test_live.py`](../../spikes/pydantic-ai-limits/tests/test_live.py) | `RUN_LIVE=1`; two tests also need `ANTHROPIC_API_KEY` from an account with API credit | 3 of 3 on Windows (2026-11-28) |
+| Real MCP reads and refusals (Windows) | Step 2: our checkpoint and Microsoft's real server together, against a throwaway Desktop model. Reads run, blocked calls are refused before the server sees them, a change waits for approval and the measure stays unchanged. Microsoft's own audit log is the independent witness. | [`windows/probe_real_reads.py`](../../spikes/pydantic-ai-limits/windows/probe_real_reads.py) | Windows; Power BI Desktop with a throwaway model open; you accept Microsoft's license | Not run yet; 21 of 21 against a stand-in (2026-11-28) |
 | Real MCP probe (Windows) | Microsoft's real server starts through Pydantic AI's MCP client. Records its tools and their hints, what `--readonly` changes, and whether the POC's flags still work. It calls no tool. | [`windows/probe_real_mcp.py`](../../spikes/pydantic-ai-limits/windows/probe_real_mcp.py) | Windows; Node.js 18+ to install the server; you accept Microsoft's license | Ran on Windows (2026-11-28): 21 tools in both modes; `--readonly` changes nothing in the list; the POC's flags still start it. Findings: [tool surface](../architecture/mcp-tool-surface.md) |
 
 **How to run:** the first three with `python tools/<name>.py`. The limit suites are described in the [spike README](../../spikes/pydantic-ai-limits/README.md#run-it), and the Windows steps under [Windows checks](../../spikes/pydantic-ai-limits/README.md#windows-checks).
@@ -97,6 +98,15 @@ Running the harness against the real modeling server on Windows is workboard **T
 | `test_live_wrong_key_is_an_authentication_error` | A real 401 from Anthropic maps to our authentication failure class | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass on Linux and Windows (2026-11-27) |
 | `test_live_approval_round_trip` | Real Claude pauses a write for approval, and it runs once after approval | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass on Windows (2026-11-28) |
 | `test_live_prompt_caching_reads_on_the_second_request` | Prompt caching actually reads on the second request | [Inventory §18](../feature-inventory.md#18-token-cost--cache-accounting) | Pass on Windows (2026-11-28) |
+
+### Real-server policy: `tests/test_real_surface_policy.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_every_operation_the_real_server_lists_is_classified` | Every operation in the real server's own tool list (233, read from the probe report) has a class; a new tool or operation fails the test | [Tool surface §3](../architecture/mcp-tool-surface.md#3-operation-classes-draft) | Pass |
+| `test_operation_classes_match_the_design_doc` | Spot checks of each class against the design doc, case-insensitive; unknown operations are unclassified | [Tool surface §3](../architecture/mcp-tool-surface.md#3-operation-classes-draft) | Pass |
+| `test_argument_rules_refuse_unsafe_calls` | Cascading deletes (the server's default), half-applying batches, other connections, impersonation, too many rows and data at Tier 1 are refused | [Tool surface §2](../architecture/mcp-tool-surface.md#2-what-the-tool-list-means-for-governance) | Pass |
+| `test_tool_visibility_by_tier` | 17 tools at Tier 1, 20 at Tier 2; transactions, `accept_eula` and unknown tools are never shown | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
 
 ## Catalog: config contract checks
 

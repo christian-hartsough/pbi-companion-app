@@ -143,6 +143,10 @@ class Governance:
             return False
         return not (tool_name in DATA_TOOLS and self.egress_tier < 2)
 
+    def operation_of(self, args: dict[str, Any]) -> Any:
+        """The operation a call asks for. The fake takes it at the top level; Microsoft's real server nests it."""
+        return args.get("operation")
+
     def is_write(self, tool_name: str, args: dict[str, Any]) -> bool:
         return args.get("operation") in WRITE_OPERATIONS.get(tool_name, set())
 
@@ -172,7 +176,7 @@ class GovernedToolset(WrapperToolset[Any]):
     async def call_tool(self, name: str, tool_args: dict[str, Any], ctx: RunContext[Any], tool: ToolsetTool[Any]) -> Any:
         gov = self.gov
         call_id = ctx.tool_call_id or "unknown"
-        operation = tool_args.get("operation")
+        operation = gov.operation_of(tool_args)
         started = time.perf_counter()
 
         def outcome(status: str, reason: str = "") -> None:
