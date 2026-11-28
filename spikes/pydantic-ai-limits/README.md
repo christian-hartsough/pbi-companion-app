@@ -119,6 +119,12 @@ Next steps for T-15, once step 1 is in: connect to a sample model in Desktop and
 - **Microsoft's real server, step 2 (2026-11-28):** 20 of 21 against a throwaway PBIP project in Desktop.
   - Every safety check passed, and Microsoft's own audit log confirms that no refused or declined call reached the server.
   - The one miss was the probe's own expectation: GetConnection needs a connection name. Fixed, and **the rerun passed 22 of 22**.
+- **Microsoft's real server, step 3 (2026-11-28):** every check passed.
+  - Approved writes land and approved deletes remove them.
+  - `--readonly` refuses writes when called.
+  - A batch with one bad item applies nothing, and updates are partial.
+  - The server asked no confirmation of its own, so our approval is the only one.
+  - Details: [tool-surface doc, section 5](../../docs/architecture/mcp-tool-surface.md#5-what-step-3-showed-2026-11-28-on-windows).
   - Findings are in [section 4 of the tool-surface doc](../../docs/architecture/mcp-tool-surface.md#4-what-step-2-showed-2026-11-28-on-windows).
 
 Every test, what it proves, the requirement it covers and its latest result are in the **[test catalog](../../docs/testing/README.md#catalog-pydantic-ai-limit-suite)**.
@@ -153,8 +159,6 @@ Rule R-14: no recommendation while a major variable is unvetted. These remain:
 
 | Variable | Why it matters | How to vet it |
 |---|---|---|
-| Microsoft's real Power BI Modeling MCP server, through `MCPToolset` | The fake mimics its shape; the real one is a separate Windows program with its own error behavior | Step 1 done: it starts through `MCPToolset` and lists its tools ([tool surface](../../docs/architecture/mcp-tool-surface.md)). Next: reads against a throwaway model in Desktop, then a governed write (T-15). |
-| Microsoft's own write confirmation | Its README says read-write mode asks for confirmation "before applying an edit to your semantic model (once per database)". How that reaches the client isn't documented. The POC used `--skip-confirmation`, which the 1.0.1 README doesn't list. A second prompt on top of our approval, or a write that stalls, would break the approval flow. | The probe records whether the POC's flags still start the server. The governed-write step shows how the confirmation arrives. `MCPToolset` accepts an `elicitation_handler`, if it comes as an MCP elicitation request. |
 | Usage data sent to Microsoft | Microsoft's README says the server may send usage data to Microsoft, with no documented off switch. That changes brief §7.1. | Workboard T-17: watch its connections, and test whether it still works with outbound traffic blocked except localhost |
 | Packaging Pydantic AI and the MCP client into the signed Windows app (size, antivirus) | Supply chain and antivirus friction (brief §12) | Part of the T-04 shell spike |
 
