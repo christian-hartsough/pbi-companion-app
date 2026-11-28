@@ -54,9 +54,9 @@ class Pusher(threading.Thread):
     run_js waits until the page has run the script, so a busy page gets bigger batches, not a backlog of calls.
     """
 
-    def __init__(self, window: Any, outbox: Outbox) -> None:
+    def __init__(self, window: Any, outbox: Outbox, receiver: str = "window.chatTest.receive") -> None:
         super().__init__(name="push-bridge", daemon=True)
-        self.window, self.outbox = window, outbox
+        self.window, self.outbox, self.receiver = window, outbox, receiver  # receiver: the page's function
         self.stop = threading.Event()
         self.calls, self.events, self.largest_batch = 0, 0, 0
         self.call_ms: list[float] = []
@@ -71,7 +71,7 @@ class Pusher(threading.Thread):
             started = time.perf_counter()
             try:
                 # json.dumps escapes everything outside ASCII, so the text is a plain JavaScript literal.
-                self.window.run_js(f"window.chatTest.receive({json.dumps(batch)})")
+                self.window.run_js(f"{self.receiver}({json.dumps(batch)})")
             except Exception as error:  # the window has closed
                 self.error = f"{type(error).__name__}: {error}"[:200]
                 return

@@ -201,3 +201,17 @@ Decision log row 32. When the AI proposes deleting something that other calculat
   - WebView2 makes its own HTTPS connections to Microsoft and to servers in the internet provider's network. That's new workboard T-24.
 - **Not yet proven:** the strict page policy was in force. The bridge worked under it, but the page had no control. Step 3 adds one.
 - **Decided: the push bridge** (decision log row 38). Python sends events with `run_js`: it was faster at the worst moments and needs no eval-based answer path. Chat components for step 4 must take events pushed in this way (D-22).
+
+## T-04, step 3 built and checked offline
+
+- **Monaco, built for a page with no server:**
+  - Monaco deprecated its plain-script build in 0.53, so its module build is bundled with esbuild into classic scripts. Exact versions, with a lock file: monaco-editor 0.57.0, esbuild 0.28.2.
+  - The editor's worker starts from text, as a Blob worker, because a `file://` page can't start one from a file.
+- **Your model's names, read by the app itself:**
+  - The app finds the Desktop model, connects and pins the connection, as in T-15.
+  - It lists tables, columns, measures and the model's functions with metadata reads only. Anything else is refused before the server sees it.
+  - The page gets names, never expressions or descriptions.
+- **Found in headless Chromium:** Monaco writes its own styles at run time. A page policy that blocks inline styles leaves the editor unstyled, so the strict page allows inline styles while keeping scripts strict. Its eval control proves the policy is in force.
+- **Pass marks set before any run:** suggestions on screen within 100 ms (web.dev's RAIL mark), on your model and on a made-up 12,000-column model.
+- **Offline results:** suggestions in about 11 ms, every context complete, typing smooth, on the normal and strict pages. 17 of 17 offline tests.
+- **Next:** you run step 3 on Windows with the throwaway model open.
