@@ -10,13 +10,26 @@
     "instance_entries_seen": 1,
     "found": true,
     "how": "ListLocalInstances",
-    "connection_name_found": false
+    "connection_name_found": true,
+    "connections_listed": 1,
+    "reply_shapes": {
+      "Connect": [
+        "data",
+        "message",
+        "operation"
+      ],
+      "ListConnections": [
+        "data",
+        "message",
+        "operation"
+      ]
+    }
   },
   "target_measure": {
     "unchanged": true,
     "declined_text_absent": true
   },
-  "seconds": 2.4,
+  "seconds": 2.3,
   "app_calls": [
     {
       "tool": "connection_operations",
@@ -26,6 +39,21 @@
     {
       "tool": "connection_operations",
       "operation": "Connect",
+      "ok": true
+    },
+    {
+      "tool": "connection_operations",
+      "operation": "ListConnections",
+      "ok": true
+    },
+    {
+      "tool": "database_operations",
+      "operation": "List",
+      "ok": true
+    },
+    {
+      "tool": "transaction_operations",
+      "operation": "ListActive",
       "ok": true
     },
     {
@@ -108,23 +136,44 @@
     },
     {
       "tier": "Tier 1",
-      "label": "read the current connection",
+      "label": "list connections",
       "tool": "connection_operations",
-      "operation": "GetConnection",
+      "operation": "ListConnections",
       "expected": "runs",
-      "observed": "failed",
-      "passed": false,
+      "observed": "runs",
+      "passed": true,
       "model_saw": {
         "parts": [
           {
             "part": "ToolReturnPart",
-            "outcome": "retried",
+            "outcome": "success",
             "content_kinds": [
-              "str"
+              "dict"
             ],
-            "chars": 192,
-            "canary": false,
-            "message": "{\"message\":\"Missing required parameters needed for GetConnection operation: ConnectionName Please call the Help operation to understand correct usage of the tool.\",\"operation\":\"GetConnection\"}"
+            "chars": 515,
+            "canary": false
+          }
+        ]
+      }
+    },
+    {
+      "tier": "Tier 1",
+      "label": "read the app's own connection by name",
+      "tool": "connection_operations",
+      "operation": "GetConnection",
+      "expected": "runs",
+      "observed": "runs",
+      "passed": true,
+      "model_saw": {
+        "parts": [
+          {
+            "part": "ToolReturnPart",
+            "outcome": "success",
+            "content_kinds": [
+              "dict"
+            ],
+            "chars": 500,
+            "canary": false
           }
         ]
       }
@@ -519,7 +568,7 @@
   ],
   "microsoft_audit_log": {
     "files": 1,
-    "events": 9,
+    "events": 10,
     "field_names": [
       "CreationTime",
       "Id",
@@ -537,34 +586,40 @@
     ],
     "per_tool": {
       "connection_operations": {
-        "expected": 3,
-        "logged": 0
+        "expected": 5,
+        "logged": 0,
+        "status": "not recorded by the log"
+      },
+      "database_operations": {
+        "expected": 1,
+        "logged": 1,
+        "status": "confirmed"
+      },
+      "transaction_operations": {
+        "expected": 1,
+        "logged": 0,
+        "status": "not recorded by the log"
       },
       "measure_operations": {
         "expected": 6,
-        "logged": 6
+        "logged": 6,
+        "status": "confirmed"
       },
       "dax_query_operations": {
         "expected": 2,
-        "logged": 2
+        "logged": 2,
+        "status": "confirmed"
       },
       "model_operations": {
         "expected": 1,
-        "logged": 1
-      },
-      "database_operations": {
-        "expected": 0,
-        "logged": 0
-      },
-      "transaction_operations": {
-        "expected": 0,
-        "logged": 0
+        "logged": 1,
+        "status": "confirmed"
       }
     },
     "mentions_measure_name": false,
     "mentions_query_text": false,
     "mentions_canary": false,
-    "verdict": "partial: the log shows fewer calls than expected (it may not record every call)"
+    "verdict": "confirmed for database, measure, dax_query, model; not recorded by the log: connection, transaction"
   },
-  "passed": false
+  "passed": true
 }
