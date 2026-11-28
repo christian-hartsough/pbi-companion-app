@@ -95,3 +95,12 @@ T-15 is done.
 - **Size:** Microsoft's server adds 40 MB, so the core comes to about 100 MB before the window shell.
 - **Startup is the thing to watch.** The window can open first and load the model layer behind it (T-04).
 - **Next on the plan: T-19,** the token count.
+
+## T-19: the token count, ready to run
+
+- **The script:** [`probe_token_count.py`](../../../spikes/pydantic-ai-limits/windows/probe_token_count.py) counts the tool definitions with Claude's own token counter.
+  - It covers Tier 1 (17 tools), Tier 2 (20) and all 21.
+  - It counts them as Microsoft writes them and as Pydantic AI sends them, plus each tool's share and the API's fixed tool preamble.
+  - It reads the committed tool list, so the server and Desktop needn't run.
+- **Cost:** token counting is free, with its own rate limit, and uses no caching (Anthropic's docs, read 2026-11-28).
+- **Checked offline already:** Pydantic AI sends the definitions unchanged (the same keys; no schema or description altered), so the token cost is the same on either route. Pydantic AI marks the tool list for caching when `anthropic_cache_tool_definitions` is on.
