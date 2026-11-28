@@ -54,14 +54,14 @@ flowchart LR
 | **2. Core** | A headless Python core | The internal model interface ([ADR-0004](../adr/0004-claude-first-chatgpt-later.md)) with the Claude adapter and a fake provider for tests; endpoint client with preflight and failure classes; governance ported from the POC; MCP session; local stores; the command and event API; tests with no UI | A scripted session runs end to end with no window: propose → approve → write → undo, with paired audit events |
 | **3. Interface MVP** | The pilot-critical screens | Chat with approval cards (a delete lists what it will indirectly break and what goes with it, decision log rows 31 and 32), the endpoint card, **Settings > Endpoint** (plug-in flow), Workshop Focus with the Monaco DAX editor | A real Desktop model can be edited through approved changes |
 | **4. Interface parity** | The rest of the v1 inventory | Rolodex and Compare, History and Undo, the model map (ported), Health, the Relationship builder, Report Studio | Every feature tagged v1 in the inventory is present |
-| **5. Hardening (Standard tier)** | Enterprise-ready on laptops | Machine policy layer (tighten-only); signed, packaged build; bundled and pinned MCP runtime; Event Log channel; egress tiers and the Full Model Access split ([D-07](../brainstorm/open-questions.md#d-07)); first-run notice; no-port smoke test; synced-folder warning for PBIP projects | Every **[Planned]** v1 item in the brief is closed or explicitly deferred |
+| **5. Hardening (Standard tier)** | Enterprise-ready on laptops | Machine policy layer (tighten-only); signed, packaged build, launched on a company-managed machine; bundled and pinned MCP runtime; Event Log channel; egress tiers and the Full Model Access split ([D-07](../brainstorm/open-questions.md#d-07)); first-run notice; no-port smoke test; synced-folder warning for PBIP projects | Every **[Planned]** v1 item in the brief is closed or explicitly deferred |
 | **6. Pilot** | Prove it with real users | 5 to 10 BI developers, DEV files, Tier 1 egress, Standard mode | Exit criteria in [brief §17](../enterprise/enterprise-readiness-brief.md#17-rollout-path) |
 
 **Spike pass/fail tests (phase 1)**
 1. Streams agent text smoothly while the interface stays responsive.
 2. Hosts the Monaco editor with DAX autocomplete fed from the live model.
 3. Opens **no** listening port. Check with `netstat`, and remember that pywebview starts its own file server if pages are loaded from relative paths.
-4. Builds a signed package that launches on a managed Windows machine without antivirus complaints.
+4. Builds a package that launches without antivirus complaints. In the spike, it's unsigned on a personal PC with a Defender scan. Signing and a launch on a company-managed machine move to phase 5 (decision log row 34).
 
 If both shells fail test 3 or 4, fall back to Tauri with a separate Python process, or to .NET (see the [ADR-0002 alternatives](../adr/0002-ui-architecture-python-core-webview2.md#alternatives-considered)).
 
