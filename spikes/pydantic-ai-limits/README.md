@@ -89,6 +89,20 @@ $env:PBI_MODELING_MCP_ACCEPT_EULA = "true"               # only if you accept th
 
 Then commit and push `windows\real-mcp-step2.json` (`git add`, `git commit`, `git pull --rebase`, `git push`).
 
+**5. Governed writes against the throwaway model** (T-15, step 3). [`windows/probe_real_writes.py`](windows/probe_real_writes.py) **makes real changes, and undoes them.** Run it only on a throwaway model.
+- **What it does:** it creates a probe measure, edits its description and deletes it, each after an approval it gives for you. It also sends a bad batch and tries a change on a read-only server.
+- **Sessions:** it runs five server sessions, to see whether Microsoft's server asks its own question before writing.
+- **Safety:** the measure you name is only read, and it's checked at the end. Changes stay in Desktop's memory unless you save, so choose Don't Save when you close Desktop.
+
+```powershell
+cd C:\src\pbi-companion-app\spikes\pydantic-ai-limits\windows
+git pull --rebase                                        # the latest probe
+$env:PBI_MODELING_MCP_ACCEPT_EULA = "true"               # only if you accept the license; this terminal only
+..\.venv\Scripts\python probe_real_writes.py --file Throwaway --measure Actual --table Fact
+```
+
+Then commit and push `windows\real-mcp-step3.json` the same way.
+
 Next steps for T-15, once step 1 is in: connect to a sample model in Desktop and run reads; then a governed write on a throwaway model; then package the harness.
 
 ## Results
@@ -104,7 +118,7 @@ Next steps for T-15, once step 1 is in: connect to a sample model in Desktop and
 - **Microsoft's real server, step 1 (2026-11-28):** the probe ran on Windows. The server offers 21 tools in both modes, and `--readonly` changes nothing in the list. Each tool takes one `request` object whose `operation` is free text. Findings and a draft operation classification: [Microsoft's MCP server: its tools, and how we govern them](../../docs/architecture/mcp-tool-surface.md).
 - **Microsoft's real server, step 2 (2026-11-28):** 20 of 21 against a throwaway PBIP project in Desktop.
   - Every safety check passed, and Microsoft's own audit log confirms that no refused or declined call reached the server.
-  - The one miss was the probe's own expectation: GetConnection needs a connection name. That's fixed, and the rerun is pending.
+  - The one miss was the probe's own expectation: GetConnection needs a connection name. Fixed, and **the rerun passed 22 of 22**.
   - Findings are in [section 4 of the tool-surface doc](../../docs/architecture/mcp-tool-surface.md#4-what-step-2-showed-2026-11-28-on-windows).
 
 Every test, what it proves, the requirement it covers and its latest result are in the **[test catalog](../../docs/testing/README.md#catalog-pydantic-ai-limit-suite)**.
@@ -155,6 +169,7 @@ Rule R-14: no recommendation while a major variable is unvetted. These remain:
 | `harness/scenario.py` | The test rig that wires everything into one agent |
 | `tests/` | The tests: governance, wire and endpoint, hosts, static rules, and the live tier |
 | `harness/real_surface.py` | The checkpoint's policy for Microsoft's real server: every operation classified ([tool surface §3](../../docs/architecture/mcp-tool-surface.md#3-operation-classes-draft)) |
+| `windows/probe_real_writes.py` | T-15 step 3: governed writes against a throwaway Desktop model, five server sessions, and a final check ([Windows checks](#windows-checks), step 5) |
 | `windows/probe_real_reads.py` | T-15 step 2: reads and refusals against a throwaway Desktop model, with Microsoft's audit log as the witness ([Windows checks](#windows-checks), step 4) |
 | `windows/probe_real_mcp.py` | The read-only probe of Microsoft's real server ([Windows checks](#windows-checks), step 3). It starts the server's binary directly, never through Microsoft's npm launcher, and keeps secrets out of the server's environment. |
 

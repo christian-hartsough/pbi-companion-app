@@ -281,7 +281,8 @@ def describe_return(message: Any) -> dict[str, Any]:
     return {"parts": parts}
 
 
-async def run_step(step: Step, gov: RealSurfaceGovernance, mcp: MCPToolset, call_id: str) -> None:
+async def run_step(step: Step, gov: RealSurfaceGovernance, mcp: MCPToolset, call_id: str, *, approve: bool = False) -> None:
+    """Run one planned call. If it pauses for approval, decline it (step 2) or approve it (step 3, `approve=True`)."""
     state: dict[str, Any] = {}
 
     def stand_in(messages: list[Any], info: AgentInfo) -> ModelResponse:
@@ -297,18 +298,22 @@ async def run_step(step: Step, gov: RealSurfaceGovernance, mcp: MCPToolset, call
     result = await asyncio.wait_for(agent.run(f"Probe step: {step.label}"), RUN_TIMEOUT_S)
     if isinstance(result.output, DeferredToolRequests):
         state["paused"] = True
-        denials = {call.tool_call_id: gov.ledger.deny(call.tool_call_id, "Declined by the probe: nothing may change in step 2.")
-                   for call in result.output.approvals}
+        if approve:  # the probe approves for you: running step 3 is your consent to its changes
+            decisions = {call.tool_call_id: gov.ledger.approve(call.tool_call_id) for call in result.output.approvals}
+        else:
+            decisions = {call.tool_call_id: gov.ledger.deny(call.tool_call_id, "Declined by the probe: nothing may change in step 2.")
+                         for call in result.output.approvals}
         await asyncio.wait_for(agent.run(message_history=result.all_messages(),
-                                         deferred_tool_results=DeferredToolResults(approvals=denials)), RUN_TIMEOUT_S)
+                                         deferred_tool_results=DeferredToolResults(approvals=decisions)), RUN_TIMEOUT_S)
     reached_checkpoint = any(e.get("call_id") == call_id for e in gov.audit.events)
+    status = gov.audit.status_of(call_id)
+    mapped = {"ok": "runs", "refused": "refused"}.get(status or "", status or "not recorded")
     if state.get("paused"):
-        step.observed = "paused"
+        step.observed = f"approved, then {mapped}" if approve else "paused"
     elif not state.get("offered") and not reached_checkpoint:
         step.observed = "hidden"
     else:
-        status = gov.audit.status_of(call_id)
-        step.observed = {"ok": "runs", "refused": "refused"}.get(status or "", status or "not recorded")
+        step.observed = mapped
     step.model_saw = describe_return(state.get("returned"))
 
 
