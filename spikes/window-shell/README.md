@@ -61,4 +61,21 @@ git push
 
 ## Results
 
-Not run yet. The measuring logic is checked offline against stand-ins: the port checker catches a deliberate listener, and a quiet stand-in passes.
+**Step 1, Windows 11, 2026-11-28: passed.** Tests 3 and 4 pass for pywebview. The raw report is [`window-shell-step1.json`](window-shell-step1.json).
+
+| Run | Window shown | Ready (connected to Python) | Launch to ready, measured outside | Listening ports |
+|---|---|---|---|---|
+| Source, inline page | 1.81 s (first run of the session) | 2.34 s | 2.44 s | None |
+| Source, file page | 0.94 s | 1.28 s | 1.37 s | None |
+| Packaged, inline page, cold | 0.94 s | 1.35 s | 2.27 s | None |
+| Packaged, inline page, warm | 0.66 s | 0.97 s | 1.27 s | None |
+| Packaged, file page | 0.66 s | 0.98 s | 1.27 s | None |
+| Packaged, file page + model layer | 0.67 s | 0.99 s | 1.27 s | None |
+
+- **No listening TCP port and no bound UDP socket in any run,** across the app and WebView2's six `msedgewebview2` processes. The checker saw every process (no access denied), and its positive control caught the deliberate listener.
+- **The window can open first.** The model layer loaded behind the open window in 3.3 s packaged (7.2 s from source).
+  - While it loaded, the JavaScript-to-Python round trip was 1.5 ms typical, with 95 percent of pings under 44 ms and the slowest at 81 ms. Idle, it's about 1 ms.
+  - Drawing never stuttered: the frame time stayed at 7.1 ms for 95 percent of frames. WebView2 draws in its own processes, so Python's work doesn't block it.
+- **Package:** 64.4 MB in 232 files, built in 68 s. That's 2.5 MB more than the Pydantic AI packaging build (T-18), with pywebview itself 1.2 MB. Defender found no threats, and nothing was removed.
+- **Both page modes work without a server:** one HTML string, and files through `file://`.
+
