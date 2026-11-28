@@ -65,15 +65,17 @@ Run against a throwaway PBIP project open in Power BI Desktop, with the server i
   - ListLocalInstances found the open file.
   - Connect worked with `Data Source=localhost:<port>`.
   - Operation names are case-insensitive on the server too.
-- **GetConnection needs a connection name, and Connect's reply doesn't give one.** The app takes its name from ListConnections and pins every call to it. This was the run's one miss (20 of 21): the probe's own expectation was wrong, not the checkpoint. Fixed; rerun pending.
+- **GetConnection needs a connection name, and Connect's reply doesn't give one.** The app takes its name from ListConnections and pins every call to it. This was the first run's one miss (20 of 21): the probe's own expectation was wrong, not the checkpoint. **The rerun passed 22 of 22:** the name came from ListConnections, every call was pinned to it, and reading the app's own connection by name worked.
 - **The server's errors are usable by the model.** It said: "Missing required parameters needed for GetConnection operation: ConnectionName. Please call the Help operation to understand correct usage of the tool." That reached the model as a retry prompt, so the model can correct itself.
 - **Query results reached the model in both forms:** the default resource form as a string, `Inline` as parsed JSON.
 - **Microsoft's audit log:**
-  - It recorded every measure, model and query call that ran: 6 of 6, 1 of 1 and 2 of 2. It recorded no connection calls.
+  - It recorded every measure, model, query and database call that ran: 6 of 6, 1 of 1, 2 of 2 and 1 of 1. The rerun gave each tool a harmless read as a positive control. It recorded no connection or transaction calls.
   - Its records follow the Microsoft 365 audit shape: `CreationTime`, `Operation`, `OperationProperties`, `ObjectType`, `ResultStatus`, `Workload` and others.
   - In this run they held no object names, no query text and no results. Writes are not yet seen.
 
 ## 5. What step 3 must show
+
+The probe is [`windows/probe_real_writes.py`](../../spikes/pydantic-ai-limits/windows/probe_real_writes.py). It runs five server sessions against the throwaway model: read-only; read-write with a client that can't answer the server's questions; read-write with one that can; read-write with `--skip-confirmation`; and read-write again. A final read-only session then checks that the protected measure is unchanged and nothing is left behind. Every path passes against a stand-in except one: the server asking its own question. A stand-in can't ask it, because its MCP library negotiates protocol 2026-07-28, where a server has no channel to send a question back to the client. The probe therefore records the protocol version Microsoft's server negotiates.
 
 1. An approved write lands exactly once, and an approved undo reverses it.
 2. What a write returns under `--readonly`.
