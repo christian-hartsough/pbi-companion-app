@@ -237,3 +237,14 @@ Decision log row 32. When the AI proposes deleting something that other calculat
 - **The first run's other half:** the server groups its lists by table, and the first parser kept only the largest group, 8 of 44 columns. Both bugs together hid the new measure.
 - **T-25 is confirmed and matters for governance.** Approval cards and the AI's reads need a current view, and an approved change could otherwise overwrite an edit made in Desktop since.
 - **Left for test 2:** one automatic run with the column check on your model.
+
+## Test 2 passes: pywebview is the shell
+
+- **Step 3's automatic rerun passed on your model**, with every suggestion context including columns:
+  - within 19 ms (95th percentile), and within 10 ms at 12,000 columns;
+  - typing at full frame rate;
+  - the strict page held;
+  - no listening port.
+- **Decision log row 39:** pywebview passed all four tests, so under row 35's rule PyTauri isn't tested. D-21 is decided.
+- **Licenses, from the packages:** pywebview BSD 3-Clause. Monaco MIT, bundling DOMPurify (MPL-2.0 or Apache-2.0) and marked (MIT). esbuild MIT, as a build tool only. The brief's component table has them.
+- **Next:** step 4, the chat building blocks (D-22), then the ADR for the shell and chat approach.
