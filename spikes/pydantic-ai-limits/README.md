@@ -103,6 +103,28 @@ $env:PBI_MODELING_MCP_ACCEPT_EULA = "true"               # only if you accept th
 
 Then commit and push `windows\real-mcp-step3.json` the same way.
 
+**6. The token count** (T-19). [`windows/probe_token_count.py`](windows/probe_token_count.py) counts what Microsoft's tool definitions cost per request. It covers the tools at Tier 1 and Tier 2, as Microsoft writes them and as Pydantic AI sends them, plus each tool's own share.
+- It reads the tool list from step 3's report, so the server and Desktop don't need to run.
+- Token counting is free and has its own rate limit.
+
+Part 1: paste these lines, then paste the key at the prompt. The prompt line comes last.
+
+```powershell
+cd C:\src\pbi-companion-app\spikes\pydantic-ai-limits\windows
+git pull --rebase                                        # the latest script
+$env:ANTHROPIC_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "Claude API key" -AsSecureString)).Password
+```
+
+Part 2:
+
+```powershell
+cd C:\src\pbi-companion-app\spikes\pydantic-ai-limits\windows
+..\.venv\Scripts\python probe_token_count.py               # about 30 free token-count requests
+Remove-Item Env:ANTHROPIC_API_KEY                          # forget the key
+```
+
+Then commit and push `windows\real-mcp-token-count.json` the same way.
+
 Next steps for T-15, once step 1 is in: connect to a sample model in Desktop and run reads; then a governed write on a throwaway model; then package the harness.
 
 ## Results
