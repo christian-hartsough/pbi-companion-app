@@ -1,6 +1,6 @@
 # Pydantic AI limit tests (workboard T-14)
 
-**Question:** Pydantic AI would save us a lot of work as the model layer ([D-05](../../docs/brainstorm/open-questions.md#d-05)). Does it hit a wall on any of the deepest controls we plan to have?
+**Question:** Pydantic AI would save us a lot of work as the model layer ([D-05](../../docs/brainstorm/open-questions.md#d-05), decided by [ADR-0005](../../docs/adr/0005-model-layer-pydantic-ai.md)). Does it hit a wall on any of the deepest controls we plan to have?
 
 **Answer so far (2026-11-28): no wall found, offline or live.**
 - **Offline:** 53 of 53 pass on Linux, stable across runs. On Windows, 46 of 46 pass; the three newest cases were added after that run.

@@ -8,7 +8,7 @@ One decision per file. Numbered, never renumbered. A decision that changes gets 
 | [0002](0002-ui-architecture-python-core-webview2.md) | Product UI: Python core with a TypeScript interface in a native WebView2 window | Accepted | 2026-11-27 |
 | [0003](0003-deployment-tiers-and-file-storage.md) | Deployment tiers, one user per machine, and where files live | Accepted | 2026-11-27 |
 | [0004](0004-claude-first-chatgpt-later.md) | Claude now; a ChatGPT version later behind one model interface | Accepted | 2026-11-27 |
-| [0005](0005-model-layer-pydantic-ai.md) | Model layer: Pydantic AI on the official Claude SDK | Proposed | 2026-11-28 |
+| [0005](0005-model-layer-pydantic-ai.md) | Model layer: Pydantic AI on the official Claude SDK | Accepted | 2026-11-28 |
 
 For a one-table summary of every decision, including smaller ones that don't need a full ADR, see the [decision log](../decisions.md).
 
