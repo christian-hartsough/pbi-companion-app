@@ -284,12 +284,13 @@ The MCP server connects to Power BI Desktop's local Analysis Services instance, 
 
 The current mode is also given to the model so it knows, for example, that it is read-only. Enforcement stays in code. [POC]
 
-**A possible second layer.** Microsoft's server has its own `--readonly` mode, which "prevents any write operations to your semantic model" (its README, read 2026-11-27). It is set when the server starts, so changing the app's mode would mean restarting the server. Whether to use it waits until T-15 shows what it blocks. [Open]
+**A possible second layer.** Microsoft's server has its own `--readonly` mode, which "prevents any write operations to your semantic model" (its README, read 2026-11-27). It is set when the server starts, so changing the app's mode would mean restarting the server. Whether to use it waits until T-15 shows what it blocks. The probe found that `--readonly` doesn't change the tool list, so any blocking happens when a tool is called. [Open]
 
 ### 8.2 Code-enforced gates [POC]
 
 - **Deny-by-default tool allowlist.** 18 Power BI Modeling MCP tools are allowed. The DAX query, trace and security-role tools are excluded unless data access is enabled. Microsoft's `accept_eula` tool is never allowed: a person accepts the license, not the agent (decision log row 23). [Planned]
 - **Runtime guard.** Every tool call is inspected. Local file, PBIP, TMDL and BIM access through MCP tools is blocked. Writes are rejected unless approved.
+- **Operation-level classification** [Planned]. Each of Microsoft's tools takes many operations, named in free text, so the guard classifies every operation itself. Unknown operations are refused. See the draft classes in [Microsoft's MCP server: its tools, and how we govern them](../architecture/mcp-tool-surface.md#3-operation-classes-draft).
 - **Single choke point.** The guard, the pre-change snapshot and the audit record wrap every call.
 - **Approval gate in code.** Setters refuse disallowed modes; accessors re-check policy.
 - **Standards enforcement.** Measure writes that violate company standards are blocked.
