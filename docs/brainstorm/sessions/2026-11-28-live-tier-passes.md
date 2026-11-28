@@ -140,3 +140,7 @@ Decision log rows 26 to 30, with your reasoning:
   - The spike decides how the window talks to the core, so it shapes T-12's command and event API.
   - The spike can run on the limit suite's proven harness.
   - Pydantic AI 2.76 ships an AG-UI adapter (an optional extra). The spike tests whether its events can reach the chat over the window's own channel instead of a local web server.
+
+## New feature: deletes say what they will break
+
+Decision log row 32. When the AI proposes deleting something that other calculations use, the approval card lists everything that references it and will stop working: measures, calculated columns and tables, calculation items and security filters. It's a notice, so you know before you approve. It's planned for the approval cards in phase 3, and T-22 works out how the app lists the references.
