@@ -59,14 +59,17 @@ def redact(text: str) -> str:
 
 
 def ports_in_tree(pid: int) -> dict[str, Any]:
-    """Listening TCP ports and bound UDP sockets of a process and all its children."""
+    """Listening TCP ports, bound UDP sockets and TCP connections of a process and all its children.
+
+    A connection is listed by its far end only: the local address would name this PC on its network.
+    """
     try:
         root = psutil.Process(pid)
         tree = [root] + root.children(recursive=True)
     except psutil.NoSuchProcess:
         return {"error": "the process had already exited"}
     names: dict[str, int] = {}
-    tcp_listening, udp_bound, denied = [], [], 0
+    tcp_listening, udp_bound, tcp_connected, denied = [], [], [], 0
     for proc in tree:
         try:
             name = proc.name()
@@ -77,14 +80,19 @@ def ports_in_tree(pid: int) -> dict[str, Any]:
                     tcp_listening.append({"process": name, "address": where})
                 elif conn.type == socket.SOCK_DGRAM:
                     udp_bound.append({"process": name, "address": where})
+                elif conn.type == socket.SOCK_STREAM and conn.raddr:
+                    tcp_connected.append({"process": name, "remote": f"{conn.raddr.ip}:{conn.raddr.port}",
+                                          "status": conn.status})
         except (psutil.AccessDenied, psutil.NoSuchProcess):
             denied += 1
-    return {"processes": names, "tcp_listening": tcp_listening, "udp_bound": udp_bound, "access_denied": denied}
+    return {"processes": names, "tcp_listening": tcp_listening, "udp_bound": udp_bound,
+            "tcp_connected": tcp_connected, "access_denied": denied}
 
 
 def positive_control() -> dict[str, Any]:
-    """A process that listens on purpose: the checker must report it, or its "no ports" means nothing."""
-    code = ("import socket, sys, time; s = socket.socket(); s.bind(('127.0.0.1', 0)); s.listen(); "
+    """A process that listens and connects on purpose: the checker must report both, or its "none" means nothing."""
+    code = ("import socket, time; s = socket.socket(); s.bind(('127.0.0.1', 0)); s.listen(); "
+            "c = socket.create_connection(s.getsockname()); a, _ = s.accept(); "
             "print('READY', flush=True); time.sleep(20)")
     proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True)
     try:
@@ -92,7 +100,9 @@ def positive_control() -> dict[str, Any]:
         seen = ports_in_tree(proc.pid)
     finally:
         proc.kill()
-    return {"checker_sees_a_known_listener": bool(seen.get("tcp_listening")), "access_denied": seen.get("access_denied")}
+    return {"checker_sees_a_known_listener": bool(seen.get("tcp_listening")),
+            "checker_sees_a_known_connection": bool(seen.get("tcp_connected")),
+            "access_denied": seen.get("access_denied")}
 
 
 def run_window(command: list[str], timeout_s: float = 180) -> dict[str, Any]:

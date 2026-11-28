@@ -168,3 +168,15 @@ Decision log row 32. When the AI proposes deleting something that other calculat
   - the packaged build (64.4 MB) launches, and Defender found no threats.
 - **The window opens first:** it shows in 0.66 s warm, packaged. The model layer then loads behind it in 3.3 s while the page stays responsive (bridge round trips 1.5 ms typical, 81 ms worst) and drawing stays smooth.
 - **Next: step 2,** streaming chat through our checkpoint, the approval card, and AG-UI over pywebview's bridge.
+
+## T-04, step 2 built and checked offline
+
+- **Built:** streaming chat through our checkpoint in a pywebview window ([spike](../../../spikes/window-shell/README.md#what-step-2-checks-and-how)).
+  - A stand-in Claude streams at 50 words a second.
+  - Events are AG-UI events from Pydantic AI's adapter, sent to the page by push (`run_js`) or pull (a waiting call).
+  - The approval card answers with the fingerprint it showed.
+- **Pass marks for test 1 were set before any run** (rule R-14), from web.dev's interaction mark and Chrome's long-frame mark. Each page freezes itself once, so the meters prove they can see a stall (rule R-16).
+- **Found in pywebview's source:** its usual `js_api` object would have let the page reach the approval ledger. The page now gets plain exposed functions only (decision log row 36, PH-17), and a test proves it with pywebview's real dispatcher.
+- **Offline results:** 9 of 9 new tests, and the limit suite at 60 of 60 with the AG-UI approval cases. The page, core and driver also ran in headless Chromium with a stand-in bridge; push, pull and strict-page runs all passed.
+- **New open question [D-25](../open-questions.md#d-25):** should high-risk approvals also need a native Windows confirmation?
+- **Next:** you run step 2 on Windows.
