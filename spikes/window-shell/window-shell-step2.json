@@ -1,0 +1,1426 @@
+{
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.13.17",
+  "versions": {
+    "pywebview": "6.2.1",
+    "pythonnet": "3.2.1",
+    "psutil": "7.2.2",
+    "pyinstaller": "6.22.3",
+    "pydantic-ai-slim": "2.76.0"
+  },
+  "marks": {
+    "delivery_p95_ms": 50,
+    "frame_p95_ms": 33,
+    "frame_slow_share": 0.01,
+    "ping_p95_ms": 50,
+    "approval_ms": 1000,
+    "interaction_ms": 200,
+    "control_seen_ms": 150
+  },
+  "positive_control": {
+    "checker_sees_a_known_listener": true,
+    "checker_sees_a_known_connection": true,
+    "access_denied": 0
+  },
+  "runs": {
+    "automatic, push bridge": {
+      "launch_to_ready_s": 7.54,
+      "sockets_at_ready": {
+        "processes": {
+          "python.exe": 4,
+          "msedgewebview2.exe": 6,
+          "conhost.exe": 1
+        },
+        "tcp_listening": [],
+        "udp_bound": [],
+        "tcp_connected": [
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:62833",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:62832",
+            "status": "ESTABLISHED"
+          }
+        ],
+        "access_denied": 0
+      },
+      "sockets_at_streaming": {
+        "processes": {
+          "python.exe": 4,
+          "msedgewebview2.exe": 6,
+          "conhost.exe": 1
+        },
+        "tcp_listening": [],
+        "udp_bound": [],
+        "tcp_connected": [
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:62833",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:62832",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:65428",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:65427",
+            "status": "ESTABLISHED"
+          }
+        ],
+        "access_denied": 0
+      },
+      "sockets_at_done": {
+        "processes": {
+          "python.exe": 4,
+          "msedgewebview2.exe": 6,
+          "conhost.exe": 1
+        },
+        "tcp_listening": [],
+        "udp_bound": [],
+        "tcp_connected": [
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:62833",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:62832",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2001:558:fd01:6453::16:443",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2001:558:fd01:6453::13:443",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2001:558:fd01:6453::d:443",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:65428",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:65427",
+            "status": "ESTABLISHED"
+          }
+        ],
+        "access_denied": 0
+      },
+      "result": {
+        "bridge": "push",
+        "page": "normal",
+        "auto": true,
+        "words": 400,
+        "rate": 50.0,
+        "frozen": false,
+        "shown_s": 7.11,
+        "ready_s": 7.45,
+        "page_info": {
+          "dom_ms": 56,
+          "edge": "158.0.0.0",
+          "apis": {
+            "long_frames": "long-animation-frame",
+            "event_timing": "event"
+          }
+        },
+        "page_stats": {
+          "config": {
+            "bridge": "push",
+            "auto": true,
+            "page": "normal"
+          },
+          "edge": "158.0.0.0",
+          "apis": {
+            "long_frames": "long-animation-frame",
+            "event_timing": "event"
+          },
+          "events": {
+            "received": 848,
+            "last_number": 848,
+            "gaps": 0,
+            "duplicates": 0,
+            "batches": 830,
+            "largest_batch": 5,
+            "types": {
+              "RUN_STARTED": 4,
+              "TEXT_MESSAGE_START": 4,
+              "TEXT_MESSAGE_CONTENT": 823,
+              "TEXT_MESSAGE_END": 4,
+              "TOOL_CALL_START": 2,
+              "TOOL_CALL_ARGS": 2,
+              "TOOL_CALL_END": 2,
+              "RUN_FINISHED": 4,
+              "TOOL_CALL_RESULT": 2,
+              "REASONING_ENCRYPTED_VALUE": 1
+            },
+            "errors": []
+          },
+          "delivery_ms": {
+            "count": 848,
+            "median_ms": 0.6,
+            "p95_ms": 1.4,
+            "max_ms": 7.7,
+            "min_ms": -0.2
+          },
+          "frames": {
+            "idle": {
+              "count": 397,
+              "median_ms": 6.9,
+              "p95_ms": 7,
+              "max_ms": 125,
+              "over_50_ms": 1,
+              "over_50_share": 0.0025
+            },
+            "control": {
+              "count": 89,
+              "median_ms": 6.9,
+              "p95_ms": 7.1,
+              "max_ms": 187.5,
+              "over_50_ms": 1,
+              "over_50_share": 0.0112
+            },
+            "waiting": {
+              "count": 5,
+              "median_ms": 7,
+              "p95_ms": 13.9,
+              "max_ms": 13.9,
+              "over_50_ms": 0,
+              "over_50_share": 0
+            },
+            "streaming": {
+              "count": 2378,
+              "median_ms": 6.9,
+              "p95_ms": 7.1,
+              "max_ms": 7.3,
+              "over_50_ms": 0,
+              "over_50_share": 0
+            },
+            "card": {
+              "count": 175,
+              "median_ms": 6.9,
+              "p95_ms": 7,
+              "max_ms": 7.1,
+              "over_50_ms": 0,
+              "over_50_share": 0
+            }
+          },
+          "pings": {
+            "idle": {
+              "count": 30,
+              "median_ms": 0.8,
+              "p95_ms": 1.4,
+              "max_ms": 1.4
+            },
+            "control": {
+              "count": 7,
+              "median_ms": 0.8,
+              "p95_ms": 200.3,
+              "max_ms": 200.3
+            },
+            "streaming": {
+              "count": 165,
+              "median_ms": 0.8,
+              "p95_ms": 1.6,
+              "max_ms": 1.9
+            },
+            "card": {
+              "count": 12,
+              "median_ms": 0.9,
+              "p95_ms": 1,
+              "max_ms": 1
+            }
+          },
+          "pings_unanswered": 0,
+          "long_frames": {
+            "idle": {
+              "count": 1,
+              "median_ms": 97.3,
+              "p95_ms": 97.3,
+              "max_ms": 97.3
+            },
+            "loading": {
+              "count": 1,
+              "median_ms": 186.8,
+              "p95_ms": 186.8,
+              "max_ms": 186.8
+            },
+            "control": {
+              "count": 1,
+              "median_ms": 200.1,
+              "p95_ms": 200.1,
+              "max_ms": 200.1
+            }
+          },
+          "inputs": {
+            "by_phase": {},
+            "wait_ms": {}
+          },
+          "slow_interactions": {},
+          "controls": [
+            200
+          ],
+          "cards": 2,
+          "approvals": [
+            {
+              "decision": "approve",
+              "ms": 99.3
+            },
+            {
+              "decision": "decline",
+              "ms": 8.9
+            }
+          ],
+          "refused": [],
+          "text_chars": 4809,
+          "decline_reason_seen": true,
+          "phases_s": {
+            "loading": 0.06,
+            "idle": 3,
+            "control": 0.8,
+            "waiting": 0.04,
+            "streaming": 16.53,
+            "card": 1.21,
+            "done": 0
+          }
+        },
+        "marks_s": {
+          "streaming": 9.26
+        },
+        "push": {
+          "calls": 830,
+          "events": 848,
+          "largest_batch": 5,
+          "run_js_median_ms": 0.7,
+          "run_js_p95_ms": 1.5,
+          "error": null
+        },
+        "core": {
+          "start_s": 1.24,
+          "events_made": 848,
+          "runs": 4,
+          "writes": [
+            {
+              "operation": "create",
+              "name": "Sales by Region"
+            }
+          ],
+          "calls": {
+            "call-1": "ok",
+            "call-2": "awaiting_approval"
+          },
+          "audit_paired": true,
+          "refused": []
+        }
+      },
+      "exit_code": 0
+    },
+    "automatic, pull bridge": {
+      "launch_to_ready_s": 7.24,
+      "sockets_at_ready": {
+        "processes": {
+          "python.exe": 4,
+          "msedgewebview2.exe": 6,
+          "conhost.exe": 1
+        },
+        "tcp_listening": [],
+        "udp_bound": [],
+        "tcp_connected": [
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:53204",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:53203",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2603:1063:8:138::365:7ea3:443",
+            "status": "ESTABLISHED"
+          }
+        ],
+        "access_denied": 0
+      },
+      "sockets_at_streaming": {
+        "processes": {
+          "python.exe": 4,
+          "msedgewebview2.exe": 6,
+          "conhost.exe": 1
+        },
+        "tcp_listening": [],
+        "udp_bound": [
+          {
+            "process": "msedgewebview2.exe",
+            "address": ":::55048"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "address": "0.0.0.0:55048"
+          }
+        ],
+        "tcp_connected": [
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:53204",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:53203",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:65159",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:65158",
+            "status": "ESTABLISHED"
+          }
+        ],
+        "access_denied": 0
+      },
+      "sockets_at_done": {
+        "processes": {
+          "python.exe": 4,
+          "msedgewebview2.exe": 6,
+          "conhost.exe": 1
+        },
+        "tcp_listening": [],
+        "udp_bound": [
+          {
+            "process": "msedgewebview2.exe",
+            "address": "0.0.0.0:55048"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "address": ":::55048"
+          }
+        ],
+        "tcp_connected": [
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:53204",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:53203",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2001:558:fd01:6453::5:443",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2001:558:fd01:6453::3:443",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2001:558:fd01:6453::3:443",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:65159",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:65158",
+            "status": "ESTABLISHED"
+          }
+        ],
+        "access_denied": 0
+      },
+      "result": {
+        "bridge": "pull",
+        "page": "normal",
+        "auto": true,
+        "words": 400,
+        "rate": 50.0,
+        "frozen": false,
+        "shown_s": 6.82,
+        "ready_s": 7.16,
+        "page_info": {
+          "dom_ms": 62,
+          "edge": "158.0.0.0",
+          "apis": {
+            "long_frames": "long-animation-frame",
+            "event_timing": "event"
+          }
+        },
+        "page_stats": {
+          "config": {
+            "bridge": "pull",
+            "auto": true,
+            "page": "normal"
+          },
+          "edge": "158.0.0.0",
+          "apis": {
+            "long_frames": "long-animation-frame",
+            "event_timing": "event"
+          },
+          "events": {
+            "received": 848,
+            "last_number": 848,
+            "gaps": 0,
+            "duplicates": 0,
+            "batches": 827,
+            "largest_batch": 5,
+            "types": {
+              "RUN_STARTED": 4,
+              "TEXT_MESSAGE_START": 4,
+              "TEXT_MESSAGE_CONTENT": 823,
+              "TEXT_MESSAGE_END": 4,
+              "TOOL_CALL_START": 2,
+              "TOOL_CALL_ARGS": 2,
+              "TOOL_CALL_END": 2,
+              "RUN_FINISHED": 4,
+              "TOOL_CALL_RESULT": 2,
+              "REASONING_ENCRYPTED_VALUE": 1
+            },
+            "errors": []
+          },
+          "delivery_ms": {
+            "count": 848,
+            "median_ms": 0.9,
+            "p95_ms": 2.1,
+            "max_ms": 22,
+            "min_ms": 0.1
+          },
+          "frames": {
+            "idle": {
+              "count": 346,
+              "median_ms": 7,
+              "p95_ms": 13.9,
+              "max_ms": 132.1,
+              "over_50_ms": 1,
+              "over_50_share": 0.0029
+            },
+            "control": {
+              "count": 46,
+              "median_ms": 13.9,
+              "p95_ms": 14,
+              "max_ms": 194.4,
+              "over_50_ms": 1,
+              "over_50_share": 0.0217
+            },
+            "waiting": {
+              "count": 5,
+              "median_ms": 7,
+              "p95_ms": 7,
+              "max_ms": 7,
+              "over_50_ms": 0,
+              "over_50_share": 0
+            },
+            "streaming": {
+              "count": 2377,
+              "median_ms": 6.9,
+              "p95_ms": 7,
+              "max_ms": 13.9,
+              "over_50_ms": 0,
+              "over_50_share": 0
+            },
+            "card": {
+              "count": 175,
+              "median_ms": 6.9,
+              "p95_ms": 7,
+              "max_ms": 7.1,
+              "over_50_ms": 0,
+              "over_50_share": 0
+            }
+          },
+          "pings": {
+            "idle": {
+              "count": 29,
+              "median_ms": 0.9,
+              "p95_ms": 1.3,
+              "max_ms": 1.4
+            },
+            "control": {
+              "count": 8,
+              "median_ms": 0.8,
+              "p95_ms": 1.5,
+              "max_ms": 1.5
+            },
+            "streaming": {
+              "count": 165,
+              "median_ms": 0.8,
+              "p95_ms": 2.2,
+              "max_ms": 23.3
+            },
+            "card": {
+              "count": 12,
+              "median_ms": 1.1,
+              "p95_ms": 1.4,
+              "max_ms": 1.4
+            },
+            "waiting": {
+              "count": 1,
+              "median_ms": 5.4,
+              "p95_ms": 5.4,
+              "max_ms": 5.4
+            }
+          },
+          "pings_unanswered": 0,
+          "long_frames": {
+            "idle": {
+              "count": 1,
+              "median_ms": 100.3,
+              "p95_ms": 100.3,
+              "max_ms": 100.3
+            },
+            "loading": {
+              "count": 1,
+              "median_ms": 180.1,
+              "p95_ms": 180.1,
+              "max_ms": 180.1
+            },
+            "control": {
+              "count": 1,
+              "median_ms": 200.1,
+              "p95_ms": 200.1,
+              "max_ms": 200.1
+            }
+          },
+          "inputs": {
+            "by_phase": {},
+            "wait_ms": {}
+          },
+          "slow_interactions": {},
+          "controls": [
+            200
+          ],
+          "cards": 2,
+          "approvals": [
+            {
+              "decision": "approve",
+              "ms": 96.1
+            },
+            {
+              "decision": "decline",
+              "ms": 10.5
+            }
+          ],
+          "refused": [],
+          "text_chars": 4809,
+          "decline_reason_seen": true,
+          "phases_s": {
+            "loading": 0.06,
+            "idle": 3.01,
+            "control": 0.82,
+            "waiting": 0.04,
+            "streaming": 16.54,
+            "card": 1.21,
+            "done": 0
+          }
+        },
+        "marks_s": {
+          "streaming": 9.0
+        },
+        "core": {
+          "start_s": 1.24,
+          "events_made": 848,
+          "runs": 4,
+          "writes": [
+            {
+              "operation": "create",
+              "name": "Sales by Region"
+            }
+          ],
+          "calls": {
+            "call-1": "ok",
+            "call-2": "awaiting_approval"
+          },
+          "audit_paired": true,
+          "refused": []
+        }
+      },
+      "exit_code": 0
+    },
+    "automatic, push bridge, strict page": {
+      "launch_to_ready_s": 7.24,
+      "sockets_at_ready": {
+        "processes": {
+          "python.exe": 4,
+          "msedgewebview2.exe": 6,
+          "conhost.exe": 1
+        },
+        "tcp_listening": [],
+        "udp_bound": [],
+        "tcp_connected": [
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:51119",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:51120",
+            "status": "ESTABLISHED"
+          }
+        ],
+        "access_denied": 0
+      },
+      "sockets_at_streaming": {
+        "processes": {
+          "python.exe": 4,
+          "msedgewebview2.exe": 6,
+          "conhost.exe": 1
+        },
+        "tcp_listening": [],
+        "udp_bound": [],
+        "tcp_connected": [
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:51119",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:51120",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:54646",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:54647",
+            "status": "ESTABLISHED"
+          }
+        ],
+        "access_denied": 0
+      },
+      "sockets_at_done": {
+        "processes": {
+          "python.exe": 4,
+          "msedgewebview2.exe": 6,
+          "conhost.exe": 1
+        },
+        "tcp_listening": [],
+        "udp_bound": [],
+        "tcp_connected": [
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:51119",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:51120",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2001:558:fd01:6453::2:443",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2001:558:fd01:6453::a:443",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2001:558:fd01:6453::7:443",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:54646",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:54647",
+            "status": "ESTABLISHED"
+          }
+        ],
+        "access_denied": 0
+      },
+      "result": {
+        "bridge": "push",
+        "page": "strict",
+        "auto": true,
+        "words": 400,
+        "rate": 50.0,
+        "frozen": false,
+        "shown_s": 6.83,
+        "ready_s": 7.17,
+        "page_info": {
+          "dom_ms": 64,
+          "edge": "158.0.0.0",
+          "apis": {
+            "long_frames": "long-animation-frame",
+            "event_timing": "event"
+          }
+        },
+        "page_stats": {
+          "config": {
+            "bridge": "push",
+            "auto": true,
+            "page": "strict"
+          },
+          "edge": "158.0.0.0",
+          "apis": {
+            "long_frames": "long-animation-frame",
+            "event_timing": "event"
+          },
+          "events": {
+            "received": 848,
+            "last_number": 848,
+            "gaps": 0,
+            "duplicates": 0,
+            "batches": 830,
+            "largest_batch": 5,
+            "types": {
+              "RUN_STARTED": 4,
+              "TEXT_MESSAGE_START": 4,
+              "TEXT_MESSAGE_CONTENT": 823,
+              "TEXT_MESSAGE_END": 4,
+              "TOOL_CALL_START": 2,
+              "TOOL_CALL_ARGS": 2,
+              "TOOL_CALL_END": 2,
+              "RUN_FINISHED": 4,
+              "TOOL_CALL_RESULT": 2,
+              "REASONING_ENCRYPTED_VALUE": 1
+            },
+            "errors": []
+          },
+          "delivery_ms": {
+            "count": 848,
+            "median_ms": 0.6,
+            "p95_ms": 1.4,
+            "max_ms": 8,
+            "min_ms": -0.3
+          },
+          "frames": {
+            "idle": {
+              "count": 397,
+              "median_ms": 6.9,
+              "p95_ms": 7,
+              "max_ms": 131.9,
+              "over_50_ms": 1,
+              "over_50_share": 0.0025
+            },
+            "control": {
+              "count": 88,
+              "median_ms": 6.9,
+              "p95_ms": 7,
+              "max_ms": 194.5,
+              "over_50_ms": 1,
+              "over_50_share": 0.0114
+            },
+            "waiting": {
+              "count": 4,
+              "median_ms": 7,
+              "p95_ms": 7,
+              "max_ms": 7,
+              "over_50_ms": 0,
+              "over_50_share": 0
+            },
+            "streaming": {
+              "count": 2376,
+              "median_ms": 6.9,
+              "p95_ms": 7.1,
+              "max_ms": 13.8,
+              "over_50_ms": 0,
+              "over_50_share": 0
+            },
+            "card": {
+              "count": 176,
+              "median_ms": 6.9,
+              "p95_ms": 7.1,
+              "max_ms": 7.2,
+              "over_50_ms": 0,
+              "over_50_share": 0
+            }
+          },
+          "pings": {
+            "idle": {
+              "count": 30,
+              "median_ms": 0.9,
+              "p95_ms": 1.5,
+              "max_ms": 2.6
+            },
+            "control": {
+              "count": 7,
+              "median_ms": 0.8,
+              "p95_ms": 1.2,
+              "max_ms": 1.2
+            },
+            "streaming": {
+              "count": 165,
+              "median_ms": 0.8,
+              "p95_ms": 1.6,
+              "max_ms": 4.3
+            },
+            "card": {
+              "count": 12,
+              "median_ms": 0.8,
+              "p95_ms": 1.1,
+              "max_ms": 1.1
+            }
+          },
+          "pings_unanswered": 0,
+          "long_frames": {
+            "idle": {
+              "count": 1,
+              "median_ms": 84.4,
+              "p95_ms": 84.4,
+              "max_ms": 84.4
+            },
+            "loading": {
+              "count": 1,
+              "median_ms": 162.3,
+              "p95_ms": 162.3,
+              "max_ms": 162.3
+            },
+            "control": {
+              "count": 1,
+              "median_ms": 205.5,
+              "p95_ms": 205.5,
+              "max_ms": 205.5
+            }
+          },
+          "inputs": {
+            "by_phase": {},
+            "wait_ms": {}
+          },
+          "slow_interactions": {},
+          "controls": [
+            200
+          ],
+          "cards": 2,
+          "approvals": [
+            {
+              "decision": "approve",
+              "ms": 96.1
+            },
+            {
+              "decision": "decline",
+              "ms": 8.2
+            }
+          ],
+          "refused": [],
+          "text_chars": 4809,
+          "decline_reason_seen": true,
+          "phases_s": {
+            "loading": 0.07,
+            "idle": 3,
+            "control": 0.8,
+            "waiting": 0.04,
+            "streaming": 16.52,
+            "card": 1.21,
+            "done": 0
+          }
+        },
+        "marks_s": {
+          "streaming": 8.98
+        },
+        "push": {
+          "calls": 830,
+          "events": 848,
+          "largest_batch": 5,
+          "run_js_median_ms": 0.6,
+          "run_js_p95_ms": 1.5,
+          "error": null
+        },
+        "core": {
+          "start_s": 1.24,
+          "events_made": 848,
+          "runs": 4,
+          "writes": [
+            {
+              "operation": "create",
+              "name": "Sales by Region"
+            }
+          ],
+          "calls": {
+            "call-1": "ok",
+            "call-2": "awaiting_approval"
+          },
+          "audit_paired": true,
+          "refused": []
+        }
+      },
+      "exit_code": 0
+    },
+    "hands-on, push bridge": {
+      "launch_to_ready_s": 7.24,
+      "sockets_at_ready": {
+        "processes": {
+          "python.exe": 4,
+          "msedgewebview2.exe": 6,
+          "conhost.exe": 1
+        },
+        "tcp_listening": [],
+        "udp_bound": [],
+        "tcp_connected": [
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:49396",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:49395",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2620:1ec:50::17:443",
+            "status": "ESTABLISHED"
+          }
+        ],
+        "access_denied": 0
+      },
+      "sockets_at_streaming": {
+        "processes": {
+          "python.exe": 4,
+          "msedgewebview2.exe": 6,
+          "conhost.exe": 1
+        },
+        "tcp_listening": [],
+        "udp_bound": [],
+        "tcp_connected": [
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:49396",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:49395",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2001:558:fd01:6453::b:443",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2001:558:fd01:6453::b:443",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2001:558:fd01:6453::f:443",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:57676",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:57677",
+            "status": "ESTABLISHED"
+          }
+        ],
+        "access_denied": 0
+      },
+      "sockets_at_done": {
+        "processes": {
+          "python.exe": 4,
+          "msedgewebview2.exe": 6,
+          "conhost.exe": 1
+        },
+        "tcp_listening": [],
+        "udp_bound": [],
+        "tcp_connected": [
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:49396",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:49395",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2001:558:fd01:6453::b:443",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2620:1ec:33::11:443",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2001:558:fd01:6453::b:443",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "msedgewebview2.exe",
+            "remote": "2001:558:fd01:6453::f:443",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:57676",
+            "status": "ESTABLISHED"
+          },
+          {
+            "process": "python.exe",
+            "remote": "127.0.0.1:57677",
+            "status": "ESTABLISHED"
+          }
+        ],
+        "access_denied": 0
+      },
+      "result": {
+        "bridge": "push",
+        "page": "normal",
+        "auto": false,
+        "words": 1000,
+        "rate": 50.0,
+        "frozen": false,
+        "shown_s": 6.83,
+        "ready_s": 7.15,
+        "page_info": {
+          "dom_ms": 57,
+          "edge": "158.0.0.0",
+          "apis": {
+            "long_frames": "long-animation-frame",
+            "event_timing": "event"
+          }
+        },
+        "page_stats": {
+          "config": {
+            "bridge": "push",
+            "auto": false,
+            "page": "normal"
+          },
+          "edge": "158.0.0.0",
+          "apis": {
+            "long_frames": "long-animation-frame",
+            "event_timing": "event"
+          },
+          "events": {
+            "received": 2048,
+            "last_number": 2048,
+            "gaps": 0,
+            "duplicates": 0,
+            "batches": 2031,
+            "largest_batch": 5,
+            "types": {
+              "RUN_STARTED": 4,
+              "TEXT_MESSAGE_START": 4,
+              "TEXT_MESSAGE_CONTENT": 2023,
+              "TEXT_MESSAGE_END": 4,
+              "TOOL_CALL_START": 2,
+              "TOOL_CALL_ARGS": 2,
+              "TOOL_CALL_END": 2,
+              "RUN_FINISHED": 4,
+              "TOOL_CALL_RESULT": 2,
+              "REASONING_ENCRYPTED_VALUE": 1
+            },
+            "errors": []
+          },
+          "delivery_ms": {
+            "count": 2048,
+            "median_ms": -0.6,
+            "p95_ms": 0.4,
+            "max_ms": 88,
+            "min_ms": -1.9
+          },
+          "frames": {
+            "idle": {
+              "count": 4248,
+              "median_ms": 6.9,
+              "p95_ms": 7,
+              "max_ms": 111.2,
+              "over_50_ms": 1,
+              "over_50_share": 0.0002
+            },
+            "control": {
+              "count": 3,
+              "median_ms": 6.9,
+              "p95_ms": 291.7,
+              "max_ms": 291.7,
+              "over_50_ms": 1,
+              "over_50_share": 0.3333
+            },
+            "waiting": {
+              "count": 5,
+              "median_ms": 6.9,
+              "p95_ms": 7.2,
+              "max_ms": 7.2,
+              "over_50_ms": 0,
+              "over_50_share": 0
+            },
+            "streaming": {
+              "count": 5822,
+              "median_ms": 6.9,
+              "p95_ms": 7.1,
+              "max_ms": 159.7,
+              "over_50_ms": 1,
+              "over_50_share": 0.0002
+            },
+            "card": {
+              "count": 499,
+              "median_ms": 6.9,
+              "p95_ms": 7,
+              "max_ms": 7.1,
+              "over_50_ms": 0,
+              "over_50_share": 0
+            }
+          },
+          "pings": {
+            "idle": {
+              "count": 298,
+              "median_ms": 0.8,
+              "p95_ms": 1.2,
+              "max_ms": 1.8
+            },
+            "streaming": {
+              "count": 406,
+              "median_ms": 0.9,
+              "p95_ms": 1.7,
+              "max_ms": 80
+            },
+            "card": {
+              "count": 34,
+              "median_ms": 0.8,
+              "p95_ms": 1.2,
+              "max_ms": 1.5
+            },
+            "waiting": {
+              "count": 1,
+              "median_ms": 2.5,
+              "p95_ms": 2.5,
+              "max_ms": 2.5
+            }
+          },
+          "pings_unanswered": 0,
+          "long_frames": {
+            "idle": {
+              "count": 1,
+              "median_ms": 86.1,
+              "p95_ms": 86.1,
+              "max_ms": 86.1
+            },
+            "loading": {
+              "count": 1,
+              "median_ms": 181,
+              "p95_ms": 181,
+              "max_ms": 181
+            },
+            "control": {
+              "count": 1,
+              "median_ms": 300.3,
+              "p95_ms": 300.3,
+              "max_ms": 300.3
+            },
+            "streaming": {
+              "count": 2,
+              "median_ms": 165,
+              "p95_ms": 165,
+              "max_ms": 165
+            }
+          },
+          "inputs": {
+            "by_phase": {
+              "idle": 12,
+              "streaming": 126,
+              "card": 2
+            },
+            "wait_ms": {
+              "idle": {
+                "count": 12,
+                "median_ms": 0.4,
+                "p95_ms": 8.7,
+                "max_ms": 8.7
+              },
+              "streaming": {
+                "count": 126,
+                "median_ms": 0.3,
+                "p95_ms": 4.8,
+                "max_ms": 6.9
+              },
+              "card": {
+                "count": 2,
+                "median_ms": 0.5,
+                "p95_ms": 0.5,
+                "max_ms": 0.5
+              }
+            }
+          },
+          "slow_interactions": {
+            "control": {
+              "count": 1,
+              "median_ms": 304,
+              "p95_ms": 304,
+              "max_ms": 304
+            },
+            "idle": {
+              "count": 4,
+              "median_ms": 16,
+              "p95_ms": 48,
+              "max_ms": 48
+            },
+            "streaming": {
+              "count": 22,
+              "median_ms": 16,
+              "p95_ms": 32,
+              "max_ms": 136
+            },
+            "card": {
+              "count": 1,
+              "median_ms": 16,
+              "p95_ms": 16,
+              "max_ms": 16
+            }
+          },
+          "controls": [
+            300
+          ],
+          "cards": 2,
+          "approvals": [
+            {
+              "decision": "approve",
+              "ms": 181.2
+            },
+            {
+              "decision": "decline",
+              "ms": 8.6
+            }
+          ],
+          "refused": [],
+          "text_chars": 11739,
+          "decline_reason_seen": true,
+          "phases_s": {
+            "loading": 0.06,
+            "idle": 30.08,
+            "waiting": 0.04,
+            "streaming": 40.63,
+            "card": 3.46,
+            "done": 0.01
+          }
+        },
+        "marks_s": {
+          "streaming": 28.25
+        },
+        "push": {
+          "calls": 2031,
+          "events": 2048,
+          "largest_batch": 5,
+          "run_js_median_ms": 0.7,
+          "run_js_p95_ms": 1.5,
+          "error": null
+        },
+        "core": {
+          "start_s": 1.25,
+          "events_made": 2048,
+          "runs": 4,
+          "writes": [
+            {
+              "operation": "create",
+              "name": "Sales by Region"
+            }
+          ],
+          "calls": {
+            "call-1": "ok",
+            "call-2": "awaiting_approval"
+          },
+          "audit_paired": true,
+          "refused": []
+        }
+      },
+      "exit_code": 0
+    }
+  },
+  "checks": {
+    "automatic, push bridge": {
+      "ran_to_the_end": true,
+      "no_listening_port": true,
+      "meters_see_the_freeze": true,
+      "events_whole_and_in_order": true,
+      "delivery_fast": true,
+      "drawing_smooth": true,
+      "bridge_responsive": true,
+      "one_write_per_approval": true,
+      "decline_writes_nothing_and_says_why": true,
+      "answers_fast": true,
+      "two_cards_approve_then_decline": true
+    },
+    "automatic, pull bridge": {
+      "ran_to_the_end": true,
+      "no_listening_port": true,
+      "meters_see_the_freeze": true,
+      "events_whole_and_in_order": true,
+      "delivery_fast": true,
+      "drawing_smooth": true,
+      "bridge_responsive": true,
+      "one_write_per_approval": true,
+      "decline_writes_nothing_and_says_why": true,
+      "answers_fast": true,
+      "two_cards_approve_then_decline": true
+    },
+    "automatic, push bridge, strict page": {
+      "ran_to_the_end": true,
+      "no_listening_port": true,
+      "meters_see_the_freeze": true,
+      "events_whole_and_in_order": true,
+      "delivery_fast": true,
+      "drawing_smooth": true,
+      "bridge_responsive": true,
+      "one_write_per_approval": true,
+      "decline_writes_nothing_and_says_why": true,
+      "answers_fast": true,
+      "two_cards_approve_then_decline": true
+    },
+    "hands-on, push bridge": {
+      "ran_to_the_end": true,
+      "no_listening_port": true,
+      "meters_see_the_freeze": true,
+      "events_whole_and_in_order": true,
+      "delivery_fast": true,
+      "drawing_smooth": true,
+      "bridge_responsive": true,
+      "one_write_per_approval": true,
+      "decline_writes_nothing_and_says_why": true,
+      "answers_fast": true,
+      "meter_sees_a_slow_click": true,
+      "you_typed_while_it_streamed": true,
+      "every_input_fast": true
+    }
+  }
+}
