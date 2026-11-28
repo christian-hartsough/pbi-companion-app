@@ -59,6 +59,7 @@ MARKS = {
     "control_seen_ms": 150,      # the meters must see at least this much of a deliberate freeze
 }
 READ_OPERATIONS = {"ListLocalInstances", "ListConnections", "List"}
+CONTEXTS = {"tables", "a table's columns", "measures", "functions"}  # every one must run (B-05)
 AUTOMATIC = [("automatic, normal page", []), ("automatic, strict page", ["--page", "strict"])]
 HANDS_ON = ("hands-on, normal page", [])
 
@@ -127,7 +128,7 @@ def verdicts(run: dict[str, Any], *, hands_on: bool = False) -> dict[str, bool]:
     if not hands_on:
         for group in ("live", "scale"):
             scenarios = _get(stats, "suggest", group) or {}
-            checks[f"suggestions_complete_{group}"] = bool(scenarios) and all(
+            checks[f"suggestions_complete_{group}"] = CONTEXTS <= set(scenarios) and all(
                 s["shown"] == s["runs"] and s["kind_ok"] == s["runs"] and s["count_ok"] == s["runs"]
                 for s in scenarios.values())
             checks[f"suggestions_fast_{group}"] = bool(scenarios) and all(
@@ -143,6 +144,11 @@ def verdicts(run: dict[str, Any], *, hands_on: bool = False) -> dict[str, bool]:
                                              >= MARKS["control_seen_ms"])
         checks["you_typed_in_the_editor"] = (_get(stats, "inputs", "by_phase", "editing") or 0) > 0
         checks["every_input_fast"] = all((s.get("max_ms") or 0) <= MARKS["interaction_ms"] for s in slow.values())
+        refreshes = core.get("refreshes") or []
+        first = ((core.get("reads") or [{}])[0].get("counts") or {}).get("measures")
+        checks["refreshed_and_reconnected"] = bool(refreshes) and all(r.get("pinned_again") for r in refreshes)
+        checks["refresh_saw_your_new_measure"] = first is not None and any(
+            (r.get("after_reconnect") or {}).get("measures", 0) > first for r in refreshes)
     return checks
 
 
@@ -216,7 +222,7 @@ def main() -> int:
         print("  1. Click Check the meter once.")
         print("  2. Write two or three DAX measures with autocomplete: ' for tables, a table then [ for its")
         print("     columns, [ for measures, letters for functions.")
-        print("  3. Optional: add a measure in Power BI Desktop, then click Refresh from model.")
+        print("  3. Add a measure in Power BI Desktop, then click Refresh from model once.")
         print("  4. Click Finish. The window closes by itself.")
         runs[label] = run_editor(common + extra + ["--timeout", "900"], timeout_s=960)
         checks[label] = verdicts(runs[label], hands_on=True)
@@ -230,6 +236,10 @@ def main() -> int:
         failed = [k for k, v in checks[label].items() if not v]
         print(f"{label:28} {worst_suggest(stats, 'live'):>8} / {worst_suggest(stats, 'scale'):<8} ms"
               f"{typing:>24} ms   {'pass' if not failed else 'FAIL: ' + ', '.join(failed)}")
+    for label, run in runs.items():
+        for entry in (_get(run, "result", "core", "refreshes") or []):
+            print(f"Refresh ({label}): same connection {entry['same_connection']['measures']} measures, "
+                  f"after reconnecting {entry['after_reconnect']['measures']} measures")
     ok = all(all(c.values()) for label, c in checks.items() if "strict" not in label)
     strict = checks.get("automatic, strict page")
     if strict:

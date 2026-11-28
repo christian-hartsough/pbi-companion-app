@@ -107,7 +107,20 @@ Run with [`windows/probe_real_writes.py`](../../spikes/pydantic-ai-limits/window
   - Every record is a `ReadByPowerBIMCP` or `ModifiedByPowerBIMCP` event on the `Model`, with a result status. Its properties are `ApplicationName`, `MCPTool` and `MCPOperation`.
   - It held no object names, no table names and no DAX text, so it's operational metadata only (class C5).
 
-## 6. Still open
+## 6. What the editor's reads showed (T-04 step 3, 2026-11-28, on Windows)
+
+The DAX editor's app-side reads ran against the throwaway model, with `--readonly`, metadata reads only.
+- **List replies:** `{"operation", "message", "data"}`, with these item keys (key names only were recorded):
+  - tables: `name`, `columnCount`, `partitionCount`, `storageMode`;
+  - columns: `name`, `dataType`, `formatString`, `summarizeBy`, `fullTextIndexingBehavior`, `stringIndexingBehavior`;
+  - measures: `name`, `formatString`.
+- **Column and measure items don't name their table.** The app lists them one table at a time (`filter.tableNames`) and takes the table from its own request (workboard B-05). The tables' `columnCount` gives a cross-check.
+- **The server's view didn't change after an edit in Desktop.** You added a measure in Power BI Desktop, then the app re-read the model eight times on its connection. Every read returned the same 15 measures (workboard B-04).
+  - The likely cause is that the server answers from its own copy of the model, taken when it connected. Later reads took 1 to 5 ms against about 200 ms for the first, which fits a copy held in memory.
+  - Not yet confirmed. The next run reads once on the same connection, then reconnects and reads again.
+  - **Why it matters for governance:** an approval card's "what this will break" list, and the AI's own reads, could miss edits you made in Desktop (workboard T-25).
+
+## 7. Still open
 
 2. Whether a remembered confirmation explains the missing prompt (read the keys of `config.json`).
 3. The packaged Windows build: size and antivirus behavior (workboard T-15).
