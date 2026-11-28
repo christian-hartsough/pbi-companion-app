@@ -11,7 +11,7 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
 | Pydantic AI limits, offline | Pydantic AI can carry our deepest controls; the fake model misbehaves on purpose | [`spikes/pydantic-ai-limits/tests`](../../spikes/pydantic-ai-limits/tests/) | [`requirements.txt`](../../spikes/pydantic-ai-limits/requirements.txt) | 49 of 49 on Linux; 46 of 46 on Windows, run before the 3 quota cases were added (2026-11-27) |
 | Pydantic AI limits, live | The same controls against the real Claude API | [`tests/test_live.py`](../../spikes/pydantic-ai-limits/tests/test_live.py) | `RUN_LIVE=1`; two tests also need `ANTHROPIC_API_KEY` from an account with API credit | 3 of 3 on Windows (2026-11-28) |
-| Real MCP probe (Windows) | Microsoft's real server starts through Pydantic AI's MCP client. Records its tools and their hints, what `--readonly` changes, and whether the POC's flags still work. It calls no tool. | [`windows/probe_real_mcp.py`](../../spikes/pydantic-ai-limits/windows/probe_real_mcp.py) | Windows; Node.js 18+ to install the server; you accept Microsoft's license | Not run yet (2026-11-27) |
+| Real MCP probe (Windows) | Microsoft's real server starts through Pydantic AI's MCP client. Records its tools and their hints, what `--readonly` changes, and whether the POC's flags still work. It calls no tool. | [`windows/probe_real_mcp.py`](../../spikes/pydantic-ai-limits/windows/probe_real_mcp.py) | Windows; Node.js 18+ to install the server; you accept Microsoft's license | Ran on Windows (2026-11-28): 21 tools in both modes; `--readonly` changes nothing in the list; the POC's flags still start it. Findings: [tool surface](../architecture/mcp-tool-surface.md) |
 
 **How to run:** the first three with `python tools/<name>.py`. The limit suites are described in the [spike README](../../spikes/pydantic-ai-limits/README.md#run-it), and the Windows steps under [Windows checks](../../spikes/pydantic-ai-limits/README.md#windows-checks).
 
@@ -120,6 +120,7 @@ Running the harness against the real modeling server on Windows is workboard **T
 | 2026-11-27 | Pydantic AI limits, live | Windows machine to `api.anthropic.com` | Same; model `claude-opus-5-5` | 1 passed, 2 blocked | The wrong-key test passed. The API refused the other two: "Your credit balance is too low". That refusal became three offline cases |
 | 2026-11-27 | Pydantic AI limits, offline | Cloud session (Linux) | Same; Python 3.13.18 | 49 of 49 | With the three new quota cases |
 | 2026-11-28 | Pydantic AI limits, live | Windows machine to `api.anthropic.com` | Same; model `claude-opus-5-5`; Python 3.13.17 | 3 of 3 | After API credit was added to the test account |
+| 2026-11-28 | Real MCP probe | Windows machine | `@microsoft/powerbi-modeling-mcp` 1.0.1; same Python packages | Ran | 21 tools in each mode; started in 1.2 to 1.5 s; [findings](../architecture/mcp-tool-surface.md) |
 
 ## Adding a test
 

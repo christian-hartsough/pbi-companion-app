@@ -90,6 +90,8 @@ Next steps for T-15, once step 1 is in: connect to a sample model in Desktop and
   - A wrong key is reported as a sign-in failure.
   - The first attempt was refused because the test account had no API credit. That taught us item 10 below.
 
+- **Microsoft's real server, step 1 (2026-11-28):** the probe ran on Windows. The server offers 21 tools in both modes, and `--readonly` changes nothing in the list. Each tool takes one `request` object whose `operation` is free text. Findings and a draft operation classification: [Microsoft's MCP server: its tools, and how we govern them](../../docs/architecture/mcp-tool-surface.md).
+
 Every test, what it proves, the requirement it covers and its latest result are in the **[test catalog](../../docs/testing/README.md#catalog-pydantic-ai-limit-suite)**.
 
 ## What we learned
@@ -122,7 +124,7 @@ Rule R-14: no recommendation while a major variable is unvetted. These remain:
 
 | Variable | Why it matters | How to vet it |
 |---|---|---|
-| Microsoft's real Power BI Modeling MCP server, through `MCPToolset` | The fake mimics its shape; the real one is a separate Windows program with its own error behavior | [Windows checks](#windows-checks), step 3: the read-only probe. Then reads against a sample model in Desktop, then a governed write on a throwaway model (T-15). |
+| Microsoft's real Power BI Modeling MCP server, through `MCPToolset` | The fake mimics its shape; the real one is a separate Windows program with its own error behavior | Step 1 done: it starts through `MCPToolset` and lists its tools ([tool surface](../../docs/architecture/mcp-tool-surface.md)). Next: reads against a throwaway model in Desktop, then a governed write (T-15). |
 | Microsoft's own write confirmation | Its README says read-write mode asks for confirmation "before applying an edit to your semantic model (once per database)". How that reaches the client isn't documented. The POC used `--skip-confirmation`, which the 1.0.1 README doesn't list. A second prompt on top of our approval, or a write that stalls, would break the approval flow. | The probe records whether the POC's flags still start the server. The governed-write step shows how the confirmation arrives. `MCPToolset` accepts an `elicitation_handler`, if it comes as an MCP elicitation request. |
 | DAX results arrive as MCP resources | Since 0.5.0-beta.12, query results come back as resources by default, not as inline text (Microsoft's changelog). Our egress tests only cover inline text. | The read step: run a query at Tier 1 and Tier 2 and check that the data canary logic still holds |
 | Usage data sent to Microsoft | Microsoft's README says the server may send usage data to Microsoft, with no documented off switch. That changes brief §7.1. | Workboard T-17: watch its connections, and test whether it still works with outbound traffic blocked except localhost |
