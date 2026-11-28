@@ -3,7 +3,7 @@
 **Question:** Pydantic AI would save us a lot of work as the model layer ([D-05](../../docs/brainstorm/open-questions.md#d-05)). Does it hit a wall on any of the deepest controls we plan to have?
 
 **Answer so far (2026-11-28): no wall found, offline or live.**
-- **Offline:** 49 of 49 pass on Linux, stable across runs. On Windows, 46 of 46 pass; the three newest cases were added after that run.
+- **Offline:** 53 of 53 pass on Linux, stable across runs. On Windows, 46 of 46 pass; the three newest cases were added after that run.
 - **Live: 3 of 3 pass** against the real Claude API, on Windows.
 - **Two library defaults differ from our spec**, and one small hook of ours fixes each.
 - **Microsoft's real MCP server and a packaged build are still unvetted** (see [the end of this page](#not-yet-vetted)). Under rule R-14, they block a recommendation until they're checked.
@@ -44,7 +44,7 @@ Workboard T-14 (the live tier) and T-15 (Microsoft's real server). Run these on 
 cd C:\src\pbi-companion-app\spikes\pydantic-ai-limits
 py -3.13 -m venv .venv                                   # a private Python for this spike
 .venv\Scripts\python -m pip install -r requirements.txt  # the exact versions the suite passed on
-.venv\Scripts\python -m pytest                           # expect: 49 passed, 3 skipped (the live tier)
+.venv\Scripts\python -m pytest                           # expect: 53 passed, 3 skipped (the live tier)
 ```
 
 **2. The live tier** (T-14). You need a Claude API key whose account has API credit. API use is billed in the Claude Console, separately from a Claude.ai subscription. Without credit, two tests fail with "Your credit balance is too low". The key is typed at a masked prompt, so it stays out of the repo, the chat and PowerShell's history.
@@ -77,6 +77,17 @@ $env:PBI_MODELING_MCP_ACCEPT_EULA = "true"               # only if you accept th
 ```
 
 **Send back:** the last lines of each run. Commit and push `windows\real-mcp-tools.json`: it holds only Microsoft's tool descriptions, no model data. `.mcp-server\` is git-ignored.
+
+**4. Reads and refusals against a throwaway model** (T-15, step 2). [`windows/probe_real_reads.py`](windows/probe_real_reads.py) runs Microsoft's server with `--readonly`, connects to the open Desktop model, and sends 21 planned calls through our checkpoint ([`harness/real_surface.py`](harness/real_surface.py)). A scripted stand-in plays the AI. Nothing changes: refused calls target an object that doesn't exist, and the one change is declined. The report keeps structure only.
+
+```powershell
+cd C:\src\pbi-companion-app\spikes\pydantic-ai-limits\windows
+git pull --rebase                                        # the latest probe
+$env:PBI_MODELING_MCP_ACCEPT_EULA = "true"               # only if you accept the license; this terminal only
+..\.venv\Scripts\python probe_real_reads.py --file Throwaway --measure Actual --table Fact
+```
+
+Then commit and push `windows\real-mcp-step2.json` (`git add`, `git commit`, `git pull --rebase`, `git push`).
 
 Next steps for T-15, once step 1 is in: connect to a sample model in Desktop and run reads; then a governed write on a throwaway model; then package the harness.
 
@@ -140,6 +151,8 @@ Rule R-14: no recommendation while a major variable is unvetted. These remain:
 | `harness/endpoint.py` | The endpoint adapter: one profile becomes one Claude client. It's the only module that imports a provider SDK. |
 | `harness/scenario.py` | The test rig that wires everything into one agent |
 | `tests/` | The tests: governance, wire and endpoint, hosts, static rules, and the live tier |
+| `harness/real_surface.py` | The checkpoint's policy for Microsoft's real server: every operation classified ([tool surface §3](../../docs/architecture/mcp-tool-surface.md#3-operation-classes-draft)) |
+| `windows/probe_real_reads.py` | T-15 step 2: reads and refusals against a throwaway Desktop model, with Microsoft's audit log as the witness ([Windows checks](#windows-checks), step 4) |
 | `windows/probe_real_mcp.py` | The read-only probe of Microsoft's real server ([Windows checks](#windows-checks), step 3). It starts the server's binary directly, never through Microsoft's npm launcher, and keeps secrets out of the server's environment. |
 
 **Versions tested:** pydantic-ai-slim 2.76.0, anthropic 2.14.0, mcp 2.3.0, fastmcp-slim 4.2.6, Python 3.13.18 on Linux (cloud session) and Python 3.13.17 on Windows.

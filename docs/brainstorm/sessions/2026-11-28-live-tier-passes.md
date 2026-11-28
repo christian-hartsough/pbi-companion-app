@@ -38,3 +38,12 @@ The probe ran on Windows. Full findings and a draft operation classification are
   - results returned as resources, with an `Inline` option.
 - **Size:** the tool definitions come to about 91,000 characters, roughly 20,000 to 30,000 tokens per request. Prompt caching matters.
 - **Pushing from Windows:** the push was rejected once because I had pushed in between (PH-16). Commit steps now end with `git pull --rebase`, then `git push`.
+
+## T-15, step 2: built, not yet run on Windows
+
+- **The policy for the real server** is now code: [`harness/real_surface.py`](../../../spikes/pydantic-ai-limits/harness/real_surface.py). It classifies all 233 operations the server lists; only `relationship.Find` stays unclassified on purpose. Four offline tests check it, and one of them reads the probe report, so a new operation can't slip through (53 of 53 on Linux).
+- **Two rules were corrected** from the argument schemas:
+  - A Delete cascades by default (`shouldCascadeDelete` defaults to true), so the guard refuses any Delete that doesn't turn it off.
+  - Batches are all-or-nothing by default (`useTransaction`), so the guard refuses calls that turn that off.
+- **Proposed:** the app, not the AI, opens and closes connections and owns transactions. That leaves 17 tools at Tier 1.
+- **The step 2 probe** ([`probe_real_reads.py`](../../../spikes/pydantic-ai-limits/windows/probe_real_reads.py)) passes 21 of 21 against a stand-in shaped like the real server. On Windows it runs the server with `--readonly`, against the throwaway PBIP project, and uses Microsoft's own audit log as the witness.
