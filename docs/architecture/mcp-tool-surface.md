@@ -1,7 +1,7 @@
 # Microsoft's MCP server: its tools, and how we govern them
 
 - **Source:** the read-only probe of `@microsoft/powerbi-modeling-mcp` 1.0.1, run on Windows on 2026-11-28. The raw report is [`real-mcp-tools.json`](../../spikes/pydantic-ai-limits/windows/real-mcp-tools.json); this is workboard T-15, step 1.
-- **Status:** draft. The classification below is checked against the real tool list, but not yet against real calls. That is T-15 steps 2 and 3.
+- **Status:** draft. The classification is checked against the real tool list (step 1), real reads and refusals (step 2) and real governed writes (step 3), all on Windows on 2026-11-28.
 - **Code:** the classification is implemented in [`harness/real_surface.py`](../../spikes/pydantic-ai-limits/harness/real_surface.py) and checked offline by [`tests/test_real_surface_policy.py`](../../spikes/pydantic-ai-limits/tests/test_real_surface_policy.py). That test reads the probe report, so every operation the server lists must have a class. [`windows/probe_real_reads.py`](../../spikes/pydantic-ai-limits/windows/probe_real_reads.py) runs it against the real server (step 2).
 
 ## 1. What the server reports
@@ -13,8 +13,8 @@
 - **Tool hints are per tool, not per operation.**
   - 18 tools are marked destructive.
   - `connection_operations`, `dax_query_operations` and `trace_operations` are marked read-only. Yet the second returns data, and the third records query activity.
-- **`--readonly` doesn't change the tool list.** Both modes have the same 21 tools, with the same arguments and descriptions. If it blocks writes, it does so when a tool is called (step 3).
-- **The POC's `--skip-confirmation` flag still starts the server,** with the same 21 tools. The 1.0.1 README doesn't list it, so whether it still does anything is open (step 3).
+- **`--readonly` doesn't change the tool list.** Both modes have the same 21 tools, with the same arguments and descriptions. It blocks writes when a tool is called, with a clear message (step 3).
+- **The POC's `--skip-confirmation` flag still starts the server,** with the same 21 tools. The 1.0.1 README doesn't list it, and step 3 saw no difference with it. The product shouldn't pass an undocumented flag [Proposed].
 - **There's no `accept_eula` tool** in the list once the license is accepted through the environment variable.
 - **Its own instructions** (340 characters) tell the AI to connect first, and not to combine this server with Microsoft's hosted one.
   - They also point at Fabric and at files on disk, which v1 blocks.
@@ -73,13 +73,28 @@ Run against a throwaway PBIP project open in Power BI Desktop, with the server i
   - Its records follow the Microsoft 365 audit shape: `CreationTime`, `Operation`, `OperationProperties`, `ObjectType`, `ResultStatus`, `Workload` and others.
   - In this run they held no object names, no query text and no results. Writes are not yet seen.
 
-## 5. What step 3 must show
+## 5. What step 3 showed (2026-11-28, on Windows)
 
-The probe is [`windows/probe_real_writes.py`](../../spikes/pydantic-ai-limits/windows/probe_real_writes.py). It runs five server sessions against the throwaway model: read-only; read-write with a client that can't answer the server's questions; read-write with one that can; read-write with `--skip-confirmation`; and read-write again. A final read-only session then checks that the protected measure is unchanged and nothing is left behind. Every path passes against a stand-in except one: the server asking its own question. A stand-in can't ask it, because its MCP library negotiates protocol 2026-07-28, where a server has no channel to send a question back to the client. The probe therefore records the protocol version Microsoft's server negotiates.
+Run with [`windows/probe_real_writes.py`](../../spikes/pydantic-ai-limits/windows/probe_real_writes.py) against the throwaway PBIP project. There were five server sessions and a final read-only check, taking 14.5 seconds. The raw report is [`real-mcp-step3.json`](../../spikes/pydantic-ai-limits/windows/real-mcp-step3.json).
 
-1. An approved write lands exactly once, and an approved undo reverses it.
-2. What a write returns under `--readonly`.
-3. The server's own write confirmation, with and without `--skip-confirmation`, and whether it arrives as an MCP elicitation.
-4. An approved batch with one bad item applies nothing (the default transaction).
-5. Whether the audit log holds object names once writes happen.
-6. The real token count of the tool definitions (it needs the API key).
+- **Every check passed.** The protected measure is unchanged and no probe measure remains.
+- **Approved writes land, and approved deletes remove them,** in every read-write session.
+- **`--readonly` is a real second layer.** An approved Create was refused at call time: "Operation 'Create' is not permitted: The MCP Server is currently running in read-only mode. To perform this operation, user must explicitly start the MCP Server in read-write mode."
+- **No confirmation from the server.** In none of the five sessions did Microsoft's server ask its own "are you sure?": not without `--skip-confirmation`, not with a client that could answer, and not with one that couldn't. Writes went through in all of them.
+  - The README's "confirmation prompt (once per database)" didn't appear.
+  - It's open whether 1.0.1 never asks this kind of client, or remembered a confirmation from earlier use on this machine. Its settings file is `%LOCALAPPDATA%\Microsoft\powerbi-authoring-mcp\config.json`.
+  - Either way, **our approval is the only confirmation before a write.** That is the design anyway.
+- **MCP protocol:** the server negotiates 2025-11-25. That version still lets a server ask the client questions; this one just didn't.
+- **Batches are all or nothing.**
+  - A two-item Create with one bad item reported "Created 0 of 2 measures", and neither measure exists.
+  - The first item's own result still said "Successfully created" before the rollback. Approval cards and audit records must use the summary, not per-item messages.
+- **Updates are partial.** An Update naming only the description kept the expression, so the app can send just the fields that change.
+- **Microsoft's audit log, including writes:** 38 records.
+  - Every record is a `ReadByPowerBIMCP` or `ModifiedByPowerBIMCP` event on the `Model`, with a result status. Its properties are `ApplicationName`, `MCPTool` and `MCPOperation`.
+  - It held no object names, no table names and no DAX text, so it's operational metadata only (class C5).
+
+## 6. Still open
+
+1. The real token count of the tool definitions (needs the API key).
+2. Whether a remembered confirmation explains the missing prompt (read the keys of `config.json`).
+3. The packaged Windows build: size and antivirus behavior (workboard T-15).
