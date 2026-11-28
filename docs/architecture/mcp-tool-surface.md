@@ -95,6 +95,6 @@ Run with [`windows/probe_real_writes.py`](../../spikes/pydantic-ai-limits/window
 
 ## 6. Still open
 
-1. The real token count of the tool definitions (needs the API key).
+1. The real token count of the tool definitions: [`windows/probe_token_count.py`](../../spikes/pydantic-ai-limits/windows/probe_token_count.py), workboard T-19. Checked offline already, Pydantic AI sends Microsoft's definitions unchanged, so the cost is the same on either route.
 2. Whether a remembered confirmation explains the missing prompt (read the keys of `config.json`).
 3. The packaged Windows build: size and antivirus behavior (workboard T-15).
