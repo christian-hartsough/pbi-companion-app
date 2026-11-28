@@ -17,6 +17,7 @@ import pytest
 from webview.util import js_bridge_call
 
 import step2_chat
+import step3_editor
 from step1_window import Reporter
 
 WRITE = {"operation": "create", "name": "Probe"}
@@ -81,4 +82,25 @@ def test_page_bridge_with_exposed_functions_reaches_nothing_else(app):
     assert app.core.gov.ledger.approved == {}
     assert "App" in vars(step2_chat)  # the module's globals were not cleared through send.__globals__
     call(window, "ping")  # an exposed function still answers
+    assert window.answers and "value: '1'" in window.answers[-1]
+
+
+def test_editor_page_address_has_no_query_or_fragment():
+    for page in ("normal", "strict"):
+        opts = step3_editor.parse_args(["--page", page, "--auto"])
+        address = step3_editor.page_url(opts)
+        assert address.startswith("file://") and "?" not in address and "#" not in address  # B-03
+        assert step3_editor.page_config(opts) == {"auto": True, "page": page, "source": "fake"}  # sent with run_js
+
+
+def test_editor_page_functions_reach_nothing_else(tmp_path):
+    app = step3_editor.App(step3_editor.parse_args(["--report", str(tmp_path / "report.jsonl")]))
+    functions = {f.__name__: f for f in step3_editor.page_functions(app)}
+    assert set(functions) == {"ready", "ping", "mark", "refresh", "finish"}
+    window = StandInWindow(functions=functions)
+    for crafted in ("core.reader.call", "app.core.refresh", "refresh.__globals__.clear", "finish.__closure__"):
+        call(window, crafted, wait_s=0.5)
+    assert window.answers == []  # nothing ran
+    assert "App" in vars(step3_editor)
+    call(window, "ping")  # positive control: an exposed function answers
     assert window.answers and "value: '1'" in window.answers[-1]
