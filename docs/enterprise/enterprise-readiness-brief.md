@@ -291,7 +291,9 @@ The current mode is also given to the model so it knows, for example, that it is
 - **Deny-by-default tool allowlist.** The POC allows 18 Power BI Modeling MCP tools; the product allows 17 at Tier 1, because transactions stay with the app (decision log row 28). The DAX query, trace and security-role tools are excluded unless data access is enabled. Microsoft's `accept_eula` tool is never allowed: a person accepts the license, not the agent (decision log row 23). [Planned]
 - **Runtime guard.** Every tool call is inspected. Local file, PBIP, TMDL and BIM access through MCP tools is blocked. Writes are rejected unless approved.
 - **Operation-level classification** [Planned; decision log row 26]. Unknown or new operations are refused until we classify them, so a server update can't widen what the AI can do.
-- **No silent cascade deletes** [Planned; decision log row 27]. Microsoft's Delete cascades by default; the app turns that off, and lists every dependent on the approval card with a checkbox, so you approve exactly what is deleted.
+- **No silent cascade deletes** [Planned; decision log rows 27 and 31]. Microsoft's Delete cascades by default, so the app turns that off.
+  - Objects that exist only for the deleted one, such as a relationship on a deleted column, go with it and are listed on the approval card.
+  - Calculations that reference it are deleted only if you tick them; the rest are kept and flagged.
 - **The app owns connections and transactions** [Planned; decision log row 28]. You pick the Desktop model and every call is held to it; the AI can't switch models or run transactions.
 - **The classification itself.** Each of Microsoft's tools takes many operations, named in free text, so the guard classifies every operation itself. Unknown operations are refused. See the classes in [Microsoft's MCP server: its tools, and how we govern them](../architecture/mcp-tool-surface.md#3-operation-classes-draft).
 - **Single choke point.** The guard, the pre-change snapshot and the audit record wrap every call.
