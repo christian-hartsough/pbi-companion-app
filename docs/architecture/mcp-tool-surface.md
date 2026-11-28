@@ -19,10 +19,15 @@
 - **Its own instructions** (340 characters) tell the AI to connect first, and not to combine this server with Microsoft's hosted one.
   - They also point at Fabric and at files on disk, which v1 blocks.
   - Pydantic AI leaves server instructions out of the prompt by default. We keep that default, and our own instructions cover connecting.
-- **The tool definitions are large.** They come to about 91,000 characters for all 21 tools, roughly 20,000 to 30,000 tokens, sent with every request.
-  - The 18 tools allowed at Tier 1 come to about 82,000 characters.
-  - Prompt caching keeps the repeat cost down.
-  - Trimming the fields the server fills in itself (`lineageTag`, `state`, `errorMessage`, `modifiedTime`) out of the write schemas could cut more. Measure the real token count before deciding.
+- **The tool definitions are large: 31,835 tokens per request at Tier 1** (17 tools), 35,278 at Tier 2 (20) and 35,549 for all 21. These were measured with Claude's token counter on Claude Opus 5.5 on 2026-11-28 (T-19, [`real-mcp-token-count.json`](../../spikes/pydantic-ai-limits/windows/real-mcp-token-count.json)).
+  - About 286 of those tokens are the API's own tool preamble.
+  - The heaviest tools are `table_operations` (3,817), `user_hierarchy_operations` (2,633), `perspective_operations` (2,559) and `partition_operations` (2,368).
+  - **Pydantic AI sends the definitions unchanged,** so the cost is the same on either model-layer route.
+  - **What that costs at Claude Opus 5.5 prices** (input $4 per million tokens; 5-minute cache writes 1.25 times that; cache reads $0.20 per million; per the Claude API reference, prices cached 2026-11-03):
+    - uncached, about $0.13 per request for the Tier 1 definitions alone;
+    - cached, about $0.16 for the first request of a session, then about $0.006 per request. A ten-request turn drops from about $1.27 to about $0.22.
+  - **Caching the tool list is therefore required** [Proposed]. Pydantic AI marks it when `anthropic_cache_tool_definitions` is on.
+  - Further cuts are workboard T-20: trimming server-filled fields, or loading heavy tools on demand.
 - **Capabilities:** tools, prompts, resources and logging. Tools, prompts and resources can each change while the server runs (`list_changed`).
 
 ## 2. What the tool list means for governance
@@ -95,6 +100,5 @@ Run with [`windows/probe_real_writes.py`](../../spikes/pydantic-ai-limits/window
 
 ## 6. Still open
 
-1. The real token count of the tool definitions: [`windows/probe_token_count.py`](../../spikes/pydantic-ai-limits/windows/probe_token_count.py), workboard T-19. Checked offline already, Pydantic AI sends Microsoft's definitions unchanged, so the cost is the same on either route.
 2. Whether a remembered confirmation explains the missing prompt (read the keys of `config.json`).
 3. The packaged Windows build: size and antivirus behavior (workboard T-15).

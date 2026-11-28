@@ -104,3 +104,12 @@ T-15 is done.
   - It reads the committed tool list, so the server and Desktop needn't run.
 - **Cost:** token counting is free, with its own rate limit, and uses no caching (Anthropic's docs, read 2026-11-28).
 - **Checked offline already:** Pydantic AI sends the definitions unchanged (the same keys; no schema or description altered), so the token cost is the same on either route. Pydantic AI marks the tool list for caching when `anthropic_cache_tool_definitions` is on.
+
+## T-19 done; T-02 drafted as ADR-0005
+
+- **The token count:** 31,835 tokens per request at Tier 1 (17 tools), 35,278 at Tier 2 and 35,549 for all 21, on Claude Opus 5.5.
+  - It's identical on both routes. The API's tool preamble is about 286 of it, and `table_operations` alone is 3,817.
+  - At Claude Opus 5.5 prices that's about $0.13 per request uncached. Cached, it's about $0.16 for a session's first request and $0.006 after, so caching the tool list is proposed. T-20 looks at further cuts.
+- **Licenses:** the Pydantic AI route brings 13 more packages, all permissive (MIT, Apache-2.0, ISC, BSD).
+- **Hardening:** fastmcp reads `FASTMCP_*` variables and a `.env` file in the working directory, so the app must pin both (T-21).
+- **[ADR-0005](../../adr/0005-model-layer-pydantic-ai.md) drafted as Proposed:** Pydantic AI on the official Claude SDK. It amends ADR-0004 rule 4 and waits for your acceptance.
