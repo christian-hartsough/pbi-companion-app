@@ -35,11 +35,15 @@
 1. **We classify every operation ourselves.** Classification goes by tool and operation name, compared without regard to case. The tool hints are too coarse to use.
 2. **Unknown operations are refused** until classified (decision log row 26). A new server version can add operations, so "deny by default" applies to operations as well as tools. Each one is categorized and controlled on purpose before the AI can use it.
 3. **Batches.** Every write takes a list of items, so one call can change many objects. The approval card must show every item. The approval ledger already ties an approval to the exact arguments.
-4. **Cascade deletes.** `shouldCascadeDelete` on measure, column, table and hierarchy deletes also removes dependent objects, and **it defaults to true**. A plain Delete therefore cascades. **The server never cascades on its own** (decision log row 27):
-   - every Delete carries `shouldCascadeDelete: false`, and the guard refuses one that doesn't;
-   - deleting an object with dependents goes through an approval card that lists each dependent that would also go, with a checkbox. You can uncheck any, and what you uncheck is kept;
-   - the app then deletes the checked dependents explicitly, each one shown, before the object itself.
-   - Still to work out (T-22): how to list dependents before approval, what the server does with cascade off when dependents exist, and what the card says when an unchecked dependent can't survive its parent (a relationship on a deleted column, for example).
+4. **Cascade deletes.** `shouldCascadeDelete` on measure, column, table and hierarchy deletes also removes dependent objects, and **it defaults to true**. A plain Delete therefore cascades. What happens instead (decision log rows 27 and 31):
+   - **What only exists for the deleted object goes with it,** and the approval card lists it for information. Examples: a relationship on a deleted column, a hierarchy level, a sort-by setting, a perspective or translation entry.
+   - **Calculations that reference it are never deleted automatically:** measures, calculated columns and tables, calculation items, security filters.
+     - The card lists each one with a checkbox. Checked ones are deleted explicitly; unchecked ones are kept and flagged as needing a fix.
+     - In Power BI, deleting a column usually breaks the measures that use it rather than deleting them.
+   - **Until T-22 shows what the server's own cascade removes,** every Delete carries `shouldCascadeDelete: false`, and the guard refuses one that doesn't.
+     - If the server's cascade only removes what exists solely for the object, the app can use it.
+     - If it also removes calculations, the app deletes the solely-dependent objects itself, each one shown.
+   - **T-22 also works out how to list both kinds before approval.** One candidate is the engine's calculation-dependency view (`$SYSTEM.DISCOVER_CALC_DEPENDENCY`), queried by the app itself rather than the AI [to verify].
 5. **The implicit connection.** If `connectionName` is left out, the server "uses the last connection". The guard pins every call to the session's Desktop connection.
 6. **Transactions.** Batches run in a transaction by default (`options.useTransaction` defaults to true). The guard refuses calls that turn it off or set `continueOnError`, so an approved batch applies all or nothing. `transaction_operations` stays with the app, not the model (decision log row 28).
 7. **Query results.**
