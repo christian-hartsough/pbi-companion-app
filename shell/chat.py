@@ -28,6 +28,7 @@ if str(HERE.parent) not in sys.path:
     sys.path.insert(0, str(HERE.parent))
 
 from shell.demo import DemoSession  # noqa: E402
+from shell.navigation import install_navigation_guard  # noqa: E402
 from shell.paths import interface_dist  # noqa: E402
 from shell.pusher import Pusher  # noqa: E402
 from shell.reporter import Reporter  # noqa: E402
@@ -87,7 +88,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="PBI Companion chat window (T-31).")
     parser.add_argument("--demo", action="store_true", help="offline stand-in Claude + Contoso fake (no key)")
     parser.add_argument("--profile", type=Path, help="endpoint profile JSON/JSONC (real Claude; needs a key)")
-    parser.add_argument("--page", choices=["normal", "strict"], default="normal")
+    parser.add_argument("--page", choices=["normal", "strict"], default="strict",
+                        help="both product pages ship ADR-0006 CSP; strict is the default")
     parser.add_argument("--auto", action="store_true", help="page runs a two-turn conversation by itself")
     parser.add_argument("--words", type=int, default=400, help="words per streamed reply in --demo")
     parser.add_argument("--rate", type=float, default=50.0, help="words a second in --demo")
@@ -200,6 +202,7 @@ def main(argv: list[str] | None = None) -> int:
     window = webview.create_window("PBI Companion", url=page_url(opts), width=size[0], height=size[1],
                                    text_select=True)
     window.expose(*page_functions(app))
+    install_navigation_guard(window)  # block leftover <a> clicks / window.open (ADR-0006)
     shown: dict[str, float] = {}
     window.events.shown += lambda: shown.setdefault("at", time.perf_counter())
 

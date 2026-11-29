@@ -20,8 +20,8 @@ Output lands in `dist/` (gitignored). Classic scripts only: no ES modules at run
 ## Rules that stay here
 
 - Page addresses have no `?` or `#` (B-03). Settings arrive through the bridge after `ready`.
-- Scripts only from our own files; strict pages set `connect-src 'none'` and count every CSP report.
-- Chat replies show raw HTML as text (decision log row 42).
+- Every product page ships a strict Content-Security-Policy (`connect-src 'none'`, scripts only from our files) per [ADR-0006](../docs/adr/0006-window-shell-and-chat-page.md). The shell defaults to `strict.html`.
+- Chat replies show raw HTML as text (decision log row 42). Markdown links are rendered as plain text, never `<a href>`, so a prompt-injected URL cannot navigate the WebView off `file://`.
 - No assistant-ui in the product path (row 43); it remains in the window-shell spike as fallback evidence.
 
 ## Run with the shell

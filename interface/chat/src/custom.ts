@@ -1,13 +1,10 @@
-// Step 4, candidate 2: a thin chat page of our own, grown from step 2's page.
-// - Assistant text is markdown, drawn with marked and then cleaned by DOMPurify, once per animation frame while it
-//   streams. Model text is untrusted: it can carry a prompt-injected line.
-// - Raw HTML in a reply is shown as text, never drawn as HTML (decision log row 42), as assistant-ui's markdown
-//   does. DOMPurify still cleans everything marked makes, as a second layer (links, for example).
+// Product chat page (from the window-shell spike's custom page).
+// - Assistant text is markdown via renderAssistantMarkdown: raw HTML shown as text (row 42); links are never <a href>
+//   so a prompt-injected URL cannot navigate the WebView off file://. DOMPurify forbids leftover anchors.
 // - A proposed change shows where the model proposed it; when the run pauses on it, the approval card appears with
 //   Approve and Decline, and the answer goes straight to Python's respond() with the fingerprint the card showed.
-import DOMPurify from "dompurify";
-import { Marked } from "marked";
 import { createBridge } from "./bridge";
+import { renderAssistantMarkdown } from "./markdown";
 import { startPage } from "./page";
 
 const bridge = createBridge();
@@ -22,6 +19,16 @@ const page = startPage(bridge, {
   newestCard: () => { const all = log.querySelectorAll("[data-card]"); return all[all.length - 1] || null; }
 });
 
+// Defense in depth: even if an <a> slips into the DOM, a click must not navigate the WebView.
+document.addEventListener("click", (event) => {
+  const target = event.target as Element | null;
+  const anchor = target && target.closest ? target.closest("a[href]") : null;
+  if (anchor) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}, true);
+
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) { node.className = className; }
@@ -32,22 +39,12 @@ function nearBottom() { return log.scrollHeight - log.scrollTop - log.clientHeig
 function follow(stick) { if (stick) { log.scrollTop = log.scrollHeight; } }
 function setBusy(value) { busy = value; sendButton.disabled = busy || waitingCard; }
 
-// Raw HTML, in a block or inline, comes back from marked's html renderer as escaped text.
-function escapeHtml(text) {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-const markdown = new Marked({
-  async: false,
-  renderer: { html: ({ text, block }) => (block ? "<p>" + escapeHtml(text) + "</p>" : escapeHtml(text)) }
-});
-
 // Markdown, drawn at most once per animation frame per message while it streams.
 const messages = new Map();  // message ID -> { node, text, scheduled }
 function draw(message) {
   message.scheduled = false;
   const stick = nearBottom();
-  message.node.innerHTML = DOMPurify.sanitize(markdown.parse(message.text, { async: false }));
+  message.node.innerHTML = renderAssistantMarkdown(message.text);
   follow(stick);
 }
 function addText(id, delta) {
