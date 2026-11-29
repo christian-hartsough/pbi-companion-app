@@ -9,7 +9,7 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Config contract | Endpoint profiles and policies match our schemas; bad configs, including every way to add a fallback, are rejected | [`tools/validate_config.py`](../../tools/validate_config.py) | `jsonschema` | 30 of 30 (2026-11-27) |
 | Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
-| Core, offline | The core holds its controls: governance (approvals bound to the exact change and used once, the checkpoint, deny by default), the endpoint adapter (one endpoint, no fallback, prompt caching), the Power BI policy, how the server is started, and the session the window talks to. The fakes misbehave on purpose | [`core/tests`](../../core/tests/) | [`core/requirements.txt`](../../core/requirements.txt) | 77 of 77 on Linux, 3 live tests skipped (2026-11-29). The same suite before it moved into the core: 46 of 46 on Windows (2026-11-27) |
+| Core, offline | The core holds its controls: governance (approvals bound to the exact change and used once, the checkpoint, deny by default), the endpoint adapter (one endpoint, no fallback, prompt caching), profile and secret loading, preflight, the model instructions, the Power BI policy, how the server is started, and the session the window talks to. The fakes misbehave on purpose | [`core/tests`](../../core/tests/) | [`core/requirements.txt`](../../core/requirements.txt) | 101 of 101 on Linux, 3 live tests skipped (2026-11-29). The same suite before it moved into the core: 46 of 46 on Windows (2026-11-27) |
 | Core, live | The same controls against the real Claude API | [`tests/test_live.py`](../../core/tests/test_live.py) | `RUN_LIVE=1`; two tests also need `ANTHROPIC_API_KEY` from an account with API credit | 3 of 3 on Windows (2026-11-28) |
 | Window shell, step 1 (Windows) | A bare pywebview window: how fast it shows, no listening port anywhere in its process tree, the JavaScript-to-Python bridge's speed while the model layer loads, and the packaged size with a Defender scan | [`spikes/window-shell/measure_step1.py`](../../spikes/window-shell/measure_step1.py) | Windows; [requirements](../../spikes/window-shell/requirements.txt) | Passed on Windows (2026-11-28): no listening port in any run. The window shows in 0.66 s warm, packaged, and the model layer loads behind it in 3.3 s. 64.4 MB; Defender clean |
 | Window shell, offline | The step 2 chat core keeps the approval guarantees at the page boundary; the step 3 editor reads the model with metadata reads only; neither page can reach more than its exposed functions through pywebview's bridge; step 4's checks count blocked reports and require the hostile line shown as text | [`spikes/window-shell/tests`](../../spikes/window-shell/tests/) | [requirements](../../spikes/window-shell/requirements.txt) | 39 of 39 on Linux (2026-11-29) |
@@ -42,7 +42,8 @@ For a reviewer: what each check guards against, where it runs, and how it last c
 | The app reads the model with metadata reads only | The editor's reads changing or exporting the model | [Editor's model reads](#the-editors-model-reads-teststest_metadatapy) | Pass; on Windows, only list operations reached Microsoft's server |
 | Unclassified operations, silent cascades and other connections are refused | A server update widening what the AI can do; deletes taking dependents; switching models | [Power BI policy](#power-bi-policy-teststest_powerbi_policypy) and the T-15 probes, with Microsoft's own audit log as witness | Pass |
 | The server runs pinned, with documented flags, no secrets and a person's license | An update, an undocumented flag, or the Claude key reaching Microsoft's server; the app accepting its license for you | [Starting Microsoft's server](#starting-microsofts-server-teststest_powerbi_serverpy), with refusals and positive controls | Pass |
-| One endpoint, no fallback | Requests going anywhere but the configured endpoint | [Endpoint and wire](#endpoint-and-wire-teststest_wire_and_endpointpy) (watcher fixed in B-02) and the config contract checks | Pass |
+| One endpoint, no fallback | Requests going anywhere but the configured endpoint | [Endpoint and wire](#endpoint-and-wire-teststest_wire_and_endpointpy) (watcher fixed in B-02), [preflight](#preflight-teststest_preflightpy), and the config contract checks | Pass |
+| Secrets never in the profile file | A key living in endpoint.json | [Profile and secrets](#profile-and-secrets-teststest_profile_and_secretspy) | Pass |
 | The server's view of the model is current | Approval cards and AI reads missing edits made in Desktop | Found in step 3 and confirmed: it answers from a copy taken at connect (B-04) | **Open:** workboard T-25 |
 | WebView2's own network traffic | The window engine sending data the brief doesn't mention | Seen in steps 2 and 3 | **Open:** workboard T-24, parked for the enterprise phase |
 
@@ -156,6 +157,45 @@ How the app starts the server (decision log rows 22, 23 and 29). Nothing here st
 | `test_the_pinned_binary_is_found_through_the_package_manifest` | The binary is found through the platform package's own package.json, as Microsoft's launcher does, with no download | [Brief §12](../enterprise/enterprise-readiness-brief.md#12-software-supply-chain-and-distribution) | Pass |
 | `test_a_wrong_version_or_a_missing_install_is_refused` | A missing install, a missing binary and a version other than the pinned 1.0.1 are each refused | [Brief §12](../enterprise/enterprise-readiness-brief.md#12-software-supply-chain-and-distribution) | Pass |
 
+### Profile and secrets: `tests/test_profile_and_secrets.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_load_profile_reads_the_personal_example_and_strips_comments` | The shipped personal example loads, comments are stripped, and the key is only a Credential Manager reference | [Spec §4](../architecture/llm-endpoint.md#4-the-profile-field-by-field), [decision log row 5](../decisions.md) | Pass |
+| `test_load_profile_rejects_a_fallback_field` | A profile file that adds a fallback is refused by the schema | [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md) | Pass |
+| `test_resolve_endpoint_prefers_machine_policy_managed_endpoint` | A managed endpoint in machine policy wins over the user profile | [Spec §5](../architecture/llm-endpoint.md#5-where-the-active-profile-comes-from) | Pass |
+| `test_resolve_endpoint_loads_the_user_profile_when_policy_allows` | A user profile loads when policy allows it | [Spec §5](../architecture/llm-endpoint.md#5-where-the-active-profile-comes-from) | Pass |
+| `test_resolve_endpoint_refuses_a_user_profile_the_policy_blocks` | A user profile that breaks policy rules is refused | [Spec §5](../architecture/llm-endpoint.md#5-where-the-active-profile-comes-from) | Pass |
+| `test_resolve_endpoint_uses_a_developer_override_when_nothing_else_is_set` | A developer override path is used only when no machine policy and no user profile exist | [Spec §5](../architecture/llm-endpoint.md#5-where-the-active-profile-comes-from) | Pass |
+| `test_resolve_endpoint_returns_none_when_nothing_is_configured` | With nothing configured, AI features stay off | [Spec §5](../architecture/llm-endpoint.md#5-where-the-active-profile-comes-from) | Pass |
+| `test_policy_blocks_a_disallowed_gateway_host` | An allowlisted host rule rejects other gateway addresses | [Spec §5](../architecture/llm-endpoint.md#5-where-the-active-profile-comes-from) | Pass |
+| `test_resolve_secret_reads_credman_from_the_injected_store` | A `credman:` reference is read from the secret store (injected in tests; Windows Credential Manager in the app) | [Decision log row 5](../decisions.md) | Pass |
+| `test_resolve_secret_reads_env_for_personal_profiles_only` | `env:` works for personal profiles and is refused for enterprise | [Spec §4](../architecture/llm-endpoint.md#4-the-profile-field-by-field) | Pass |
+| `test_resolve_api_key_uses_the_profile_secret_ref` | The profile's `secret_ref` is what resolves the key | [Decision log row 5](../decisions.md) | Pass |
+| `test_resolve_api_key_returns_none_for_keyless_methods` | Entra ID and other keyless methods need no API key from a store | [Spec §3](../architecture/llm-endpoint.md#3-supported-hosts) | Pass |
+| `test_missing_credman_entry_is_a_clear_error` | A missing Credential Manager entry fails with a clear, secret-free message | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass |
+
+### Preflight: `tests/test_preflight.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_preflight_reports_not_configured_when_there_is_no_profile` | No profile means AI off, with a plug-in message | [Spec §7](../architecture/llm-endpoint.md#7-preflight-and-capability-discovery) | Pass |
+| `test_preflight_rejects_an_invalid_profile` | Schema failures become `config_invalid` on the capability card | [Spec §7](../architecture/llm-endpoint.md#7-preflight-and-capability-discovery) | Pass |
+| `test_preflight_blocks_a_profile_the_policy_forbids` | Policy refusals become `blocked` / `policy_blocked`, not a second endpoint | [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md), [Spec §7](../architecture/llm-endpoint.md#7-preflight-and-capability-discovery) | Pass |
+| `test_preflight_fails_when_the_secret_is_missing` | A missing secret is `auth_failed` before any network call | [Spec §7](../architecture/llm-endpoint.md#7-preflight-and-capability-discovery) | Pass |
+| `test_cheap_preflight_reaches_the_endpoint_through_token_count` | Startup preflight stops after the token-count reachability check; that request is not a message | [Spec §7](../architecture/llm-endpoint.md#7-preflight-and-capability-discovery) | Pass |
+| `test_full_preflight_checks_streaming_and_tools` | Full preflight requires streaming and tool use, and reports optional limits | [Spec §7](../architecture/llm-endpoint.md#7-preflight-and-capability-discovery) | Pass |
+| `test_preflight_reports_when_the_endpoint_cannot_be_reached` | An unreachable endpoint fails closed; no second host is tried | [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md), [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass |
+
+### Instructions: `tests/test_instructions.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_instructions_name_the_mode_and_the_approval_rule` | Standard-mode instructions name the approval card, cascade rule and connection ownership | [Feature list §5](../feature-list.md#5-permission-modes), [decision log row 28](../decisions.md) | Pass |
+| `test_read_only_and_auto_approve_instructions_differ` | Mode and egress text change per mode; the shared prefix stays stable for prompt caching | [Feature list §5](../feature-list.md#5-permission-modes), [decision log row 30](../decisions.md) | Pass |
+| `test_unknown_mode_is_refused` | An unknown mode is rejected rather than silently defaulted | [Feature list §5](../feature-list.md#5-permission-modes) | Pass |
+| `test_build_agent_sends_mode_instructions_on_the_wire` | The governed agent sends the mode instructions in the system prompt on the wire | [Feature list §5](../feature-list.md#5-permission-modes) | Pass |
+
 ### The session: `tests/test_session.py`
 
 The window's whole conversation with the core, over the real wire format: a scripted fake Claude, the rig's fake Power BI server, our governance and the product's own agent wiring. No window. This is the delivery plan's phase 2 exit test, up to the write; the undo half comes with undo.
@@ -267,6 +307,7 @@ Step 4's first Windows run passed its strict-page check with 555 blocked reports
 | 2026-11-29 | Window shell, headless browser checks | Cloud session (Linux) | Playwright 1.63.0, Chromium 158 | 9 of 9 | Steps 2, 3 and 4, normal and strict pages, each judged by its measuring script |
 | 2026-11-29 | Window shell, offline | Cloud session (Linux) | Same, plus the step 4 pages: assistant-ui 0.15.36, react-ag-ui 0.1.10, marked 18.2.0, DOMPurify 3.4.18, React 19.3.1 | 24 of 24 | Both step 4 pages passed every check in headless Chromium, normal and strict. CopilotKit 1.88.0 set aside on footprint before the build |
 | 2026-11-29 | Core, offline | Cloud session (Linux) | Same Pydantic AI packages, Python 3.13 | 77 of 77 | T-12: the limit suite moved into `core/` and grew by 17 tests: prompt caching, how the server is started, and the session over the real wire format. 3 live tests skipped |
+| 2026-11-29 | Core, offline | Cloud session (Linux) | Same; Python 3.12 | 101 of 101 | T-28: profile load, Credential Manager / env secret resolution, preflight capability card, and real mode instructions. 3 live tests skipped |
 | 2026-11-29 | Window shell, step 4 | Windows machine | pywebview 6.2.1, WebView2 158; the step 4 pages as built | 5 of 6 runs passed | Every automatic run on both pages, normal and strict, and our page's hands-on run. assistant-ui's hands-on run recorded only a click on Finish. The strict runs' 555 and 2 blocked reports passed a check that didn't count them (B-07) |
 | 2026-11-29 | Window shell, offline | Cloud session (Linux) | Same | 39 of 39 | With the 3 B-07 tests |
 | 2026-11-29 | Window shell, step 4 (rerun) | Windows machine | Same, with B-07 fixed and raw HTML shown as text | 6 of 6 runs passed | Every check on both pages, the hands-on runs included. Each strict page made exactly the expected blocked reports: our page 1 blocked handler, down from 555 |

@@ -1,6 +1,6 @@
 # Configuration contracts
 
-The machine-checkable side of "plug in an endpoint". There is no application code yet; these files are the agreement the code will implement. The full design is in the [endpoint spec](../docs/architecture/llm-endpoint.md), and the rule behind it is [ADR-0001](../docs/adr/0001-single-llm-endpoint-no-fallback.md).
+The machine-checkable side of "plug in an endpoint". The core loads these files through [`companion/profile.py`](../core/companion/profile.py) and resolves secrets through [`companion/secrets.py`](../core/companion/secrets.py) (T-28). The full design is in the [endpoint spec](../docs/architecture/llm-endpoint.md), and the rule behind it is [ADR-0001](../docs/adr/0001-single-llm-endpoint-no-fallback.md).
 
 | File | Purpose |
 |---|---|
@@ -13,13 +13,15 @@ The machine-checkable side of "plug in an endpoint". There is no application cod
 | [`examples/endpoint-policy.locked.jsonc`](examples/endpoint-policy.locked.jsonc) | IT pins one endpoint; users cannot change it. |
 | [`examples/endpoint-policy.allowlist.jsonc`](examples/endpoint-policy.allowlist.jsonc) | Users may plug in endpoints that match IT's rules. |
 
-## Where these files live on a user's machine (planned)
+## Where these files live on a user's machine
 
 | File | Location | Written by |
 |---|---|---|
 | Endpoint policy | `%ProgramData%\PBICompanion\policy\endpoint-policy.json` | Administrators, e.g. through Intune |
 | User endpoint profile | `%LOCALAPPDATA%\PBICompanion\endpoint.json` | The Settings form, or an imported `*.endpoint.json` file |
-| Secrets | Windows Credential Manager or a DPAPI-encrypted file | The Settings form, never these files |
+| Secrets | Windows Credential Manager (`credman:`) or a DPAPI-encrypted file (`dpapi:`, not built yet) | The Settings form, never these files |
+
+Developer builds may set `PBI_COMPANION_ENDPOINT` to a profile path when no machine policy exists ([spec §5](../docs/architecture/llm-endpoint.md#5-where-the-active-profile-comes-from)).
 
 ## Rules the schemas enforce
 
