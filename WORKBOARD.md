@@ -73,7 +73,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-29 | **T-29:** the Contoso fake in Microsoft's real request shape moved into `core/rig/`; a scripted session runs end to end under `PowerBIGovernance` (106 offline tests) | [core README](core/README.md), decision log row 48 |
 | 2026-11-29 | **T-31:** app shell. Chat and DAX editor in `interface/`; pywebview entry, Pusher and expose in `shell/`; window-first startup. 18 shell offline tests. Spike kept as evidence | [shell](shell/README.md), [interface](interface/README.md), decision log row 49 |
 | 2026-11-29 | **T-30:** audit JSONL on disk with metadata redaction, durable snapshots (50 per file), and `Session.undo` (newer-first, drift, file binding). Phase 2 exit: propose → approve → write → undo. 124 offline tests | [core README](core/README.md), decision log row 51 |
-| 2026-11-29 | **T-30 Bugbot high (B-08–B-11):** per-call before-state, pending/failed/applied write lifecycle, undo reverse/mark/audit contract, protected 50-cap eviction. 135 offline tests | [Session note](docs/brainstorm/sessions/2026-11-29-t30-bugbot-high.md), decision log row 52 |
+| 2026-11-29 | **T-30 Bugbot high (B-08–B-11):** per-call before-state, pending/failed/applied write lifecycle, undo reverse/mark/audit contract, protected 50-cap eviction. 136 offline tests | [Session note](docs/brainstorm/sessions/2026-11-29-t30-bugbot-high.md), decision log row 52 |
 
 ## 2. Decisions waiting
 
