@@ -92,9 +92,10 @@ class Pusher(threading.Thread):
 class App:
     """The window's state: the chat core, the bridge, and what the page has reported."""
 
-    def __init__(self, bridge: str, log_path: Path, *, words: int, rate: float, reporter: Reporter) -> None:
+    def __init__(self, bridge: str, log_path: Path, *, words: int, rate: float, reporter: Reporter,
+                 markdown: bool = False) -> None:
         self.bridge = bridge
-        self.core = ChatCore(log_path, words=words, rate=rate)
+        self.core = ChatCore(log_path, words=words, rate=rate, markdown=markdown)
         self.reporter = reporter
         self.ready_event, self.finished = threading.Event(), threading.Event()
         self.ready_at: float | None = None

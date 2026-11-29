@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Window shell spike, step 4: assistant-ui</title>
+  <link rel="stylesheet" href="chat.css">
+</head>
+<body>
+  <header>
+    <h1>Step 4: assistant-ui</h1>
+    <span id="mode"></span>
+    <span id="status">Loading...</span>
+  </header>
+  <section id="instructions" hidden>
+    <strong>Hands-on test.</strong>
+    <ol>
+      <li>Click <em>Check the meter</em> once. It freezes this page for a third of a second on purpose, to prove the meters can see a freeze.</li>
+      <li>Type any request and press Enter.</li>
+      <li>While the reply streams, scroll the conversation up and down, and keep typing in the box.</li>
+      <li>Approve the first change. Send a second request, and decline that one.</li>
+      <li>Click <em>Finish</em>.</li>
+    </ol>
+  </section>
+  <div id="app"></div>
+  <footer class="controls">
+    <button id="meter" hidden>Check the meter</button>
+    <button id="finish" hidden>Finish</button>
+  </footer>
+  <script src="dist/meters.js"></script>
+  <script src="dist/assistant-ui.js"></script>
+</body>
+</html>

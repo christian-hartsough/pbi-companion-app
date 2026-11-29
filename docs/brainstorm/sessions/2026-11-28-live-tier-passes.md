@@ -248,3 +248,17 @@ Decision log row 32. When the AI proposes deleting something that other calculat
 - **Decision log row 39:** pywebview passed all four tests, so under row 35's rule PyTauri isn't tested. D-21 is decided.
 - **Licenses, from the packages:** pywebview BSD 3-Clause. Monaco MIT, bundling DOMPurify (MPL-2.0 or Apache-2.0) and marked (MIT). esbuild MIT, as a build tool only. The brief's component table has them.
 - **Next:** step 4, the chat building blocks (D-22), then the ADR for the shell and chat approach.
+
+## 2026-11-29: the personal version first; step 4 built
+
+- **Decision log row 40:** the personal version comes first. Enterprise-only work is parked as *Later: enterprise* on the workboard (T-06, T-07, T-16, T-17, T-24), and nothing built now may rule it out.
+- **Step 4, CopilotKit set aside on footprint.** A minimal chat with each library, around a stand-in agent, with all network access blocked:
+  - CopilotKit 1.88.0 took 685 packages and a 17.9 MB script, and its dependency Scarf reports installs by default;
+  - assistant-ui took 111 packages and 1.4 MB;
+  - both ran with no server and made no request.
+- **Built:** assistant-ui with an AG-UI agent that runs in the page and talks to Python through our bridge, and our own page grown from step 2's. Both draw markdown and our approval card.
+- **New check:** the stand-in writes a hostile line, as a prompt-injected reply might, and neither page may run it. A deliberate inline handler is the control.
+- **Offline:** both pages passed every check, normal and strict.
+  - Footprint: our page is 89 KB from 2 packages; assistant-ui is 1.5 MB from 155. Each needs 144 lines of its own code.
+  - 24 of 24 tests.
+- **Next:** you run `measure_step4.py` on Windows; then the D-22 choice.
