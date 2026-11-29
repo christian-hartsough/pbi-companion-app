@@ -17,7 +17,7 @@ An open-source, self-hosted chat website, similar to ChatGPT, that a company run
 ## Also decided
 
 - **Option B renamed** to "native desktop app", so it's named for what it is.
-- **Added an Open WebUI comparison** with interim guidance for colleagues using it today: [Open WebUI vs. the native desktop app](../../architecture/open-webui-vs-native-desktop-app.md).
+- **Added an Open WebUI comparison:** what it is, how it differs from this app, and why we chose against building on it: [Open WebUI vs. the native desktop app](../../architecture/open-webui-vs-native-desktop-app.md).
 - **Started [WORKBOARD.md](../../../WORKBOARD.md)** for tasks, bugs, potholes and working rules, and added [CLAUDE.md](../../../CLAUDE.md) so every session follows them (decision log row 16).
 - **Claude now, a ChatGPT version later** ([ADR-0004](../../adr/0004-claude-first-chatgpt-later.md)): one model interface in the core, an OpenAI adapter later, never a fallback. Closes D-01 and T-01.
 - **Owner fields removed** from the workboard, ADRs and notes: one person works on this (decision log row 18).
