@@ -13,9 +13,9 @@ from typing import Any
 import pytest
 from pydantic_ai import DeferredToolRequests, DeferredToolResults, ModelMessagesTypeAdapter, ToolApproved, ToolReturnPart
 
-from harness.fake_anthropic import Turn, text, tool_use
-from harness.fake_pbi_mcp import DATA_CANARY, INJECTION, META_CANARY
-from harness.scenario import rig, stream_run
+from rig.fake_anthropic import Turn, text, tool_use
+from rig.fake_pbi_mcp import DATA_CANARY, INJECTION, META_CANARY
+from rig.scenario import rig, stream_run
 
 pytestmark = pytest.mark.anyio
 

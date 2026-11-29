@@ -11,7 +11,7 @@ Two small apps, frozen the same way with PyInstaller 6.22.3 as one-folder builds
 | Pydantic AI | [`smoke_pydantic_ai.py`](smoke_pydantic_ai.py) | A governed turn: Pydantic AI and the Anthropic SDK against a fake Claude server in the same process, through our checkpoint. The write pauses for approval, then runs once. Then Pydantic AI's MCP client lists Microsoft's tools. |
 | Official SDKs alone | [`smoke_sdk_only.py`](smoke_sdk_only.py) | One message through the Anthropic SDK against the same fake. Then the official MCP client lists Microsoft's tools. |
 
-Both reuse the limit suite's harness (governance prototype, endpoint adapter, fake Claude), so the frozen code is the code we tested. The difference between the two builds is what Pydantic AI adds.
+Both reuse the core's code (governance, endpoint adapter) and the test rig's fake Claude, so the frozen code is the code we tested. The difference between the two builds is what Pydantic AI adds.
 
 [`build_and_measure.py`](build_and_measure.py) builds each app. It then measures it, times a cold start and two warm starts, and runs it. It checks that nothing was removed by real-time protection, and asks Microsoft Defender to scan it, report only. The results go to `packaging-report.json`: sizes, timings and results, with no personal paths.
 

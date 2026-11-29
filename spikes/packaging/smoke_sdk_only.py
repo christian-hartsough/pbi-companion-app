@@ -23,7 +23,7 @@ import anthropic
 from mcp.client import Client
 from mcp.client.stdio import StdioServerParameters
 
-from harness.fake_anthropic import FakeAnthropic, Turn, text
+from rig.fake_anthropic import FakeAnthropic, Turn, text
 
 
 def claude_message() -> dict[str, Any]:

@@ -1,5 +1,5 @@
 # T-04 window-shell spike: pywebview first (decision log row 35). Exact versions (2026-11-28).
--r ../pydantic-ai-limits/requirements.txt
+-r ../../core/requirements.txt
 pywebview==6.2.1
 pythonnet==3.2.1; sys_platform == "win32"
 psutil==7.2.2

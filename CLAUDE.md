@@ -20,6 +20,8 @@ python tools/check_links.py
 python tools/check_test_catalog.py
 ```
 
+When `core/` changed, also run its tests: `cd core && python -m pytest` (about 80 seconds).
+
 ## Rules that matter most (the full list is in WORKBOARD.md §5)
 
 - **One LLM endpoint, no fallback** ([ADR-0001](docs/adr/0001-single-llm-endpoint-no-fallback.md)). No code, config, example or test adds a second endpoint or a model substitution.

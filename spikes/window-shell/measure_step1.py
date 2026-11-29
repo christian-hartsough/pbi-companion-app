@@ -38,7 +38,7 @@ from typing import Any
 import psutil
 
 HERE = Path(__file__).resolve().parent
-LIMITS = HERE.parent / "pydantic-ai-limits"
+CORE = HERE.parent.parent / "core"  # the Python core, which step 1 also packages
 PACKAGING = HERE.parent / "packaging"
 DIST, BUILD, REPORT = HERE / "dist", HERE / "build", HERE / "window-shell-step1.json"
 APP = HERE / "step1_window.py"
@@ -144,7 +144,7 @@ def build_packaged() -> dict[str, Any]:
         shutil.rmtree(folder)
     command = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--windowed",
                "--name", NAME, "--distpath", str(DIST), "--workpath", str(BUILD / NAME), "--specpath", str(BUILD),
-               "--paths", str(LIMITS), "--add-data", f"{HERE / 'web'}{os.pathsep}web"]
+               "--paths", str(CORE), "--add-data", f"{HERE / 'web'}{os.pathsep}web"]
     for package in COPY_METADATA["pydantic-ai"]:
         command += ["--copy-metadata", package]
     command.append(str(APP))
