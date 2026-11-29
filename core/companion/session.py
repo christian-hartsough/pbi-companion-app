@@ -32,6 +32,7 @@ from pydantic_ai import Agent
 from pydantic_ai.ui.ag_ui import AGUIAdapter
 
 from .governance import AuditLog, Governance, undo as apply_undo
+from .governance.checkpoint import mcp_result_failed
 from .governance.undo import SnapshotReader
 
 
@@ -318,22 +319,6 @@ class Session:
                            status=status, reason=reason,
                            duration_ms=round((time.perf_counter() - started) * 1000, 1))
 
-    @staticmethod
-    def _mcp_call_failed(result: Any) -> str | None:
-        """Map a non-raising MCP error payload to a failure reason, or None if the call looks ok."""
-        if not isinstance(result, dict):
-            return None
-        if result.get("isError") is True or result.get("is_error") is True:
-            return str(result.get("error") or result.get("message") or "MCP tool reported an error")[:200]
-        if "error" in result and result.get("ok") is not True:
-            err = result.get("error")
-            if err:
-                return str(err)[:200]
-        # Real-shape Contoso / Microsoft replies use success=false without raising.
-        if result.get("success") is False:
-            return str(result.get("message") or result.get("error") or "MCP tool reported success=false")[:200]
-        return None
-
     async def _undo(self, change_id: str, *, force_drift: bool) -> dict[str, Any]:
         store = self.gov.snapshot_store
         if store is None:
@@ -398,7 +383,7 @@ class Session:
         try:
             for tool, args in executor.calls:
                 mcp_result = await self.mcp.direct_call_tool(tool, args)
-                if reason := self._mcp_call_failed(mcp_result):
+                if reason := mcp_result_failed(mcp_result):
                     self._undo_outcome(call_id, status="failed", reason=reason, started=started)
                     return self._refuse("undo", f"reverse write failed: {reason}")
             reverse_ok = True

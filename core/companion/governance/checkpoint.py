@@ -33,6 +33,25 @@ from .undo import SnapshotReader, build_reverse_plan, classify_write, measure_ta
 Mode = Literal["read_only", "standard", "auto_approve"]
 
 
+def mcp_result_failed(result: Any) -> str | None:
+    """Map a non-raising MCP error payload to a failure reason, or None if the call looks ok.
+
+    Used on both the forward write path (B-09) and undo reverse (B-10): Microsoft / Contoso
+    replies can return `success=false` or `{error: ...}` without raising.
+    """
+    if not isinstance(result, dict):
+        return None
+    if result.get("isError") is True or result.get("is_error") is True:
+        return str(result.get("error") or result.get("message") or "MCP tool reported an error")[:200]
+    if "error" in result and result.get("ok") is not True:
+        err = result.get("error")
+        if err:
+            return str(err)[:200]
+    if result.get("success") is False:
+        return str(result.get("message") or result.get("error") or "MCP tool reported success=false")[:200]
+    return None
+
+
 async def fetch_before_via_mcp(mcp: Any, tool_name: str, args: dict[str, Any]) -> list[dict[str, Any]]:
     """Read current measure state through the MCP toolset (app-side, not model-visible)."""
     if tool_name != "measure_operations":
@@ -266,6 +285,12 @@ class GovernedToolset(WrapperToolset[Any]):
                 gov.mark_snapshot(pending_change_id, status="failed")
             outcome("failed", str(exc)[:200])
             raise
+        # Non-raising error payloads are still failures (same contract as undo reverse — B-09).
+        if reason := mcp_result_failed(result):
+            if pending_change_id is not None:
+                gov.mark_snapshot(pending_change_id, status="failed")
+            outcome("failed", reason)
+            raise ToolFailed(f"Change not applied: {reason}")
         if pending_change_id is not None:
             gov.mark_snapshot(pending_change_id, status="applied")
         outcome("ok")

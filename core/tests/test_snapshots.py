@@ -221,6 +221,45 @@ async def test_timed_out_write_marked_failed(tmp_path):
         assert r.writes() == []
 
 
+async def test_error_payload_write_marked_failed_not_applied(tmp_path):
+    """A non-raising MCP error payload must not leave the snapshot applied (Bugbot / B-09)."""
+    gov = RigGovernance(mode="auto_approve")
+    gov.configure_store(tmp_path / "data", file_key="contoso")
+
+    class _Ctx:
+        tool_call_id = "toolu_payload"
+        tool_call_approved = True
+
+    class _Wrapped:
+        async def call_tool(self, name, tool_args, ctx, tool):
+            return {"success": False, "message": "Update rejected by the model"}
+
+        async def get_tools(self, ctx):
+            return {}
+
+        async def direct_call_tool(self, name, args):
+            return {}
+
+    toolset = GovernedToolset(wrapped=_Wrapped(), gov=gov)
+    with pytest.raises(Exception) as raised:
+        await toolset.call_tool(
+            "measure_operations",
+            {"operation": "update", "name": "Total Sales", "table": "Sales", "expression": "1"},
+            _Ctx(),
+            tool=None,  # type: ignore[arg-type]
+        )
+    assert "Update rejected" in str(raised.value)
+    assert len(gov.snapshots) == 1
+    assert gov.snapshots[0]["status"] == "failed"
+    assert gov.audit.status_of("toolu_payload") == "failed"
+    assert newer_blocking(
+        [{"change_id": "earlier", "created_at": 1, "targets": gov.snapshots[0]["targets"],
+          "status": "applied"},
+         {**gov.snapshots[0], "created_at": 2}],
+        "earlier",
+    ) is None
+
+
 async def test_concurrent_writes_keep_separate_before_state(tmp_path):
     """Overlapping writes must not cross-contaminate before blobs via a shared slot (B-08)."""
     gov = RigGovernance(mode="auto_approve")
