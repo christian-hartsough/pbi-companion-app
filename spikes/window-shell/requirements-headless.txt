@@ -1,0 +1,5 @@
+# Headless browser checks (headless_check.py and gate/check_gate.py), run in the cloud session on Linux.
+# Exact version: the Playwright whose browser build the cloud session has installed (2026-11-29). Elsewhere, also run
+#   python -m playwright install chromium
+-r requirements.txt
+playwright==1.63.0

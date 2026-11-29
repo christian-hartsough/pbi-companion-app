@@ -305,7 +305,7 @@ The current mode is also given to the model so it knows, for example, that it is
 - **The interface can't approve by itself** [Planned; decision log row 36; tested in the window-shell spike].
   - The window's page reaches the core only through a short list of functions. It can't reach the approval ledger.
   - An approval must name the change that's waiting and carry the fingerprint its card showed. Anything else is refused.
-  - Model text is shown only as text, never as HTML.
+  - Model text is shown only as text, never as HTML, or as markdown cleaned of any script. The window-shell spike tests this with a hostile reply. A stand-in model writes an `onerror` handler and a `<script>` into its answer, and neither chat page may run them; an unsanitized handler proves the check works. The [security checks index](../testing/README.md#security-and-safety-checks-at-a-glance) lists every such check.
   - The page runs under a Content-Security-Policy: scripts only from the app's own files, with no inline script and no `eval`. Inline styles are allowed, because the DAX editor (Monaco) writes its own styles and has no nonce support. In WebView2, a control in the page proved the policy in force while the editor and the bridge worked (T-04 step 3). [Planned]
 - **Risky changes ask twice** [Planned; decision log row 37]. After the approval card, a risky change gets one more confirmation inside the app before it runs. A user setting can skip the second prompt; the approval card itself always stays. Under the planned tighten-only policy layering (§8.3), an administrator can keep the second prompt on. Which operations count as risky is still to be set (workboard T-23).
 - **Approval gate in code.** Setters refuse disallowed modes; accessors re-check policy.

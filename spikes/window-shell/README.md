@@ -139,12 +139,12 @@ Then the shell and chat approach is recorded as an ADR.
 
 **The question** ([D-22](../../docs/brainstorm/open-questions.md#d-22)): which chat building blocks render our approval cards with the least code and the smallest dependency footprint? Each must take events that the core pushes in (decision log row 38), with no backend server.
 
-**CopilotKit was set aside first, on footprint.** A minimal chat ran with each library around a stand-in AG-UI agent, under a page policy that blocks all network access (2026-11-29, exact versions at least two weeks old):
+**CopilotKit was set aside first, on footprint** (decision log row 41). A minimal chat ran with each library around a stand-in AG-UI agent, under a page policy that blocks all network access (2026-11-29, exact versions at least two weeks old). The setup, the script and its saved results are in [`gate/`](gate/): [`gate/check_gate.py`](gate/check_gate.py) and [`gate/gate-results.json`](gate/gate-results.json).
 
 | | assistant-ui 0.15.36, react-ag-ui 0.1.10 | CopilotKit 1.88.0 |
 |---|---|---|
 | npm packages installed | 111 | 685 |
-| Installed size | 95 MB | 608 MB |
+| Installed size | 89 MB | 474 MB |
 | Script for a minimal chat | 1.4 MB | 17.9 MB, plus 119 KB of styles and about 60 KaTeX font files |
 | Runs with an agent in the page, no server | Yes | Yes (`selfManagedAgents`) |
 | Network requests | None | None in this flow |
@@ -179,6 +179,13 @@ CopilotKit comes back only if assistant-ui fails a must-have.
 | Ports | No listening TCP port at ready, mid-stream or the end |
 
 **Also compared, with no pass mark:** bundle size, the npm packages inside each bundle, and the lines of code each candidate needs of its own.
+
+## How each step is checked before the Windows run
+
+[`headless_check.py`](headless_check.py) runs steps 2, 3 and 4 in **headless Chromium** in the cloud session. It saves its results to [`headless-check.json`](headless-check.json).
+- **What that is:** Chromium is the open-source browser engine inside Chrome and Microsoft Edge, and WebView2, which draws our window, is Edge's engine inside an app. "Headless" means the browser runs with no window, driven by a script (Playwright).
+- **Why:** the cloud session runs Linux, which has neither WebView2 nor a pywebview window. So each step's real page, real Python core and real driver run there, with a small stand-in for pywebview's bridge. Each run is judged by the same checks as that step's measuring script. It catches page and core bugs before a Windows run is spent on them. The 2026-11-29 run used Chromium 158, the same major version as the WebView2 on your PC.
+- **What it can't see:** WebView2 itself, pywebview's real bridge, .NET (where B-03 hid, PH-18), Windows timers and a person's input. Its socket checks see Linux processes. So every pass or fail recorded under Results comes from the Windows runs.
 
 ## Run it on Windows
 
@@ -303,7 +310,7 @@ git push
 
 ## Results
 
-**Step 4: not run on Windows yet.** Checked offline on Linux (2026-11-29):
+**Step 4: not run on Windows yet.** Checked offline on Linux (2026-11-29; [`headless-check.json`](headless-check.json)):
 - Both pages, normal and strict, passed every check `measure_step4.py` applies, in headless Chromium with the real chat core and a stand-in bridge:
   - all 902 events arrived in order;
   - two cards; one write after the approval and none after the decline, whose reason reached the model;

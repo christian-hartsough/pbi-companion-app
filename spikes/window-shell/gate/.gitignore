@@ -1,0 +1,4 @@
+# Made by check_gate.py on each run: copies of the stand-in agent, the test pages and the bundles.
+*/stub-agent.js
+*/index.html
+*/dist/
