@@ -6,7 +6,7 @@
 
 ## Context
 
-The POC uses Anthropic as its primary provider and switches automatically to OpenAI when Anthropic credits run out (if an OpenAI key is set), with Azure OpenAI available as an alternative primary ([feature inventory §21](../feature-inventory.md#21-llm-providers--fallback)). That is convenient for one developer. For an enterprise it causes problems:
+A common pattern in AI apps is to switch providers automatically when one fails: for example, from Anthropic to OpenAI when Anthropic credits run out. That is convenient for one developer. For an enterprise it causes problems:
 
 - **A second data processor, silently.** The fallback sends model metadata, and in Full Model Access model data, to a provider nobody approved for that conversation. Data-processing agreements, vendor-risk reviews and DPIAs are written per processor.
 - **No single kill switch.** Revoking the primary credential does not stop AI usage if a fallback key exists.
@@ -40,7 +40,7 @@ The goal is deliberately unclever: a person, or their IT department, plugs in on
 
 | Option | Outcome | Why |
 |---|---|---|
-| Ordered fallback chain (POC behavior) | Rejected | Silent second processor; bypasses the kill switch; doubles the test matrix. |
+| Ordered fallback chain | Rejected | Silent second processor; bypasses the kill switch; doubles the test matrix. |
 | Fallback after an explicit prompt ("endpoint down, switch to X?") | Rejected for v1 | Still requires a second configured and approved processor, and consent prompts shown under pressure get clicked through. |
 | Several saved endpoint profiles with a manual switcher | Rejected for v1 | A fallback with extra steps. One slot; plugging in a new endpoint replaces it. Might return for developer builds only ([D-16](../brainstorm/open-questions.md#d-16)). |
 | Same endpoint, different model on refusal (server-side `fallbacks`) | Off; open | Keeps the processor but changes the model, and enterprise approvals are often per model. Only some hosts offer it, so behavior would differ by host. Tracked as [D-02](../brainstorm/open-questions.md#d-02). |

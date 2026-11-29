@@ -5,9 +5,9 @@
 | **Status** | Draft v0.1, brainstorm. Not yet reviewed. |
 | **Audience** | Information security · IT and endpoint engineering · data governance and privacy · legal and procurement · BI platform owners (CoE) · AI governance |
 | **Last updated** | 2026-11-26 |
-| **Related** | [Decision log](../decisions.md) · [Feature inventory](../feature-inventory.md) · [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md) · [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) · [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) · [LLM endpoint spec](../architecture/llm-endpoint.md) · [Delivery plan](../plan/delivery-plan.md) · [Open questions](../brainstorm/open-questions.md) |
+| **Related** | [Decision log](../decisions.md) · [Feature list](../feature-list.md) · [ADR-0001](../adr/0001-single-llm-endpoint-no-fallback.md) · [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) · [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) · [LLM endpoint spec](../architecture/llm-endpoint.md) · [Delivery plan](../plan/delivery-plan.md) · [Open questions](../brainstorm/open-questions.md) |
 
-**Tags used below.** **[POC]** exists in the proof of concept, per the feature inventory. **[Planned]** proposed in this brief and not built yet. **[Open]** needs a decision, linked to the backlog.
+**Tags used below.** **[Planned]** proposed in this brief and not built yet; where a spike has tested it, the text says so. **[Open]** needs a decision, linked to the backlog.
 
 ---
 
@@ -126,11 +126,11 @@ CALCULATE (
 
 Classify C1 as at least *Internal*, and as *Confidential* where object names or business logic are sensitive.
 
-**Rendered visuals are data.** Report Studio's screenshot review loop sends images of rendered report pages to the endpoint, and those images show values. The inventory does not tie this to Full Model Access, so it appears to happen in Standard mode too [verify in POC]. This brief proposes treating page screenshots as C2, Tier 2. [Planned: [D-08](../brainstorm/open-questions.md#d-08)]
+**Rendered visuals are data.** Report Studio's screenshot review loop sends images of rendered report pages to the endpoint, and those images show values, in any mode. So page screenshots count as C2, Tier 2. [Planned: [D-08](../brainstorm/open-questions.md#d-08)]
 
 ### 4.2 Egress tiers (dial 1): what may leave the device
 
-| Tier | Name | Content sent | POC equivalent | Enterprise baseline |
+| Tier | Name | Content sent | Matching mode | Enterprise baseline |
 |---|---|---|---|---|
 | 0 | AI off | Nothing | No endpoint configured | Always available |
 | 1 | Metadata | C0, C1, C3 | Standard mode | Default |
@@ -142,7 +142,7 @@ Classify C1 as at least *Internal*, and as *Confidential* where object names or 
 
 ### 4.3 Split local preview from data egress [Planned: [D-07](../brainstorm/open-questions.md#d-07)]
 
-The POC's *Full Model Access* bundles two different things:
+A single *Full Model Access* switch would bundle two different things:
 
 1. **Local preview.** Workshop Preview, Compare outputs and Variable evaluation run DAX queries on the device and show the results to the user. Nothing leaves the device.
 2. **Data egress.** The agent may run DAX queries and read the results, which sends C2 to the endpoint.
@@ -151,7 +151,7 @@ Many organizations will approve the first long before the second. Proposal: two 
 
 ### 4.4 Transparency to the user
 
-- The Context panel shows exactly what accompanies each message, with a per-block token cost, and lets the user remove items. [POC]
+- The Context panel shows exactly what accompanies each message, with a per-block token cost, and lets the user remove items. [Planned]
 - A first-run notice explains what is sent, where, and under which policy. [Planned]
 - Each request's audit record lists the content classes and sizes sent, not the content. Full payload capture is opt-in, for audits. [Planned: [D-10](../brainstorm/open-questions.md#d-10)]
 
@@ -217,9 +217,9 @@ Point the app at an endpoint the organization controls.
 - Runs as the signed-in user. No service account and no elevation at runtime. [Planned: confirm installer requirements, [D-11](../brainstorm/open-questions.md#d-11)]
 - Model access is the user's own Desktop session. The app holds no data-source credentials.
 - Endpoint authentication follows §5.2. Keyless sign-in is preferred for enterprise profiles. [Planned]
-- API keys are stored with Windows DPAPI [POC] or Windows Credential Manager [Planned], and never appear in config files, logs or diagnostics bundles [POC: keys excluded from bundles]. Enterprise profiles cannot read secrets from environment variables. [Planned]
+- API keys are stored in Windows Credential Manager, and never appear in config files, logs or diagnostics bundles. Enterprise profiles cannot read secrets from environment variables. [Planned]
 - Sign-in tokens are cached in the user profile and protected with DPAPI. Entra ID sign-in uses the Windows account broker, so single sign-on and conditional access, including device compliance, apply. [Planned]
-- Release builds do not use plaintext `.env` files. The POC already migrates them into DPAPI storage. [POC, Planned removal]
+- Release builds never read keys from plaintext `.env` files. [Planned]
 
 ### 6.1 Who holds the keys
 
@@ -244,11 +244,11 @@ Keyless access to the first-party Claude API itself is a research item ([D-13](.
 |---|---|---|
 | The configured LLM endpoint | While AI features are in use | HTTPS on 443 |
 | Identity provider | Keyless sign-in only | Token acquisition and refresh |
-| MCP runtime download | First run, POC only | Enterprise builds bundle the server's binary, so there is no download. They never run Microsoft's npm launcher, which installs a missing platform package from npm at run time (§12). [Planned] |
+| MCP server download | Never | The app ships the server's binary, so nothing is downloaded. It never runs Microsoft's npm launcher, which installs a missing platform package from npm at run time (§12). [Planned] |
 | Microsoft, from its MCP server | Whenever the server runs, per its README | Usage data, with no documented off switch. See below. |
 | Microsoft, from WebView2's own processes | Seen in every window-shell spike run (2026-11-28) | HTTPS on 443 to Microsoft addresses, and to servers inside the PC's internet provider's network (likely a content cache). Not from our page, which loads only local files and makes no requests. What these are, and whether the app can turn them off: workboard T-24. [Open] |
 
-Nothing else from our own code: no telemetry, analytics, crash reporting or update checks. [POC]
+Nothing else from our own code: no telemetry, analytics, crash reporting or update checks. [Planned]
 
 **Microsoft's MCP server is the exception.** Its README says: "The software may collect information about you and your use of the software and send it to Microsoft." It documents no way to turn this off (the README on GitHub and in the npm package, read 2026-11-27). Its model connections go to the local Power BI Desktop engine, and, for cloud models, which v1 blocks, to the configured Fabric host. Workboard T-17 finds out what it sends, and whether it still works with its outbound traffic blocked except to localhost. Accepting it or blocking it is [D-24](../brainstorm/open-questions.md#d-24).
 
@@ -264,19 +264,13 @@ Nothing else from our own code: no telemetry, analytics, crash reporting or upda
 
 **Measured in the window-shell spike** (Windows, 2026-11-28): no listening TCP port anywhere in the app's process tree, at start, mid-conversation or the end. A reviewer running `netstat` will still see loopback TCP connection pairs inside the app's Python processes. They are Python's own wake-up channel for its asyncio loop on Windows: CPython builds `socketpair()` from a loopback TCP connection, closes the listener at once and checks the peer (CPython 3.13 source, read 2026-11-28). Nothing listens.
 
-**POC only, until it is retired.** The proof of concept serves its UI from a local Streamlit server in the browser. While it is in use, it must:
-- bind to loopback (`server.address`), because Streamlit otherwise listens on all network interfaces [verify in POC launcher];
-- require a per-launch secret;
-- keep XSRF and CORS protections on, and validate `Host` and `Origin`;
-- turn off Streamlit's usage statistics (`browser.gatherUsageStats`, which is on by default) [verify in POC].
-
 ### 7.4 Local model connection
 
 The MCP server connects to Power BI Desktop's local Analysis Services instance, the same mechanism DAX Studio and Tabular Editor use, so the app adds no new network exposure. Connections to remote XMLA endpoints are blocked by guard policy in v1. [Planned]
 
 ## 8. Governance controls (dial 2): what may change
 
-### 8.1 Authority modes [POC]
+### 8.1 Authority modes
 
 | Mode | Behavior | Enterprise baseline |
 |---|---|---|
@@ -285,13 +279,15 @@ The MCP server connects to Power BI Desktop's local Analysis Services instance, 
 | Auto-approve | Writes land without a prompt; still recorded and mostly undoable. | Disallowed |
 | Studio autonomy | A Studio session pre-approves measure and column writes. | Disallowed for the pilot, then revisited |
 
-The current mode is also given to the model so it knows, for example, that it is read-only. Enforcement stays in code. [POC]
+The current mode is also given to the model so it knows, for example, that it is read-only. Enforcement stays in code. [Planned]
 
 **A possible second layer.** Microsoft's server has its own `--readonly` mode, which "prevents any write operations to your semantic model" (its README, read 2026-11-27). It is set when the server starts, so changing the app's mode would mean restarting the server. T-15 showed that it lists the same tools but refuses every write when called, with a clear message. Whether to use it is still open: it is set at startup, so switching modes means restarting the server. [Open]
 
-### 8.2 Code-enforced gates [POC]
+### 8.2 Code-enforced gates
 
-- **Deny-by-default tool allowlist.** The POC allows 18 Power BI Modeling MCP tools; the product allows 17 at Tier 1, because transactions stay with the app (decision log row 28). The DAX query, trace and security-role tools are excluded unless data access is enabled. Microsoft's `accept_eula` tool is never allowed: a person accepts the license, not the agent (decision log row 23). [Planned]
+All planned for the product. Where a spike has tested an item, it says so.
+
+- **Deny-by-default tool allowlist.** The app allows 17 of Microsoft's tools at Tier 1; transactions stay with the app (decision log row 28). The DAX query, trace and security-role tools are excluded unless data access is enabled. Microsoft's `accept_eula` tool is never allowed: a person accepts the license, not the agent (decision log row 23). [Planned]
 - **Runtime guard.** Every tool call is inspected. Local file, PBIP, TMDL and BIM access through MCP tools is blocked. Writes are rejected unless approved.
 - **Operation-level classification** [Planned; decision log row 26]. Unknown or new operations are refused until we classify them, so a server update can't widen what the AI can do.
 - **No silent cascade deletes** [Planned; decision log rows 27 and 31]. Microsoft's Delete cascades by default, so the app turns that off.
@@ -310,13 +306,11 @@ The current mode is also given to the model so it knows, for example, that it is
 - **Risky changes ask twice** [Planned; decision log row 37]. After the approval card, a risky change gets one more confirmation inside the app before it runs. A user setting can skip the second prompt; the approval card itself always stays. Under the planned tighten-only policy layering (§8.3), an administrator can keep the second prompt on. Which operations count as risky is still to be set (workboard T-23).
 - **Approval gate in code.** Setters refuse disallowed modes; accessors re-check policy.
 - **Standards enforcement.** Measure writes that violate company standards are blocked.
-- **Studio file access.** Studio edits PBIR files directly, so its file operations must be confined to the active project's report folder, with path-traversal checks. [Planned: verify in POC]
+- **Studio file access.** Studio edits PBIR files directly, so its file operations must be confined to the active project's report folder, with path-traversal checks. [Planned]
 
 ### 8.3 Policy layering
 
-**POC.** Policy files (`mode_policy.json`, `guard_policy.json`, standards, skills) live in the app's `standards` folder and can be redirected with environment variables. The guard overlay can only tighten the built-in rules.
-
-**Gap.** Environment variables belong to the user. A user could point the app at a permissive mode policy and switch auto-approve or Full Model Access back on.
+**The risk.** The policy files are the mode policy, the guard overlay, the standards and the skills. The guard overlay can only tighten the built-in rules. But if environment variables could redirect the files, a user could point the app at a permissive mode policy and switch auto-approve or Full Model Access back on: environment variables belong to the user.
 
 **Proposal** [Planned: [D-06](../brainstorm/open-questions.md#d-06)]
 - A machine layer at `%ProgramData%\PBICompanion\policy\`, writable only by administrators and deployable with Intune. An ADMX template later, if Group Policy shops ask for one.
@@ -327,7 +321,7 @@ The current mode is also given to the model so it knows, for example, that it is
 
 ### 8.4 Production protection [Planned]
 
-- **`prod_path_patterns`** (for example `\\fileserver\BI\Production\*` or `*_PROD.pbix`): matching files open read-only and cap egress at Tier 1. Connected-file identity is already path-based, so DEV and PROD copies with the same file name stay distinct. [POC: path-based identity]
+- **`prod_path_patterns`** (for example `\\fileserver\BI\Production\*` or `*_PROD.pbix`): matching files open read-only and cap egress at Tier 1. Connected-file identity is path-based, so DEV and PROD copies with the same file name stay distinct.
 - **Sensitivity labels.** Respect Microsoft Purview sensitivity labels on Power BI files where they can be read; for example, *Highly Confidential* disables Tier 2 or AI entirely. [Open: [D-12](../brainstorm/open-questions.md#d-12), feasibility]
 
 ### 8.5 Kill switches
@@ -335,35 +329,35 @@ The current mode is also given to the model so it knows, for example, that it is
 | Lever | Scope | Speed |
 |---|---|---|
 | Revoke the endpoint route, deployment or role assignment | Everyone | Immediate. With no fallback, there is nothing to route around it. |
-| Policy `disabled_features: ["ai"]` or `["studio"]` | Targeted devices or groups | Next policy sync and app start. [POC: `studio`; Planned: `ai`] |
+| Policy `disabled_features: ["ai"]` or `["studio"]` | Targeted devices or groups | Next policy sync and app start. [Planned] |
 | Uninstall through Intune | Device | Next sync |
 
 ## 9. Change management and recoverability
 
-- Each write takes a pre-change snapshot, writes paired decision and outcome audit events, and re-reads the target to confirm it landed. [POC]
-- One-click undo with drift detection ("edited outside the app, undo anyway?") and undo-newer-first ordering. An undo adds a `Reverted:` entry instead of rewriting history. [POC]
-- Undoable in one click: measures and columns (create, update, delete, rename, move), relationships (create, update, delete, rename), tables (update, rename), calculation items (update). Other operations are recorded with snapshots where possible. [POC]
+- Each write takes a pre-change snapshot, writes paired decision and outcome audit events, and re-reads the target to confirm it landed. [Planned]
+- One-click undo with drift detection ("edited outside the app, undo anyway?") and undo-newer-first ordering. An undo adds a `Reverted:` entry instead of rewriting history. [Planned]
+- Undoable in one click: measures and columns (create, update, delete, rename, move), relationships (create, update, delete, rename), tables (update, rename), calculation items (update). Other operations are recorded with snapshots where possible. [Planned]
 - **Gap:** one approval can produce several writes with no transaction boundary. Proposal: group them as a change set that applies and rolls back as a unit. [Planned]
 - **Gap:** table create and delete are not auto-undoable. [Planned]
 - Desktop changes live in the open model until the user saves the file; Studio changes write PBIR files directly. For `.pbip` projects, source control remains the system of record. The app's undo is a convenience, not a backup.
 
 ## 10. Data at rest and retention
 
-| Store | Location (POC) | Classes | POC | Proposed control |
-|---|---|---|---|---|
-| Chat transcripts (up to 200) | `%LOCALAPPDATA%\PowerBIAgent\reaper.db` | C1, C3, and C2 if Tier 2 was used | Unencrypted SQLite | Retention in days; a "do not keep transcripts" option; encryption at rest or reliance on BitLocker [Open: [D-09](../brainstorm/open-questions.md#d-09)] |
-| Audit log | `...\logs\pbi_agent_tool_audit.jsonl` | C1 payloads, C5 | Unencrypted | Redaction level; Windows Event Log copy (§11) |
-| Action log | `...\logs\pbi_agent_action_log.jsonl` | C5 | Rotates at about 2 MB | Unchanged |
-| Rollback snapshots (50 per file) | `...\snapshots\` | C1 | Unencrypted | Retention aligned with transcripts |
-| Settings | `...\settings.json` | Configuration | n/a | Unchanged |
-| Credentials | `%USERPROFILE%\.pbi_agent\credentials.dat` | C4 | DPAPI-encrypted | Windows Credential Manager [Planned] |
-| Microsoft's MCP server: audit logs and settings | `%LOCALAPPDATA%\Microsoft\powerbi-authoring-mcp\` (`Logs\`, `config.json`) | C5. In T-15 they held no object names, table names, DAX or results, for reads, queries and writes | Written by Microsoft's server. Logs are kept 7 days, without tenant, user or network request fields (its README) | Point the logs at a protected folder with `PBI_MODELING_MCP_AUDIT_LOG_PATH`, and align retention [Open] |
+| Store | Classes | Proposed control |
+|---|---|---|
+| Chat transcripts | C1, C3, and C2 if Tier 2 was used | Retention in days; a "do not keep transcripts" option; encryption at rest or reliance on BitLocker [Open: [D-09](../brainstorm/open-questions.md#d-09)] |
+| Audit log | C1 payloads, C5 | Redaction level; Windows Event Log copy (§11) |
+| Action log | C5 | Rotates at about 2 MB |
+| Rollback snapshots (50 per file) | C1 | Retention aligned with transcripts |
+| Settings | Configuration | None needed |
+| Credentials | C4 | Windows Credential Manager [Planned] |
+| Microsoft's MCP server: audit logs and settings, in `%LOCALAPPDATA%\Microsoft\powerbi-authoring-mcp\` (`Logs\`, `config.json`) | C5. In T-15 they held no object names, table names, DAX or results, for reads, queries and writes | Microsoft's server writes them and keeps logs 7 days, without tenant, user or network request fields (its README). Point the logs at a protected folder with `PBI_MODELING_MCP_AUDIT_LOG_PATH`, and align retention [Open] |
 
-Also proposed: a *Delete all local data* command and an uninstall option to purge everything [Planned]. The diagnostics bundle already excludes keys and makes transcripts opt-in [POC]; add a preview of what will be included before export [Planned].
+Also proposed: a *Delete all local data* command and an uninstall option to purge everything [Planned]. The diagnostics bundle excludes keys, makes transcripts opt-in, and previews what it will include before export [Planned].
 
 ## 11. Logging, audit and monitoring
 
-**POC.** Paired decision and outcome events with call id, duration and status; a runtime-guard audit view; a user action log; one session id across both logs; a diagnostics bundle.
+**Our own logs** [Planned]: paired decision and outcome events with call id, duration and status; a runtime-guard audit view; a user action log; one session id across both logs; a diagnostics bundle.
 
 **Microsoft's server keeps its own audit log:** daily JSON-lines files of audit metadata, kept seven days (its README, read 2026-11-27). It is independent of ours, so it is a second record of what ran. IT can redirect it with `PBI_MODELING_MCP_AUDIT_LOG_PATH`. In T-15 it recorded each read and change as a `ReadByPowerBIMCP` or `ModifiedByPowerBIMCP` event on the model. Each event carries the MCP tool, the operation and the result. It recorded no connection calls.
 
@@ -375,7 +369,7 @@ Also proposed: a *Delete all local data* command and an uninstall option to purg
 
 ## 12. Software supply chain and distribution
 
-**POC.** Pinned dependencies, Dependabot, a CycloneDX SBOM, CI on Windows with Python 3.12 and 3.13, a release workflow gated on the test suite and an executable smoke test, MIT license.
+**In place today:** an MIT license, exact dependency versions with lock files, and repo checks run before every commit.
 
 **Proposed** [Planned]
 - **Signed binaries and installer** (Authenticode), so AppLocker and WDAC publisher rules can allow them.
@@ -401,7 +395,6 @@ Also proposed: a *Delete all local data* command and an uninstall option to purg
 | DOMPurify 3.4.18 | Open source | Cleans the chat page's HTML, as a second layer | MPL-2.0 or Apache-2.0 (its package file, read 2026-11-29) [Planned] |
 | pywebview 6.2.1 | Open source | Native window around the interface | BSD 3-Clause (its package metadata, read 2026-11-28). Chosen by the window-shell spike (decision log row 39) |
 | Monaco Editor 0.57.0 | Microsoft, open source | The DAX editor | MIT. It bundles DOMPurify 3.4.15 (MPL-2.0 or Apache-2.0) and marked 14.0.0 (MIT), per their package files, read 2026-11-28. Built with esbuild 0.28.2 (MIT), which isn't shipped [Planned] |
-| Streamlit | Snowflake | UI in the POC only | Apache 2.0; retired by [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
 | Python | Python Software Foundation | Runtime, bundled | PSF license |
 
 ## 13. AI-specific risks and controls
@@ -437,14 +430,14 @@ Mapped to the OWASP Top 10 for LLM Applications (2025).
 
 | Risk | Preliminary rating | Mitigation | Status |
 |---|---|---|---|
-| Prompt injection through model content steers proposals | Medium | Human approval is the backstop; no auto-approve in the baseline; untrusted-content framing | POC and Planned |
+| Prompt injection through model content steers proposals | Medium | Human approval is the backstop; no auto-approve in the baseline; untrusted-content framing | Planned |
 | Metadata itself is sensitive | Medium | Classify C1; approve the endpoint for it; production caps | Planned |
 | Client-side controls defeated by a local admin | Medium | Hard controls at the endpoint, gateway and network | By design (§3.2) |
 | Multi-write proposals have no transaction boundary | Medium | Change sets | Planned |
 | Hung tool calls are not detected live | Low | Watchdog, timeout and cancel | Planned |
 | An MCP tool error ends the agent turn | Low | Let the agent read the error and correct itself | Planned |
 | History and Undo need the Desktop bridge and a saved file | Low | Bundle the bridge; prompt to save | Planned |
-| Report usage outside the open report is invisible | Low | Bloat findings labeled advisory | POC |
+| Report usage outside the open report is invisible | Low | Bloat findings labeled advisory | Planned |
 | An endpoint outage stops AI features | Accepted | Local features continue; high availability through a gateway | By design (ADR-0001) |
 
 ## 16. Operations and support
@@ -453,7 +446,7 @@ Mapped to the OWASP Top 10 for LLM Applications (2025).
 - **Incident response:** pull a kill switch (§8.5), collect the diagnostics bundle, reconstruct actions from the audit trail.
 - **Failure behavior:** endpoint failures are classified and shown on the endpoint card; the app never reroutes ([spec §9](../architecture/llm-endpoint.md#9-failure-handling)).
 - **Accessibility:** target WCAG 2.2 AA and produce an Accessibility Conformance Report (VPAT) for procurement. [Planned]
-- **User guidance:** the in-app guide and *How this app works* [POC]; an acceptable-use notice on first run [Planned].
+- **User guidance:** the in-app guide, *How this app works*, and an acceptable-use notice on first run. [Planned]
 
 ## 17. Rollout path
 

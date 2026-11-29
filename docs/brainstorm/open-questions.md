@@ -9,7 +9,7 @@ The decision backlog. Each item lists options, a recommendation and a status. Wh
 | [D-01](#d-01) | Which endpoints can be plugged in: Claude on any host, or any LLM? | Claude now; ChatGPT version later | Decided: [ADR-0004](../adr/0004-claude-first-chatgpt-later.md) |
 | [D-02](#d-02) | Allow same-endpoint model fallback when the model refuses? | No, keep it off | Open |
 | [D-03](#d-03) | Product and agent names | Decide before the first build | Open |
-| [D-04](#d-04) | UI shell: keep Streamlit or move to a desktop shell? | A native desktop app: Python core + TypeScript interface in a WebView2 window | Decided: [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
+| [D-04](#d-04) | UI shell: Streamlit or a desktop shell? | A native desktop app: Python core + TypeScript interface in a WebView2 window | Decided: [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
 | [D-05](#d-05) | How does the app talk to the model: official SDKs with our own loop, or Pydantic AI on top of them? | Pydantic AI on the official SDKs: every check passed (2026-11-28) | Decided: [ADR-0005](../adr/0005-model-layer-pydantic-ai.md) |
 | [D-06](#d-06) | Machine policy delivery: ProgramData JSON, registry/ADMX, or both? | JSON first | Proposed |
 | [D-07](#d-07) | Split Full Model Access into local preview and data egress? | Yes | Proposed |
@@ -56,12 +56,12 @@ The Claude API, and the Anthropic-operated cloud hosts, can reroute a refused re
 <a id="d-03"></a>
 ### D-03: Names
 
-The POC is *Reaper*, with an agent called *Jack* and scythe artwork. This repo is *pbi-companion-app*. A tool named Reaper may have a harder time at a change advisory board than its controls deserve. Options: keep Reaper and Jack; PBI Companion with Jack; something new.
+The working title is *PBI Companion*, and this repo is *pbi-companion-app*. The agent has no name yet. A name should read well in a demo, and at a change advisory board if an enterprise adopts it later. Options: keep PBI Companion; something new.
 
 <a id="d-04"></a>
 ### D-04: UI shell
 
-**Decided 2026-11-27: a native desktop app** ([ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)), called "Option B" during the discussion. A Python core plus a TypeScript interface in a native WebView2 window, with no listening port. Streamlit is retired from the product. Why: Streamlit is a local web server in a browser tab, its rerun model fights a streaming agent, the hardest interface pieces already bypass it, and it is heavy to package. The window shell itself is [D-21](#d-21).
+**Decided 2026-11-27: a native desktop app** ([ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)), called "Option B" during the discussion. A Python core plus a TypeScript interface in a native WebView2 window, with no listening port. Streamlit is ruled out. Why: it is a local web server in a browser tab, its rerun model fights a streaming agent, the hardest interface pieces would bypass it, and it is heavy to package. The window shell itself is [D-21](#d-21).
 
 <a id="d-05"></a>
 ### D-05: How the app talks to the model
@@ -79,8 +79,8 @@ This layer sits between our safety code and the model: every tool call the model
 | 5 | Every Claude host | Claude API, Foundry, Bedrock, Vertex, Claude Platform on AWS, Claude on Google Cloud, gateways. |
 | 6 | ChatGPT version later | A second provider must fit without touching governance code. |
 | 7 | Audit and debugging | Exact requests and responses for audit records and support. Fewer layers make this easier. |
-| 8 | Dependencies and churn | Every package goes into the security review (SBOM) and needs updating. The POC already groups its LangChain updates in Dependabot ([inventory §25](../feature-inventory.md#25-developer--build--ci-features)). |
-| 9 | Porting the POC | The POC uses LangChain, but most of its value (guard, approvals, snapshots) is our own code either way. |
+| 8 | Dependencies and churn | Every package goes into the security review (SBOM) and needs updating. |
+| 9 | Our own governance code | The guard, approvals and snapshots are our own code on either route. |
 
 **The options against those factors:** see [Official SDKs vs. Pydantic AI](../architecture/model-layer-sdks-vs-pydantic-ai.md), researched 2026-11-27. Pydantic AI runs on top of the same official Claude clients, so the choice is about who runs the agent loop and what comes built in. LangChain is off the shortlist: it puts the most layers between our safety code and the model, and adds nothing the other two lack.
 

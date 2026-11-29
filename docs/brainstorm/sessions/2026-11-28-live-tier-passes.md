@@ -27,7 +27,7 @@
 
 The probe ran on Windows. Full findings and a draft operation classification are in [Microsoft's MCP server: its tools, and how we govern them](../../architecture/mcp-tool-surface.md).
 
-- **The server:** 21 tools in both modes. `--readonly` changes nothing in the list, and the POC's `--skip-confirmation` still starts it.
+- **The server:** 21 tools in both modes. `--readonly` changes nothing in the list, and the undocumented `--skip-confirmation` still starts it.
 - **Operations are free text** in one `request` object per tool, so the guard classifies every operation itself. Unknown operations are refused [Proposed].
 - **Things to govern** that the fake didn't show:
   - batch writes;
@@ -251,7 +251,7 @@ Decision log row 32. When the AI proposes deleting something that other calculat
 
 ## 2026-11-29: the personal version first; step 4 built
 
-- **Decision log row 40:** the personal version comes first. Enterprise-only work is parked as *Later: enterprise* on the workboard (T-06, T-07, T-16, T-17, T-24), and nothing built now may rule it out.
+- **Decision log row 40:** the personal version comes first. Enterprise-only work is parked as *Later: enterprise* on the workboard (T-07, T-16, T-17, T-24), and nothing built now may rule it out.
 - **Step 4, CopilotKit set aside on footprint.** A minimal chat with each library, around a stand-in agent, with all network access blocked:
   - CopilotKit 1.88.0 took 685 packages and a 17.9 MB script, and its dependency Scarf reports installs by default;
   - assistant-ui took 111 packages and 1.4 MB;
@@ -307,6 +307,18 @@ You asked whether three things were recorded: the CopilotKit logic, the headless
 - **D-22 decided, decision log row 43:** the chat page is our own. [ADR-0006](../../adr/0006-window-shell-and-chat-page.md) is accepted, and T-04 is done.
 - **Decision log row 44:** this is a show-and-tell personal project, and the repo is structured as a public demo. Enterprise use may come later, and comes second.
   - **R-11** now says everything committed must be fit to publish, including none of an employer's internal details.
-  - **A first sweep** found the POC's internal location in the feature inventory, now removed from the files, though it's still in the history. The inventory itself, and the names Reaper and Jack, come from the POC, whose files live on a work SharePoint. Whether those can be public is your call: task T-27.
+  - **A first sweep** removed an internal location from the feature list. Older commits still hold it: task T-27.
   - **The repo is private today,** so nothing has been exposed.
-- **Next:** T-12, the core's model layer, as the first product code, laid out for a public reader. And your answer on the POC for T-27.
+- **Next:** T-12, the core's model layer, as the first product code, laid out for a public reader.
+
+## The project stands on its own
+
+- **Decision log row 45:** the project is standalone and personal. The feature list is your own ideas, no code comes from elsewhere, and the repo carries no names, paths or details of any earlier work.
+- **What changed in the files:**
+  - The feature list, now [`docs/feature-list.md`](../../feature-list.md), keeps every feature idea, minus earlier names, file paths, environment variables and build details. The agent is "the agent" until it has a name (D-03).
+  - The security brief's status tags are now only **[Planned]** and **[Open]**. Its data-store table and supply-chain section describe this app's plans.
+  - ADR-0002 is amended: the DAX editor and the model map are built fresh. ADR-0001's context explains provider fallback in general terms.
+  - Rule R-06, pothole PH-02 and task T-06 are retired: they only applied to checking claims against earlier code.
+  - The real-server probe calls its extra run "the undocumented flag". Its saved results use the same name; the values are unchanged.
+- **Still in older commits:** the git history keeps the earlier text. T-27 chooses how the repo goes public: a fresh repo from a clean snapshot, or this one with its history rewritten.
+- **Checks:** a sweep of every tracked file finds no earlier names or paths. 60 of 60 limit tests, and the three repo checks, pass.

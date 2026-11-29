@@ -1,6 +1,6 @@
 # PBI Companion
 
-> Working title. The proof of concept was called **Reaper** and its agent **Jack**. Naming is an open question ([D-03](docs/brainstorm/open-questions.md#d-03)).
+> Working title. Naming is an open question ([D-03](docs/brainstorm/open-questions.md#d-03)).
 
 A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-model and report changes, Microsoft's Power BI Modeling MCP server executes them, and the app governs every call.
 
@@ -26,7 +26,7 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 | [`WORKBOARD.md`](WORKBOARD.md) | **Start here:** prioritized tasks, bugs, potholes (lessons learned) and our working rules. |
 | [`docs/decisions.md`](docs/decisions.md) | Every decision so far, and why, in one table. |
 | [`docs/plan/delivery-plan.md`](docs/plan/delivery-plan.md) | Build plan for the native desktop app and the future Strict (cloud PC) tier. |
-| [`docs/feature-inventory.md`](docs/feature-inventory.md) | Baseline feature inventory imported from the POC: the "what". |
+| [`docs/feature-list.md`](docs/feature-list.md) | The feature list: what the app aims to do. |
 | [`docs/enterprise/enterprise-readiness-brief.md`](docs/enterprise/enterprise-readiness-brief.md) | The document a security, IT or governance reviewer reads to approve the app. |
 | [`docs/architecture/llm-endpoint.md`](docs/architecture/llm-endpoint.md) | Spec for the plug-in endpoint: hosts, auth, preflight, failure behavior. |
 | [`docs/architecture/open-webui-vs-native-desktop-app.md`](docs/architecture/open-webui-vs-native-desktop-app.md) | Open WebUI vs. our app: differences, pros and cons, and interim guidance for people using Open WebUI today. |
@@ -52,7 +52,7 @@ idea -> open question (D-xx) -> decision (decision log + ADR if big) -> spec -> 
 ```
 
 - The working rules, priorities and lessons learned are in [WORKBOARD.md](WORKBOARD.md#5-working-rules).
-- Status tags used across the docs: **[POC]** exists in the proof of concept, **[Planned]** proposed and not built, **[Open]** needs a decision, **[verify in POC]** not yet checked against the POC's code.
+- Status tags used across the docs: **[Planned]** proposed and not built, **[Open]** needs a decision.
 
 ## Checks
 

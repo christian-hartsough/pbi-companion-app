@@ -147,15 +147,15 @@ After the last attempt the turn ends cleanly. The endpoint card shows the class 
 
 ## 10. What keeps working without the endpoint
 
-Section numbers refer to the [feature inventory](../feature-inventory.md).
+Section numbers refer to the [feature list](../feature-list.md).
 
 | Needs the endpoint | Works without it |
 |---|---|
 | Chat (§4) and the Mini messenger (§16) | Connection management (§3) |
-| Health *Fix these with Jack* and *Ask for a read* (§15) | Workshop Rolodex, Focus, Compare, Apply, Reset (§6) |
+| Health *Fix these with the agent* and *Ask for a read* (§15) | Workshop Rolodex, Focus, Compare, Apply, Reset (§6) |
 | Model Skills runs (§10) | DAX editor autocomplete and diagnostics (§7) |
 | Report Studio (§11) | Validation and style-guide checks (§8) |
-| *Ask Jack*, *Explain change*, *Create Relationship with Jack* | Preview, Compare outputs and Variables, which are local DAX queries, if policy allows local preview (§9) |
+| *Ask the agent*, *Explain change*, *Create relationship with the agent* | Preview, Compare outputs and Variables, which are local DAX queries, if policy allows local preview (§9) |
 | | Session History, Undo, Action log (§12) |
 | | Model map (§13) and the Relationship precheck (§14) |
 | | Health scorecard and exports (§15) |
