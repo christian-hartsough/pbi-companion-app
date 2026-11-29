@@ -29,12 +29,15 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 | ID | Task | Pri | Status | Needs | Links |
 |---|---|---|---|---|---|
-| T-12 | Set up the core's model layer per ADR-0005. The endpoint adapter is the only provider import. The governance package (checkpoint, approval ledger, hooks, real-server policy) is promoted from the spike. Dependencies are pinned, the tool list is cached (row 30), and the server starts with documented flags only (row 29). The fake Claude and fake MCP server are the contract-test rig. Events reach the window by push (row 38) | P1 | Todo | T-04, which shapes the core's command and event API | [ADR-0005](docs/adr/0005-model-layer-pydantic-ai.md), [limit tests](spikes/pydantic-ai-limits/README.md) |
+| T-28 | Core, next slice: read the endpoint profile from a file and the key from Windows Credential Manager (never from a file), run the preflight and show the capability card, and write the real instructions for the model (modes, what it may not do, how it asks for approval) | P1 | Todo | | [Endpoint spec](docs/architecture/llm-endpoint.md), [core README](core/README.md#whats-not-here-yet) |
+| T-29 | Promote the window-shell spike's fake of Microsoft's server, which speaks its real request shape, into the rig. Then run the whole session end to end under Microsoft's policy, not the rig's own | P1 | Todo | | [core README](core/README.md#whats-not-here-yet) |
+| T-30 | Core: a snapshot and undo store (decision log rows 26 to 28 and 31), and the audit log on disk with redaction levels. The checkpoint already takes a fail-closed snapshot and records paired events, in memory | P1 | Todo | | [Brief §9 to §11](docs/enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) |
+| T-31 | Build the app shell (phase 3, first step): the window's entry point, the push of the session's events into the page with `run_js` (the spike's `Pusher`), startup with the window first and the core loading behind it, and the chat page and DAX editor moved out of the spikes into `interface/` | P1 | Todo | T-28 for a real model | [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md), [core README](core/README.md#whats-not-here-yet) |
 | T-27 | Ready the repo to go public as a demo (decision log row 44). A landing README for public readers: what it is, what's worth a look, its status and how to run it. The files no longer refer to any earlier work (decision log row 45), but older commits still do, so choose how it goes public: a fresh public repo from a clean snapshot, or this one with its history rewritten. Screenshots once the app runs | P1 | Todo | Your choice of how it goes public | [Row 44](docs/decisions.md) |
 | T-03 | Tag every feature in the feature list as v1, later or cut | P1 | Todo | | [Feature list](docs/feature-list.md) |
 | T-26 | Accessibility of the interface: keyboard and screen reader use of the chat page, the approval cards and the DAX editor. First an automated scan in the headless check (axe-core 4.14.0, dev-only, MPL-2.0), then a pass with Windows Narrator. Not part of the D-22 comparison: the approval card is our own component on either page | P2 | Todo | Your go-ahead to add axe-core as a dev-only dependency | [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md) |
 | T-16 | Vet keyless enterprise sign-in end to end: Entra ID through the Windows broker (MSAL) to a real Claude deployment in Microsoft Foundry, with the endpoint locked by machine policy | P2 | Later: enterprise | An Azure tenant with a Foundry Claude deployment, and admin rights for the app registration | [Brief §6.1](docs/enterprise/enterprise-readiness-brief.md#61-who-holds-the-keys) |
-| T-05 | Add CI that runs the repo checks and the offline limit suite on every push. Later: the live tier in CI, signing in with a federated pipeline identity (OIDC), so no person holds a key | P2 | Todo | | [R-07](#5-working-rules) |
+| T-05 | Add CI that runs the repo checks and the core's offline suite (`core/`, plus the window-shell tests) on every push. Later: the live tier in CI, signing in with a federated pipeline identity (OIDC), so no person holds a key | P2 | Todo | | [R-07](#5-working-rules) |
 | T-07 | Confirm the license and support status of Microsoft's Power BI Modeling MCP server and the Desktop bridge CLI. Partly answered from the server's package (2026-11-27): generally available since 1.0.0; the package files say MIT, but use requires accepting a separate Microsoft license. Left: read that license's terms, find the support channel, check the bridge CLI | P2 | Later: enterprise | | [Brief §12](docs/enterprise/enterprise-readiness-brief.md#12-software-supply-chain-and-distribution) |
 | T-17 | Find out what Microsoft's MCP server sends to Microsoft, and whether it can be stopped: look for documentation or ask Microsoft, watch the server's network connections, and test whether it still works with outbound traffic blocked except localhost (v1 only uses the local Desktop engine) | P2 | Later: enterprise | The Windows machine | [D-24](docs/brainstorm/open-questions.md#d-24), [brief §7.1](docs/enterprise/enterprise-readiness-brief.md#71-outbound-connections) |
 | T-20 | Cut the tool-definition cost (31,835 tokens per request at Tier 1). Caching is decided (row 30); add a live test that the real tool list reads from cache. Then measure: trimming the fields the server fills itself from write schemas, and loading heavy tools on demand (tool search). Every change goes through the policy and probe tests | P2 | Todo | ADR-0005 accepted | [Tool surface §1](docs/architecture/mcp-tool-surface.md#1-what-the-server-reports) |
@@ -67,6 +70,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-27 | Brief corrected from Microsoft's MCP server package: usage data to Microsoft (§1, §7.1), its own audit log (§10, §11), GA status, license and launcher (§12), row limits (§4.2) | PH-11, decision log rows 22-23 |
 | 2026-11-29 | **T-04:** the window-shell spike. pywebview passed all four pass/fail tests (row 39), and step 4 chose our own chat page over assistant-ui (row 43). The shell, the bridge, the page policy, the chat page and the editor are recorded in ADR-0006 | [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md), [spike results](spikes/window-shell/README.md#results) |
 | 2026-11-29 | The repo stands on its own: no names, paths or details of any earlier work, in any tracked file (decision log row 45). Older commits still hold them (T-27) | [Session notes](docs/brainstorm/sessions/2026-11-28-live-tier-passes.md#the-project-stands-on-its-own) |
+| 2026-11-29 | **T-12 (first slice):** the core exists. The spike's governance, endpoint adapter and Power BI policy moved into `core/`, with prompt caching on every request (row 30), a pinned and quiet launch of Microsoft's server (rows 23 and 29), the session the window talks to (rows 36 and 38) and the contract-test rig. 77 offline tests. What's left is T-28 to T-30 | [core README](core/README.md), decision log row 46 |
 
 ## 2. Decisions waiting
 
@@ -134,7 +138,7 @@ Things that bit us, or nearly did, and the rule each one produced.
 
 **Facts and claims**
 - **R-05** Claims about outside products carry a source and a date. Unverified claims are labeled as such ([PH-05](#4-potholes)).
-- **R-07** If a rule can be checked by a script, write the check. Today that's `tools/validate_config.py`, `tools/check_links.py`, `tools/check_test_catalog.py`, and the Pydantic AI limit suite (`spikes/pydantic-ai-limits`), which is rerun whenever the model layer or its versions change. The no-port smoke test comes later.
+- **R-07** If a rule can be checked by a script, write the check. Today that's `tools/validate_config.py`, `tools/check_links.py`, `tools/check_test_catalog.py`, and the core's suite (`core/tests`, which began as the Pydantic AI limit suite), which is rerun whenever the model layer or its versions change. The no-port smoke test comes later.
 
 **Testing**
 - **R-15** Every test is documented in the [test catalog](docs/testing/README.md): what it proves, the requirement it covers, and its latest result. `tools/check_test_catalog.py` enforces it.
@@ -160,6 +164,8 @@ python tools/validate_config.py
 python tools/check_links.py
 python tools/check_test_catalog.py
 ```
+
+When `core/` changed, also `cd core && python -m pytest`.
 
 ## 6. Session notes
 

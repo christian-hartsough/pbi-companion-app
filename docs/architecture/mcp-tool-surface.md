@@ -2,7 +2,7 @@
 
 - **Source:** the read-only probe of `@microsoft/powerbi-modeling-mcp` 1.0.1, run on Windows on 2026-11-28. The raw report is [`real-mcp-tools.json`](../../spikes/pydantic-ai-limits/windows/real-mcp-tools.json); this is workboard T-15, step 1.
 - **Status:** decided for v1 (decision log rows 26 to 30); the classes can still be refined. The classification is checked against the real tool list (step 1), real reads and refusals (step 2) and real governed writes (step 3), all on Windows on 2026-11-28.
-- **Code:** the classification is implemented in [`harness/real_surface.py`](../../spikes/pydantic-ai-limits/harness/real_surface.py) and checked offline by [`tests/test_real_surface_policy.py`](../../spikes/pydantic-ai-limits/tests/test_real_surface_policy.py). That test reads the probe report, so every operation the server lists must have a class. [`windows/probe_real_reads.py`](../../spikes/pydantic-ai-limits/windows/probe_real_reads.py) runs it against the real server (step 2).
+- **Code:** the classification is implemented in [`core/companion/powerbi/policy.py`](../../core/companion/powerbi/policy.py) and checked offline by [`core/tests/test_powerbi_policy.py`](../../core/tests/test_powerbi_policy.py). That test reads the probe report, so every operation the server lists must have a class. [`windows/probe_real_reads.py`](../../spikes/pydantic-ai-limits/windows/probe_real_reads.py) runs it against the real server (step 2).
 
 ## 1. What the server reports
 

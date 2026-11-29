@@ -1,0 +1,10 @@
+# Exact versions the core's tests pass against (set 2026-11-27, checked 2026-11-29). Upgrade deliberately and re-run
+# the suite: Pydantic AI 2.x changes APIs between releases (see spikes/pydantic-ai-limits/README.md, "What we learned").
+pydantic-ai-slim[anthropic,mcp,ag-ui]==2.76.0
+ag-ui-protocol==1.0.0
+anthropic==2.14.0
+mcp==2.3.0
+fastmcp-slim==4.2.6
+jsonschema==4.26.0
+pytest==9.2.0
+anyio==4.16.0

@@ -31,7 +31,7 @@ from typing import Any  # noqa: E402
 import webview  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-LIMITS = HERE.parent / "pydantic-ai-limits"  # the harness: governance prototype and endpoint adapter
+CORE = HERE.parent.parent / "core"  # the Python core: governance, endpoint adapter and the Power BI policy
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 
 
@@ -90,14 +90,14 @@ def inline_page() -> str:
 def load_core() -> dict[str, Any]:
     """Import the model layer the way the app will: Pydantic AI, the Anthropic SDK, the MCP client, our governance."""
     if not getattr(sys, "frozen", False):
-        sys.path.insert(0, str(LIMITS))
+        sys.path.insert(0, str(CORE))
     started = time.perf_counter()
     import pydantic_ai  # noqa: F401
     from pydantic_ai.mcp import MCPToolset  # noqa: F401
 
-    from harness.endpoint import build_model  # noqa: F401
-    from harness.governance import GovernedToolset  # noqa: F401
-    from harness.real_surface import RealSurfaceGovernance  # noqa: F401
+    from companion.endpoint import build_model  # noqa: F401
+    from companion.governance import GovernedToolset  # noqa: F401
+    from companion.powerbi.policy import PowerBIGovernance  # noqa: F401
     return {"core_import_s": round(time.perf_counter() - started, 2)}
 
 

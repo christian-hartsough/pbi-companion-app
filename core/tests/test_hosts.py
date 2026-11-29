@@ -17,12 +17,12 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
-from harness.fake_anthropic import Turn, text
-from harness.scenario import BASE_PROFILE, rig
+from rig.fake_anthropic import Turn, text
+from rig.scenario import BASE_PROFILE, rig
 
 pytestmark = pytest.mark.anyio
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = json.loads((REPO_ROOT / "config/schema/endpoint.schema.json").read_text(encoding="utf-8"))
 
 

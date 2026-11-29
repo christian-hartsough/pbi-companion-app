@@ -17,9 +17,10 @@ import pytest
 from pydantic_ai import Agent, DeferredToolRequests, DeferredToolResults
 from pydantic_ai.exceptions import ModelAuthenticationError
 
-from harness.endpoint import build_model
-from harness.governance import Governance, GovernanceHooks, GovernedToolset
-from harness.scenario import make_agent, pbi_toolset, profile_with, read_log, stream_run
+from companion.endpoint import build_model
+from companion.governance import GovernanceHooks, GovernedToolset
+from rig.fake_policy import RigGovernance
+from rig.scenario import make_agent, pbi_toolset, profile_with, read_log, stream_run
 
 LIVE = os.environ.get("RUN_LIVE") == "1"
 KEY = os.environ.get("ANTHROPIC_API_KEY")
@@ -42,7 +43,7 @@ LONG_INSTRUCTIONS = "You review Power BI measures.\n" + STANDARD * 90
 
 @needs_key
 async def test_live_approval_round_trip(tmp_path):
-    gov = Governance()
+    gov = RigGovernance()
     model, settings = build_model(PROFILE, api_key=KEY)
     log = tmp_path / "pbi-actions.jsonl"
     agent = make_agent(model, GovernedToolset(wrapped=pbi_toolset(log), gov=gov), settings, hooks=GovernanceHooks(gov=gov))
@@ -64,7 +65,6 @@ async def test_live_approval_round_trip(tmp_path):
 @needs_key
 async def test_live_prompt_caching_reads_on_the_second_request():
     model, settings = build_model(PROFILE, api_key=KEY)
-    settings["anthropic_cache_instructions"] = True
     agent = Agent(model, instructions=LONG_INSTRUCTIONS, model_settings=settings)
     try:
         await agent.run("Reply with the single word OK.")

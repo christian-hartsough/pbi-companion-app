@@ -1,6 +1,6 @@
 """Endpoint adapter: turns one endpoint profile into one Pydantic AI model.
 
-This is the only module in the harness that imports a provider SDK (ADR-0004). It builds exactly
+This is the only module in the core that imports a provider SDK (ADR-0004, ADR-0005 rule 5). It builds exactly
 one Claude client from one profile (ADR-0001): no fallback model, no second client, no server-side
 `fallbacks`. Profiles use the same shape as config/schema/endpoint.schema.json.
 
@@ -75,12 +75,18 @@ def build_client(profile: dict[str, Any], *, base_url_override: str | None = Non
 def build_model(profile: dict[str, Any], *, base_url_override: str | None = None,
                 request_log: list[dict[str, Any]] | None = None,
                 api_key: str | None = None) -> tuple[AnthropicModel, AnthropicModelSettings]:
-    """The single model for this endpoint, plus the request settings the profile asks for."""
+    """The single model for this endpoint, plus the request settings the profile asks for.
+
+    The tool list and the instructions are cached on every request (decision log row 30): Microsoft's tool
+    definitions alone are about 32,000 tokens, and a cached repeat costs about a tenth. `True` means the
+    default five-minute lifetime, which each request that reads the cache extends.
+    """
     client = build_client(profile, base_url_override=base_url_override, request_log=request_log, api_key=api_key)
     model = AnthropicModel(profile["model"], provider=AnthropicProvider(anthropic_client=client))
     request = profile.get("request", {})
     settings = AnthropicModelSettings(max_tokens=request.get("max_output_tokens", 64000),
-                                      anthropic_thinking={"type": "adaptive"})
+                                      anthropic_thinking={"type": "adaptive"},
+                                      anthropic_cache_tool_definitions=True, anthropic_cache_instructions=True)
     if "effort" in request:
         settings["anthropic_effort"] = request["effort"]
     return model, settings

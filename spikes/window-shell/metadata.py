@@ -2,7 +2,7 @@
 
 The app picks the Desktop model and connects to it (decision log row 28), then lists tables, columns, measures
 and the model's own DAX functions. Every call is checked against the real server's operation classes first
-(harness/real_surface.py): anything but a metadata read is refused before it reaches the server. The server also
+(companion/powerbi/policy.py): anything but a metadata read is refused before it reaches the server. The server also
 runs with --readonly, as a second layer.
 
 Microsoft's server replies {"operation", "message", "data"} (T-15 step 2). Step 3's first Windows run (2026-11-28)
@@ -29,12 +29,13 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 HERE = Path(__file__).resolve().parent
-LIMITS = HERE.parent / "pydantic-ai-limits"
-for folder in (LIMITS, LIMITS / "windows"):  # the real-server policy, and T-15's connection helpers
+CORE = HERE.parent.parent / "core"  # the real-server policy
+PROBES = HERE.parent / "pydantic-ai-limits" / "windows"  # T-15's connection helpers
+for folder in (CORE, PROBES):
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
 
-from harness.real_surface import READ, classify  # noqa: E402
+from companion.powerbi.policy import READ, classify  # noqa: E402
 
 # Lists default to 200 items on Microsoft's server ("maxResults ... Default: 200", its tool schema, 1.0.1).
 LIST_LIMIT = 5000

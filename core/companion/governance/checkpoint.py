@@ -1,133 +1,38 @@
-"""Prototype of the app's governance layer: the single checkpoint every tool call passes through.
+"""The checkpoint: the single place every tool call passes through before it reaches Power BI.
 
-Spike code. It exists to find out whether Pydantic AI's toolset hooks can carry the controls in
-the Enterprise Readiness Brief (§4 egress tiers, §8 governance) and ADR-0001. It deliberately
-imports nothing provider-specific (ADR-0004): the same layer must work for Claude now and a
-ChatGPT version later.
-
-Controls implemented here:
+It implements the controls in the Enterprise Readiness Brief (§4 egress tiers, §8 governance) and ADR-0001:
 - deny-by-default tool visibility, with data tools hidden below egress tier 2;
 - argument-level classification (one Power BI tool both reads and writes) and a runtime guard;
 - mode and policy re-checked when a call executes, not only when it was proposed;
 - an approval ledger of our own, bound to the exact arguments and usable once;
 - a pre-change snapshot that fails closed, a per-tool timeout, and paired audit events.
+
+What counts as a read, a write or data is a policy, supplied by a subclass of `Governance`: Microsoft's real
+server has one (`companion.powerbi.policy`), and the test rig has one for its fake server. This module imports
+nothing provider-specific (ADR-0004): the same layer works for Claude now and a ChatGPT version later.
 """
 
 from __future__ import annotations
 
 import asyncio
-import hashlib
-import json
 import time
+from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from pydantic_ai import ApprovalRequired, RunContext, ToolApproved, ToolDenied, ToolFailed, ToolsetTool, WrapperToolset
+from pydantic_ai import ApprovalRequired, RunContext, ToolFailed, ToolsetTool, WrapperToolset
 from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.exceptions import OutputTokenLimitExceeded
 
+from .audit import AuditLog
+from .ledger import ApprovalLedger
+
 Mode = Literal["read_only", "standard", "auto_approve"]
 
-# How the fake Power BI tools are classified. In the product this comes from policy files.
-WRITE_OPERATIONS: dict[str, set[str]] = {"measure_operations": {"create", "update", "delete"}}
-DATA_TOOLS = {"dax_query_operations"}  # tools whose results are model data (class C2)
-ALLOWLIST = {"measure_operations", "dax_query_operations", "connection_operations", "hang_for_test"}
-
-
-def _normalized(args: dict[str, Any]) -> dict[str, Any]:
-    """Drop unset (None) arguments so the same call digests the same before and after validation."""
-    return {key: value for key, value in args.items() if value is not None}
-
-
-def args_digest(tool_name: str, args: dict[str, Any]) -> str:
-    """A stable fingerprint of exactly what a call would do."""
-    payload = json.dumps({"tool": tool_name, "args": _normalized(args)}, sort_keys=True, default=str)
-    return hashlib.sha256(payload.encode()).hexdigest()
-
 
 @dataclass
-class ApprovalLedger:
-    """Our own record of what a person approved: bound to the call ID and the exact arguments, single use.
-
-    Pydantic AI's `tool_call_approved` flag only says that the resume path *claimed* approval.
-    A write runs only if this ledger agrees, so a bug or a forged resume can't approve on its own.
-    """
-
-    pending: dict[str, tuple[str, str]] = field(default_factory=dict)  # call_id -> (tool, digest shown to the person)
-    approved: dict[str, str] = field(default_factory=dict)             # call_id -> digest the person approved
-    consumed: set[str] = field(default_factory=set)
-
-    def request(self, call_id: str, tool_name: str, args: dict[str, Any]) -> str:
-        digest = args_digest(tool_name, args)
-        self.pending[call_id] = (tool_name, digest)
-        return digest
-
-    def approve(self, call_id: str, *, override_args: dict[str, Any] | None = None) -> ToolApproved | bool:
-        """Called only by the UI path, when a person clicks Approve (optionally after editing the change)."""
-        tool_name, shown_digest = self.pending[call_id]
-        if override_args is None:
-            self.approved[call_id] = shown_digest
-            return True
-        self.approved[call_id] = args_digest(tool_name, override_args)
-        return ToolApproved(override_args=override_args)
-
-    def deny(self, call_id: str, message: str) -> ToolDenied:
-        self.pending.pop(call_id, None)
-        return ToolDenied(message)
-
-    def consume(self, call_id: str, tool_name: str, args: dict[str, Any]) -> str | None:
-        """Return None if the call may run (and mark the approval used); otherwise why it may not."""
-        if call_id in self.consumed:
-            return "this approval was already used"
-        expected = self.approved.get(call_id)
-        if expected is None:
-            return "no matching human approval"
-        if expected != args_digest(tool_name, args):
-            return "the arguments differ from what was approved"
-        self.consumed.add(call_id)
-        return None
-
-
-@dataclass
-class AuditLog:
-    """Paired decision and outcome events for every call that reaches the checkpoint."""
-
-    events: list[dict[str, Any]] = field(default_factory=list)
-
-    def add(self, **event: Any) -> None:
-        event["at"] = time.time()
-        self.events.append(event)
-
-    def outcomes(self, call_id: str) -> list[dict[str, Any]]:
-        return [e for e in self.events if e["event"] == "outcome" and e["call_id"] == call_id]
-
-    def status_of(self, call_id: str) -> str | None:
-        """The latest outcome recorded for a call."""
-        outcomes = self.outcomes(call_id)
-        return outcomes[-1]["status"] if outcomes else None
-
-    def reason_of(self, call_id: str) -> str:
-        outcomes = self.outcomes(call_id)
-        return outcomes[-1].get("reason", "") if outcomes else ""
-
-    def all_paired(self) -> bool:
-        """Every decision has exactly one outcome after it (other event kinds are ignored)."""
-        open_calls: list[str] = []
-        for event in self.events:
-            if event["event"] not in ("decision", "outcome"):
-                continue
-            if event["event"] == "decision":
-                open_calls.append(event["call_id"])
-            elif event["call_id"] in open_calls:
-                open_calls.remove(event["call_id"])
-            else:
-                return False
-        return not open_calls
-
-
-@dataclass
-class Governance:
-    """Session state plus the policy decisions the checkpoint makes."""
+class Governance(ABC):
+    """Session state, plus the policy decisions the checkpoint makes. A subclass supplies the classification."""
 
     mode: Mode = "standard"
     egress_tier: int = 1
@@ -137,27 +42,24 @@ class Governance:
     audit: AuditLog = field(default_factory=AuditLog)
     snapshots: list[dict[str, Any]] = field(default_factory=list)
 
+    @abstractmethod
     def visible(self, tool_name: str) -> bool:
-        """Deny by default; hide data tools below egress tier 2."""
-        if tool_name not in ALLOWLIST:
-            return False
-        return not (tool_name in DATA_TOOLS and self.egress_tier < 2)
+        """Deny by default: only tools the policy lists are shown to the model, at this egress tier."""
 
+    @abstractmethod
     def operation_of(self, args: dict[str, Any]) -> Any:
-        """The operation a call asks for. The fake takes it at the top level; Microsoft's real server nests it."""
-        return args.get("operation")
+        """The operation a call asks for, for the audit record. Each server puts it somewhere different."""
 
+    @abstractmethod
     def is_write(self, tool_name: str, args: dict[str, Any]) -> bool:
-        return args.get("operation") in WRITE_OPERATIONS.get(tool_name, set())
+        """True if this call would change the model."""
 
+    @abstractmethod
     def guard(self, tool_name: str, args: dict[str, Any]) -> str | None:
         """Runtime guard: argument-level checks. Returns a refusal reason, or None."""
-        if tool_name == "connection_operations" and args.get("operation") == "connect":
-            if not str(args.get("target") or "").startswith("localhost:"):
-                return "remote connections are blocked in v1; only local Power BI Desktop models"
-        return None
 
     def take_snapshot(self, tool_name: str, args: dict[str, Any]) -> None:
+        """Record what is about to change. In memory for now: the undo store comes with undo."""
         if self.snapshot_fails:
             raise RuntimeError("snapshot store unavailable")
         self.snapshots.append({"tool": tool_name, "args": dict(args), "at": time.time()})
@@ -167,7 +69,11 @@ class Governance:
 class GovernedToolset(WrapperToolset[Any]):
     """Wraps the Power BI MCP toolset. Every model tool call passes through `call_tool` here."""
 
-    gov: Governance = field(default_factory=Governance)
+    gov: Governance = None  # type: ignore[assignment]  # required: a toolset without governance must not exist
+
+    def __post_init__(self) -> None:
+        if self.gov is None:
+            raise TypeError("GovernedToolset needs a Governance policy")
 
     async def get_tools(self, ctx: RunContext[Any]) -> dict[str, ToolsetTool[Any]]:
         tools = await self.wrapped.get_tools(ctx)
@@ -237,7 +143,11 @@ class GovernanceHooks(AbstractCapability[Any]):
       are audited here; the error is re-raised so the model can still correct itself.
     """
 
-    gov: Governance = field(default_factory=Governance)
+    gov: Governance = None  # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        if self.gov is None:
+            raise TypeError("GovernanceHooks needs a Governance policy")
 
     async def after_model_request(self, ctx: RunContext[Any], *, request_context: Any, response: Any) -> Any:
         if response.finish_reason == "length":

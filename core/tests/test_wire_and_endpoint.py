@@ -33,12 +33,12 @@ from pydantic_ai.exceptions import (
     UnexpectedModelBehavior,
 )
 
-from harness.fake_anthropic import Turn, text, tool_use
-from harness.scenario import BASE_PROFILE, profile_with, rig
+from rig.fake_anthropic import Turn, text, tool_use
+from rig.scenario import BASE_PROFILE, profile_with, rig
 
 pytestmark = pytest.mark.anyio
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 UPDATE_ARGS = {"operation": "update", "name": "Total Sales", "expression": "SUM(Sales[Net Amount])"}
 
 
@@ -312,6 +312,19 @@ async def test_usage_including_cache_tokens_is_reported(tmp_path):
         assert reported.cache_read_tokens == 1000
         assert reported.cache_write_tokens == 200
         assert reported.output_tokens == 9
+
+
+async def test_every_request_caches_the_tool_list_and_the_instructions(tmp_path):
+    # Decision log row 30: Microsoft's tool definitions are about 32,000 tokens, so every request marks them cached.
+    async with rig(tmp_path, says("OK."), says("OK again.")) as r:
+        await r.run("Hello")
+        first = json.loads(r.sent[0]["body"])
+        tools, system = first["tools"], first["system"]
+        assert tools, "the request carried no tool list, so there was nothing to check"  # positive control (rule R-16)
+        five_minutes = {"type": "ephemeral", "ttl": "5m"}
+        assert tools[-1]["cache_control"] == five_minutes   # the last tool marks the end of the cached tool list
+        assert system[-1]["cache_control"] == five_minutes  # and the instructions are cached with it
+        assert [t for t in tools[:-1] if "cache_control" in t] == []  # one marker covers the list
 
 
 async def test_events_stream_as_they_arrive(tmp_path):
