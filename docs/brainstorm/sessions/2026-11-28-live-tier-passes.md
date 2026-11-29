@@ -290,3 +290,14 @@ You asked whether three things were recorded: the CopilotKit logic, the headless
   - Each page must show the hostile line as text, once per reply.
 - **New evidence, committed:** the headless check now ends with the sanitizer probe, and runs a typed hands-on pass on each page. 11 of 11 runs passed; 39 of 39 offline tests.
 - **Next:** you rerun `measure_step4.py` in full on Windows; then the D-22 choice and the ADR for the shell and chat approach.
+
+## Step 4 passes on Windows; the D-22 recommendation
+
+- **You kept decision log row 42:** replies show raw HTML as text.
+- **The rerun passed every check on both pages,** the hands-on runs included: one hands-on window per page, ours first.
+  - While text streamed, 95 percent of frames within 7.1 ms on both pages, with none over 50 ms.
+  - Your slowest key press or click showed its result in 32 ms on each page.
+  - B-07's fix held in WebView2: each strict page made exactly the expected blocked reports. Ours made one blocked handler, down from 555.
+- **Recommended for D-22: our own page.** It matches assistant-ui on every check and on speed, with about the same code (152 lines against 144), but its script is 89 KB from 2 packages against 1.5 MB from 155. [ADR-0006](../../adr/0006-window-shell-and-chat-page.md) is drafted as Proposed: the shell, the bridge, the page policy, the chat page and the editor.
+- **Not vetted: accessibility.** It can't change the pick, since the approval card is ours on either page. New task T-26 scans and tests it. Adding the scanner (axe-core, dev-only) was refused by this session's permission check, so it waits for your go-ahead.
+- **Next:** your call on D-22. A yes accepts ADR-0006 and closes T-04; then T-12, the core's model layer.

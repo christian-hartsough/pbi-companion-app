@@ -27,7 +27,7 @@ The decision backlog. Each item lists options, a recommendation and a status. Wh
 | [D-19](#d-19) | Build on Open WebUI? | No | Decided: [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
 | [D-20](#d-20) | A remote service that edits cloud-stored files or published models? | Not in v1; revisit as a git pull-request mode | Decided for v1: [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) |
 | [D-21](#d-21) | Window shell: pywebview or PyTauri? | pywebview | Decided: decision log row 39 |
-| [D-22](#d-22) | Chat building blocks: assistant-ui, CopilotKit (AG-UI) or custom? | Decide with the spike | Research |
+| [D-22](#d-22) | Chat building blocks: assistant-ui, CopilotKit (AG-UI) or custom? | Our own page: same checks and speed, 2 packages against 155 | Recommended, waiting for your call: [ADR-0006](../adr/0006-window-shell-and-chat-page.md) (proposed) |
 | [D-23](#d-23) | Where do PBIP projects in progress live? | Git; SharePoint/OneDrive for finished .pbix only | Decided: [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) |
 | [D-24](#d-24) | Microsoft's MCP server may send usage data to Microsoft: accept it, or block its outbound traffic? | None yet (R-14): workboard T-17 gathers the facts | Research |
 | [D-25](#d-25) | Should high-risk approvals also need a native Windows confirmation, which page script can't click? | An extra confirmation inside the app, which a setting can turn off | Decided: decision log row 37 |
@@ -194,7 +194,24 @@ Evaluate **assistant-ui** (a React chat runtime with an AG-UI adapter) and **Cop
 
 **Where it stands (2026-11-29):** both libraries can drive an AG-UI agent that runs in the page, so both fit the constraint. CopilotKit was set aside on footprint: 685 npm packages and a 17.9 MB script for a minimal chat, against assistant-ui's 111 and 1.4 MB. assistant-ui and our own page are built and measured in [step 4](../../spikes/window-shell/README.md#what-step-4-checks-and-how).
 
-**First Windows run (2026-11-29):** both pages passed every automatic run, normal and strict, and our page passed its hands-on run. assistant-ui's hands-on run recorded nothing, so how it feels in use is still unmeasured. Since then, both pages show raw HTML in replies as text (decision log row 42). No recommendation until the rerun (R-14).
+**First Windows run (2026-11-29):** both pages passed every automatic run, normal and strict, and our page passed its hands-on run. assistant-ui's hands-on run recorded nothing, so how it feels in use is still unmeasured. Since then, both pages show raw HTML in replies as text (decision log row 42).
+
+**The rerun (2026-11-29): both pages passed every check**, the hands-on runs included.
+
+**Recommendation: our own page** ([ADR-0006](../adr/0006-window-shell-and-chat-page.md), proposed). The variables, as measured on Windows:
+
+| Variable | assistant-ui | Our own page |
+|---|---|---|
+| Must-haves: pushed events, approval cards, the hostile line, the strict page policy, no port | Pass | Pass |
+| Speed: frames, delivery, bridge, your input | The same | The same |
+| Code of its own | 144 lines | 152 lines |
+| Script, and npm packages inside it | 1.5 MB, 155 | 89 KB, 2 |
+| Versions in the chat path | 0.15.36, and its AG-UI adapter 0.1.10 | marked 18.2.0, DOMPurify 3.4.18 |
+| Blocked reports beyond our controls | 1, from zod | None |
+
+- **This question's rule** picks the least code and the smallest footprint. The code is a tie. Our page's script is about 17 times smaller, with 2 packages instead of 155.
+- **Not vetted: accessibility.** It can't change the pick: the approval card is our own component on either page, and our page's markup is entirely ours. It gets checked on the page we keep (workboard T-26).
+- **Not measurable: how each page felt to you.** If assistant-ui felt better in use, that weighs against the footprint.
 
 <a id="d-23"></a>
 ### D-23: Where PBIP projects live

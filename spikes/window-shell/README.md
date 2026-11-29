@@ -312,7 +312,33 @@ git push
 
 ## Results
 
-**Step 4, Windows 11, first run (2026-11-29): five of six runs passed, one recorded nothing, and the run exposed a check that couldn't count.** The raw report is `window-shell-step4.json` as of commit `7e63224`; the rerun replaces it.
+**Step 4, Windows 11, rerun (2026-11-29): all six runs passed every check, with B-07 fixed and raw HTML shown as text (decision log row 42).** The raw report is [`window-shell-step4.json`](window-shell-step4.json). Each page had one hands-on window: our own page first, then assistant-ui.
+
+While text streamed:
+
+| Run | Delivery, 95% within | Frames, 95% within | Frames over 50 ms | Bridge round trip, 95% within | Approve / decline to result |
+|---|---|---|---|---|---|
+| assistant-ui, automatic | 2.0 ms | 7.1 ms | 0 of 2,546 | 2.2 ms | 98 / 10 ms |
+| assistant-ui, automatic, strict page | 1.9 ms | 7.0 ms | 0 of 2,545 | 2.1 ms | 100 / 10 ms |
+| assistant-ui, hands-on | 1.9 ms | 7.0 ms | 0 of 2,547 | 2.3 ms | 105 / 11 ms |
+| Our page, automatic | 1.6 ms | 7.1 ms | 0 of 2,544 | 1.7 ms | 100 / 8 ms |
+| Our page, automatic, strict page | 1.6 ms | 7.1 ms | 0 of 2,541 | 1.6 ms | 96 / 9 ms |
+| Our page, hands-on | 1.2 ms | 7.1 ms | 0 of 2,559 | 1.8 ms | 185 / 9 ms |
+
+- **Both pages did everything the first run checked,** again: all 906 events once and in order; two cards, one write after the approval and none after the decline, whose reason reached the model; markdown drawn; the hostile line never ran; the controls behaved; the strict pages proved their policy in force.
+- **The B-07 fix held in WebView2.** Every blocked report was counted, and each strict page made exactly the expected ones:
+  - our page: one from each control, down from 555 blocked-handler reports in the first run;
+  - assistant-ui: one from each control, plus zod's one feature check.
+- **Both pages showed the hostile line as text,** once per reply, and never ran it.
+- **Your hands-on use:**
+  - Our page: 86 key presses and clicks, 65 of them while text streamed. The slowest showed its result in 32 ms.
+  - assistant-ui: 61, 45 of them while text streamed. The slowest showed its result in 32 ms.
+  - Your *Check the meter* click showed as 312 ms on each page.
+  - No frame took over 50 ms while text streamed, on either page.
+- **No listening port in any run.** WebView2 held two bound UDP sockets mid-stream in one run, assistant-ui's strict automatic run (workboard T-24).
+- **Footprint:** our page is an 89 KB script with code from 2 packages and 152 lines of its own (8 more than before, for showing raw HTML as text). assistant-ui's is 1.5 MB, with code from 155 packages and 144 lines of its own.
+
+**Step 4, Windows 11, first run (2026-11-29): five of six runs passed, one recorded nothing, and the run exposed a check that couldn't count.** The raw report is `window-shell-step4.json` as of commit `7e63224`; the rerun replaced it.
 
 While text streamed:
 
@@ -350,7 +376,7 @@ While text streamed:
 - **New: a typed hands-on run per page.** A stand-in person followed the hands-on steps with real key presses, clicks and wheel turns. Both pages took the input and passed every hands-on check: 48 inputs each while text streamed, and the slowest showed its result within 32 ms. So assistant-ui's hands-on page takes input in Chromium; how it feels to a person is still the Windows run's to say.
 - **39 of 39 offline tests,** 3 of them new for B-07.
 
-**Rerun needed on Windows:** the full `measure_step4.py`, after `npm run build` (see [Run step 4 on Windows](#run-step-4-on-windows)). Then the D-22 choice.
+**Then:** the rerun above, on Windows, after `npm run build`.
 
 **Where pywebview stands: all four tests pass** (decision log row 39), so PyTauri isn't tested (row 35).
 
