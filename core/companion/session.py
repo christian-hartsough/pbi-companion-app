@@ -1,8 +1,9 @@
 """The session: the core's command and event API (decision log rows 36 and 38).
 
-One conversation, as the window sees it. The window can do two things, and both come in as plain calls:
+One conversation, as the window sees it. The window can do three things, and all come in as plain calls:
 - `send(text)`: start a run with a message;
-- `respond(interrupt_id, approved, digest_shown, reason)`: answer the approval card for a change that is waiting.
+- `respond(interrupt_id, approved, digest_shown, reason)`: answer the approval card for a change that is waiting;
+- `undo(change_id, force_drift=False)`: reverse an applied change (newer-first, drift check, append-only history).
 
 Everything that happens comes back as AG-UI events, which wait in an `Outbox`, numbered from 1, until the window
 takes them. The core pushes them (row 38); the window never has to ask.
@@ -22,13 +23,16 @@ from __future__ import annotations
 import asyncio
 import threading
 import time
+import uuid
+from pathlib import Path
 from typing import Any
 
 from ag_ui.core import ResumeEntry, RunAgentInput, UserMessage
 from pydantic_ai import Agent
 from pydantic_ai.ui.ag_ui import AGUIAdapter
 
-from .governance import Governance
+from .governance import AuditLog, Governance, undo as apply_undo
+from .governance.undo import SnapshotReader
 
 
 class Outbox:
@@ -58,17 +62,43 @@ class Outbox:
             return len(self._items)
 
 
+class _MemoryMeasureReader:
+    """SnapshotReader backed by a pre-fetched map (safe to use on the session loop)."""
+
+    def __init__(self, measures: dict[tuple[str, str], dict[str, Any] | None]) -> None:
+        self._measures = measures
+
+    def get_measure(self, table: str, name: str) -> dict[str, Any] | None:
+        return self._measures.get((table, name))
+
+
+class _PendingExecutor:
+    """Collects the reverse call so Session can await it on the event loop."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, dict[str, Any]]] = []
+
+    def apply(self, tool: str, args: dict[str, Any]) -> None:
+        self.calls.append((tool, args))
+
+
 class Session:
     """One conversation: the agent, our governance, the history (kept here, not in the window) and the waiting change.
 
-    `send` and `respond` are called from the window's threads. They check the request, then hand the run to the
-    core's own thread and return at once. The window sees what happens through the outbox.
+    `send`, `respond` and `undo` are called from the window's threads. They check the request, then hand work to the
+    core's own thread and return at once (or with a plain result). The window sees what happens through the outbox.
     """
 
-    def __init__(self, agent: Agent[None, Any], gov: Governance, *, thread_id: str = "chat") -> None:
+    def __init__(self, agent: Agent[None, Any], gov: Governance, *, thread_id: str = "chat",
+                 data_root_path: Path | str | None = None, file_key: str = "default",
+                 session_id: str | None = None, mcp: Any = None,
+                 redaction: str = "metadata") -> None:
         self.agent = agent
         self.gov = gov
         self.thread_id = thread_id
+        self.session_id = session_id or str(uuid.uuid4())
+        self.file_key = file_key
+        self.mcp = mcp  # raw MCPToolset for app-authored Get / undo writes
         self.outbox = Outbox()
         self.history: list[Any] = []
         self.waiting: dict[str, Any] | None = None  # the change the last run paused on, as the card shows it
@@ -85,6 +115,22 @@ class Session:
         self._started = threading.Event()
         self._stop: asyncio.Event | None = None
         self._start_error: BaseException | None = None
+        self._reverted: list[dict[str, Any]] = []  # append-only history notes for undos
+
+        root = Path(data_root_path) if data_root_path is not None else None
+        # Wire durable audit + snapshots when a root is given (tests inject tmp_path).
+        if root is not None:
+            root.mkdir(parents=True, exist_ok=True)
+            if not isinstance(gov.audit, AuditLog) or gov.audit.root is None:
+                gov.audit = AuditLog(session_id=self.session_id, root=root, redaction=redaction)  # type: ignore[arg-type]
+            else:
+                gov.audit.session_id = self.session_id
+                gov.audit.root = root
+            gov.file_key = file_key
+            if gov.snapshot_store is None:
+                gov.configure_store(root, file_key=file_key)
+        else:
+            gov.audit.session_id = self.session_id
 
     # Lifetime ---------------------------------------------------------------------------------------------------
 
@@ -175,6 +221,45 @@ class Session:
         asyncio.run_coroutine_threadsafe(self._run(resume=[entry]), self._loop)
         return {"ok": True}
 
+    def undo(self, change_id: str, *, force_drift: bool = False) -> dict[str, Any]:
+        """Reverse an applied change. Plain values only (row 36). Never rewrites history — appends Reverted."""
+        try:
+            started = self.wait_started(30)
+        except RuntimeError as error:
+            return self._refuse("undo", str(error)[:200])
+        if not started:
+            return self._refuse("undo", "the core is still starting")
+        if not self.idle.wait(5):
+            return self._refuse("undo", "a reply is still running")
+        with self._lock:
+            if self.busy:
+                return self._refuse("undo", "a reply is still running")
+            if self.waiting is not None:
+                return self._refuse("undo", "answer the waiting change first")
+            if self.gov.mode == "read_only":
+                return self._refuse("undo", "Read only mode is on, so undo is disabled")
+            self.busy = True
+            self.idle.clear()
+        future = asyncio.run_coroutine_threadsafe(
+            self._undo(change_id, force_drift=force_drift), self._loop)
+
+        def _clear_busy(_fut: Any) -> None:
+            with self._lock:
+                self.busy = False
+                self.idle.set()
+
+        try:
+            return future.result(timeout=60)
+        except TimeoutError:
+            # Keep busy until _undo finishes so a follow-up send/undo cannot overlap the MCP write.
+            future.add_done_callback(_clear_busy)
+            return self._refuse("undo", "undo timed out; still finishing")
+        except Exception as error:
+            return self._refuse("undo", str(error)[:200])
+        finally:
+            if future.done():
+                _clear_busy(future)
+
     # Running ----------------------------------------------------------------------------------------------------
 
     async def _run(self, *, message: str | None = None, resume: list[ResumeEntry] | None = None) -> None:
@@ -200,6 +285,136 @@ class Session:
                 self.busy = False
                 self.idle.set()
 
+    async def _async_get_measure(self, table: str, name: str) -> dict[str, Any] | None:
+        if self.mcp is None:
+            if self.gov.reader is not None:
+                return self.gov.reader.get_measure(table, name)
+            return None
+        try:
+            result = await self.mcp.direct_call_tool("measure_operations", {
+                "request": {"operation": "Get", "references": [{"tableName": table, "name": name}]},
+            })
+            items = (result or {}).get("data") if isinstance(result, dict) else None
+            if isinstance(items, list) and items:
+                item = items[0]
+                return {"table": table, "name": name, "expression": item.get("expression"),
+                        "formatString": item.get("formatString")}
+            if isinstance(result, dict) and "data" in result:
+                return None
+        except Exception:
+            pass
+        try:
+            result = await self.mcp.direct_call_tool(
+                "measure_operations", {"operation": "get", "name": name, "table": table})
+            if isinstance(result, dict) and result.get("expression") is not None:
+                return {"table": result.get("table") or table, "name": name,
+                        "expression": result.get("expression")}
+        except Exception:
+            return None
+        return None
+
+    def _undo_outcome(self, call_id: str, *, status: str, reason: str = "", started: float) -> None:
+        self.gov.audit.add(event="outcome", call_id=call_id, tool="undo", operation="undo",
+                           status=status, reason=reason,
+                           duration_ms=round((time.perf_counter() - started) * 1000, 1))
+
+    async def _undo(self, change_id: str, *, force_drift: bool) -> dict[str, Any]:
+        store = self.gov.snapshot_store
+        if store is None:
+            change = next((s for s in self.gov.snapshots if s.get("change_id") == change_id), None)
+            changes = list(self.gov.snapshots)
+        else:
+            try:
+                change = store.require(change_id, file_key=self.file_key)
+            except KeyError:
+                return self._refuse("undo", "change not found for this file")
+            changes = [c for c in store.list(self.file_key) if c.get("kind") != "status"]
+
+        call_id = f"undo-{change_id}"
+        started = time.perf_counter()
+        self.gov.audit.add(event="decision", call_id=call_id, tool="undo", operation="undo",
+                           mode=self.gov.mode, tier=self.gov.egress_tier, approved_flag=True,
+                           change_id=change_id)
+
+        if change is None:
+            self._undo_outcome(call_id, status="refused", reason="change not found", started=started)
+            return self._refuse("undo", "change not found for this file")
+
+        # Prefetch measure state so drift checks stay sync-safe on this running loop.
+        fetched: dict[tuple[str, str], dict[str, Any] | None] = {}
+        for target in change.get("targets") or []:
+            table, name = str(target.get("table") or ""), str(target.get("name") or "")
+            fetched[(table, name)] = await self._async_get_measure(table, name)
+        reader: SnapshotReader = self.gov.reader or _MemoryMeasureReader(fetched)
+        executor = _PendingExecutor()
+
+        # Validate first — do not write an undo snapshot until the reverse is allowed to run.
+        result = apply_undo(change, changes=changes, reader=reader, executor=executor,
+                            force_drift=force_drift, file_key=self.file_key)
+        if not result.get("ok"):
+            self._undo_outcome(call_id, status="refused", reason=result.get("reason", ""), started=started)
+            refused = {"ok": False, "reason": result.get("reason", "")}
+            if result.get("needs_force_drift"):
+                refused["needs_force_drift"] = True
+            self.refusals.append({"request": "undo", "reason": refused["reason"]})
+            return refused
+
+        if executor.calls and self.mcp is None:
+            self._undo_outcome(call_id, status="refused", reason="no MCP toolset wired for undo", started=started)
+            return self._refuse("undo", "no MCP toolset wired for undo")
+
+        # Snapshot-of-the-undo only after validation (fail closed); refused undos must not fill the cap.
+        try:
+            if self.gov.snapshot_fails:
+                raise RuntimeError("snapshot store unavailable")
+            reverse = (change.get("reverse_plan") or {})
+            if store is not None and reverse.get("args"):
+                store.take(
+                    tool=str(reverse.get("tool") or change.get("tool")),
+                    operation="undo",
+                    args=dict(reverse.get("args") or {}),
+                    call_id=call_id,
+                    before=[],
+                    reverse_plan={},
+                    targets=list(change.get("targets") or []),
+                    undoable=False,
+                    reason="snapshot of an undo; not itself one-click undoable",
+                    status="applied",
+                    file_key=self.file_key,
+                )
+        except Exception as exc:
+            self._undo_outcome(call_id, status="refused", reason=f"snapshot failed: {exc}", started=started)
+            return self._refuse("undo", "the pre-undo snapshot failed")
+
+        try:
+            for tool, args in executor.calls:
+                await self.mcp.direct_call_tool(tool, args)
+        except Exception as exc:
+            self._undo_outcome(call_id, status="failed", reason=str(exc)[:200], started=started)
+            return self._refuse("undo", f"reverse write failed: {exc}"[:200])
+
+        if store is not None:
+            store.mark(change_id, status="reverted", file_key=self.file_key)
+        for item in self.gov.snapshots:
+            if item.get("change_id") == change_id:
+                item["status"] = "reverted"
+
+        note = {"kind": "reverted", "change_id": change_id, "at": time.time(),
+                "description": f"Reverted: {change.get('tool')} {change.get('operation')}"}
+        self._reverted.append(note)
+        self.gov.audit.add(event="undo", call_id=call_id, tool="undo", operation="undo",
+                           status="ok", change_id=change_id)
+        self._undo_outcome(call_id, status="ok", started=started)
+
+        # Minimal custom event so T-31 History can refresh (AG-UI-friendly outbox shape).
+        self.outbox.put({
+            "type": "CUSTOM",
+            "name": "history_changed",
+            "value": {"change_id": change_id, "status": "reverted", "note": note["description"]},
+            "timestamp": int(time.time() * 1000),
+        })
+        return {"ok": True, "change_id": change_id}
+
     def _note(self, event: dict[str, Any]) -> None:
         """Keep what the approval card shows: the proposed call, and the pause that waits on it."""
         kind = event.get("type")
@@ -223,9 +438,12 @@ class Session:
     def summary(self) -> dict[str, Any]:
         return {
             "start_s": self.start_s,
+            "session_id": self.session_id,
+            "file_key": self.file_key,
             "events_made": len(self.outbox),
             "runs": self.runs,
             "calls": {call_id: self.gov.audit.status_of(call_id) for call_id in self._calls},
             "audit_paired": self.gov.audit.all_paired(),
             "refused": self.refusals,
+            "reverted": list(self._reverted),
         }

@@ -4,9 +4,11 @@
 name: Checks
 
 on:
+  # Every push and PR (decision log row 47 / T-05). Branch filter on push was
+  # limiting feature-branch tips; agent pushes then only showed Cursor checks.
   push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: checks-${{ github.workflow }}-${{ github.ref }}

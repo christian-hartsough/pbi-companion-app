@@ -203,9 +203,48 @@ How the app starts the server (decision log rows 22, 23 and 29). Nothing here st
 | `test_unknown_mode_is_refused` | An unknown mode is rejected rather than silently defaulted | [Feature list §5](../feature-list.md#5-permission-modes) | Pass |
 | `test_build_agent_sends_mode_instructions_on_the_wire` | The governed agent sends the mode instructions in the system prompt on the wire | [Feature list §5](../feature-list.md#5-permission-modes) | Pass |
 
+### Audit on disk: `tests/test_audit_disk.py`
+
+T-30: paired audit events as JSONL under an injected data root, with metadata redaction (D-10 proposed) and a hash chain.
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_audit_jsonl_survives_reopen` | Events written to disk are readable after a new open; hash chain links lines | [Brief §11](../enterprise/enterprise-readiness-brief.md#11-logging-audit-and-monitoring) | Pass |
+| `test_audit_metadata_redaction_strips_dax` | Default `metadata` redaction hides DAX bodies and payloads; `full` keeps them | [D-10](../brainstorm/open-questions.md#d-10) | Pass |
+| `test_audit_all_paired_with_disk_backend` | Decision/outcome pairing still holds with the disk backend | [Brief §11](../enterprise/enterprise-readiness-brief.md#11-logging-audit-and-monitoring) | Pass |
+| `test_audit_skips_malformed_trailing_line` | A partial last line from a crash mid-write is ignored | [Brief §11](../enterprise/enterprise-readiness-brief.md#11-logging-audit-and-monitoring) | Pass |
+
+### Snapshots: `tests/test_snapshots.py`
+
+T-30: durable pre-change records, 50-per-file eviction, fail-closed writes.
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_snapshot_store_round_trip_and_wrong_file_key` | A record loads for its file key and refuses another | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
+| `test_snapshot_eviction_at_fifty_per_file` | Oldest records are removed once a file exceeds 50 | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
+| `test_failed_durable_snapshot_blocks_the_write` | No snapshot, no write (fail closed), with a durable store attached | [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
+| `test_successful_write_leaves_a_durable_snapshot` | An approved write leaves an undoable record on disk with a reverse plan | [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
+| `test_approval_path_still_snapshots_once` | Standard mode still takes exactly one snapshot after approval | [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
+
+### Undo: `tests/test_undo.py`
+
+T-30: measure undo recipes, newer-first, drift, file binding, append-only revert.
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_undo_measure_create_restores_absence` | Undoing a measure create deletes it | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
+| `test_undo_refuses_when_newer_change_overlaps` | A later overlapping change must be undone first | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
+| `test_undo_drift_requires_force` | Drift refuses unless `force_drift`; with it, the reverse still runs | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
+| `test_undo_refuses_other_file_key` | A change from another file key is refused | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
+| `test_undo_appends_reverted_does_not_rewrite` | Marking reverted keeps the original record id and fields | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
+| `test_classify_and_expected_helpers` | Create is undoable; table create is not; delete expects absence | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
+| `test_reverse_plan_preserves_empty_expression_and_omits_missing_format` | Reverse plans keep an empty expression and do not invent a formatString | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
+| `test_reverse_plan_fails_closed_when_expression_is_none` | A null expression in before-state yields no Create reverse (fail closed) | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
+| `test_refused_undo_does_not_write_an_undo_snapshot` | A newer-first refusal leaves the snapshot store unchanged | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
+
 ### The session: `tests/test_session.py`
 
-The window's whole conversation with the core, over Anthropic's wire format: a scripted fake Claude, the invented-shape Power BI fake, `RigGovernance` and the product's own agent wiring. No window. This is the delivery plan's phase 2 exit test, up to the write; the undo half comes with undo. The product-policy path is in [Microsoft's request shape](#microsofts-request-shape-teststest_real_mcppy) below.
+The window's whole conversation with the core, over Anthropic's wire format: a scripted fake Claude, the invented-shape Power BI fake, `RigGovernance` and the product's own agent wiring. No window. The full propose → approve → write → undo exit under Microsoft's policy is in [Microsoft's request shape](#microsofts-request-shape-teststest_real_mcppy).
 
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
@@ -222,6 +261,7 @@ T-29: the Contoso fake that speaks Microsoft's real `request` / reply shape, und
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
 | `test_session_over_real_wire_format_under_power_bi_policy_up_to_the_write` | A scripted session under Microsoft's policy: the write waits with its fingerprint; one approval lands exactly one Create on the real-shape fake; audit pairs; one endpoint | [Delivery plan, phase 2](../plan/delivery-plan.md#2-native-desktop-app-phases), [tool surface §3](../architecture/mcp-tool-surface.md#3-operation-classes-draft) | Pass |
+| `test_scripted_session_propose_approve_write_undo` | Phase 2 exit: propose → approve → write → undo; durable snapshot; audit pairs on disk; history event; already-reverted refuses | [Delivery plan, phase 2](../plan/delivery-plan.md#2-native-desktop-app-phases), [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
 | `test_unclassified_operation_is_refused_before_the_real_shape_server` | An unclassified operation never reaches the real-shape fake; the model is told why; the conversation stays usable | [Decision log row 26](../decisions.md) | Pass |
 | `test_a_metadata_read_on_the_real_shape_runs_without_approval` | A List on the real-shape fake runs without an approval card (positive control for the write and refuse cases) | [Tool surface §3](../architecture/mcp-tool-surface.md#3-operation-classes-draft) | Pass |
 | `test_agent_write_under_power_bi_policy_pauses_then_runs_once` | Direct agent path: a Create under Power BI policy pauses, then runs once after ledger approval | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
