@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 0, closing blockers ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-11-28
+- **Last updated:** 2026-11-29
 
 ## How to use this board
 
@@ -29,7 +29,6 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 | ID | Task | Pri | Status | Needs | Links |
 |---|---|---|---|---|---|
-| T-28 | Core, next slice: read the endpoint profile from a file and the key from Windows Credential Manager (never from a file), run the preflight and show the capability card, and write the real instructions for the model (modes, what it may not do, how it asks for approval) | P1 | Todo | | [Endpoint spec](docs/architecture/llm-endpoint.md), [core README](core/README.md#whats-not-here-yet) |
 | T-29 | Promote the window-shell spike's fake of Microsoft's server, which speaks its real request shape, into the rig. Then run the whole session end to end under Microsoft's policy, not the rig's own | P1 | Todo | | [core README](core/README.md#whats-not-here-yet) |
 | T-30 | Core: a snapshot and undo store (decision log rows 26 to 28 and 31), and the audit log on disk with redaction levels. The checkpoint already takes a fail-closed snapshot and records paired events, in memory | P1 | Todo | | [Brief §9 to §11](docs/enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) |
 | T-31 | Build the app shell (phase 3, first step): the window's entry point, the push of the session's events into the page with `run_js` (the spike's `Pusher`), startup with the window first and the core loading behind it, and the chat page and DAX editor moved out of the spikes into `interface/` | P1 | Todo | T-28 for a real model | [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md), [core README](core/README.md#whats-not-here-yet) |
@@ -71,6 +70,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-29 | **T-04:** the window-shell spike. pywebview passed all four pass/fail tests (row 39), and step 4 chose our own chat page over assistant-ui (row 43). The shell, the bridge, the page policy, the chat page and the editor are recorded in ADR-0006 | [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md), [spike results](spikes/window-shell/README.md#results) |
 | 2026-11-29 | The repo stands on its own: no names, paths or details of any earlier work, in any tracked file (decision log row 45). Older commits still hold them (T-27) | [Session notes](docs/brainstorm/sessions/2026-11-28-live-tier-passes.md#the-project-stands-on-its-own) |
 | 2026-11-29 | **T-12 (first slice):** the core exists. The spike's governance, endpoint adapter and Power BI policy moved into `core/`, with prompt caching on every request (row 30), a pinned and quiet launch of Microsoft's server (rows 23 and 29), the session the window talks to (rows 36 and 38) and the contract-test rig. 77 offline tests. What's left is T-28 to T-30 | [core README](core/README.md), decision log row 46 |
+| 2026-11-29 | **T-28:** endpoint profile from a file, key from Credential Manager (or `env:` for personal/dev), preflight capability card, and real mode instructions. 101 offline tests. Next: T-29 | [core README](core/README.md), [endpoint spec](docs/architecture/llm-endpoint.md) |
 
 ## 2. Decisions waiting
 
@@ -169,6 +169,7 @@ When `core/` changed, also `cd core && python -m pytest`.
 
 ## 6. Session notes
 
+- [2026-11-29: Core on main; T-28 endpoint profile and preflight](docs/brainstorm/sessions/2026-11-29-core-on-main-t28.md)
 - [2026-11-28: The live tier passes on Windows](docs/brainstorm/sessions/2026-11-28-live-tier-passes.md)
 - [2026-11-27: Interface architecture and hosting](docs/brainstorm/sessions/2026-11-27-ui-and-hosting.md)
 - [2026-11-26: Kickoff](docs/brainstorm/sessions/2026-11-26-kickoff.md)
