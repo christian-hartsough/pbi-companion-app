@@ -104,6 +104,16 @@ def read_before(reader: SnapshotReader | None, tool: str, args: dict[str, Any]) 
     return before
 
 
+def _measure_definition(item: dict[str, Any]) -> dict[str, Any]:
+    """Build a Create/Update definition from a before blob — no invented defaults."""
+    definition: dict[str, Any] = {"tableName": item["table"], "name": item["name"]}
+    if "expression" in item:
+        definition["expression"] = item["expression"]
+    if "formatString" in item and item["formatString"] is not None:
+        definition["formatString"] = item["formatString"]
+    return definition
+
+
 def build_reverse_plan(tool: str, args: dict[str, Any], before: list[dict[str, Any]]) -> dict[str, Any]:
     """The tool call that undoes this write."""
     op = _operation(args)
@@ -124,17 +134,13 @@ def build_reverse_plan(tool: str, args: dict[str, Any], before: list[dict[str, A
 
     if op == "delete":
         if real:
-            definitions = []
-            for item in before:
-                if item.get("absent"):
-                    continue
-                definitions.append({
-                    "tableName": item["table"], "name": item["name"],
-                    "expression": item.get("expression") or "1",
-                    "formatString": item.get("formatString") or "0",
-                })
+            definitions = [_measure_definition(item) for item in before if not item.get("absent")]
+            if not definitions or any("expression" not in d for d in definitions):
+                return {"tool": tool, "args": {}, "note": "before-state missing expression; cannot recreate"}
             return {"tool": tool, "args": {"request": {"operation": "Create", "definitions": definitions}}}
         item = before[0] if before else {}
+        if not item or item.get("absent") or "expression" not in item:
+            return {"tool": tool, "args": {}, "note": "before-state missing expression; cannot recreate"}
         return {"tool": tool, "args": {
             "operation": "create", "name": item.get("name"), "table": item.get("table"),
             "expression": item.get("expression"),
@@ -142,11 +148,7 @@ def build_reverse_plan(tool: str, args: dict[str, Any], before: list[dict[str, A
 
     if op == "update":
         if real:
-            definitions = [{
-                "tableName": item["table"], "name": item["name"],
-                "expression": item.get("expression"),
-                "formatString": item.get("formatString") or "0",
-            } for item in before if not item.get("absent")]
+            definitions = [_measure_definition(item) for item in before if not item.get("absent")]
             return {"tool": tool, "args": {"request": {"operation": "Update", "definitions": definitions}}}
         item = before[0] if before else {}
         return {"tool": tool, "args": {

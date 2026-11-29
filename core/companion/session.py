@@ -240,16 +240,25 @@ class Session:
                 return self._refuse("undo", "Read only mode is on, so undo is disabled")
             self.busy = True
             self.idle.clear()
-        try:
-            future = asyncio.run_coroutine_threadsafe(
-                self._undo(change_id, force_drift=force_drift), self._loop)
-            return future.result(timeout=60)
-        except Exception as error:
-            return self._refuse("undo", str(error)[:200])
-        finally:
+        future = asyncio.run_coroutine_threadsafe(
+            self._undo(change_id, force_drift=force_drift), self._loop)
+
+        def _clear_busy(_fut: Any) -> None:
             with self._lock:
                 self.busy = False
                 self.idle.set()
+
+        try:
+            return future.result(timeout=60)
+        except TimeoutError:
+            # Keep busy until _undo finishes so a follow-up send/undo cannot overlap the MCP write.
+            future.add_done_callback(_clear_busy)
+            return self._refuse("undo", "undo timed out; still finishing")
+        except Exception as error:
+            return self._refuse("undo", str(error)[:200])
+        finally:
+            if future.done():
+                _clear_busy(future)
 
     # Running ----------------------------------------------------------------------------------------------------
 
@@ -304,6 +313,11 @@ class Session:
             return None
         return None
 
+    def _undo_outcome(self, call_id: str, *, status: str, reason: str = "", started: float) -> None:
+        self.gov.audit.add(event="outcome", call_id=call_id, tool="undo", operation="undo",
+                           status=status, reason=reason,
+                           duration_ms=round((time.perf_counter() - started) * 1000, 1))
+
     async def _undo(self, change_id: str, *, force_drift: bool) -> dict[str, Any]:
         store = self.gov.snapshot_store
         if store is None:
@@ -322,35 +336,8 @@ class Session:
                            mode=self.gov.mode, tier=self.gov.egress_tier, approved_flag=True,
                            change_id=change_id)
 
-        try:
-            if self.gov.snapshot_fails:
-                raise RuntimeError("snapshot store unavailable")
-            if store is not None and change is not None:
-                reverse = (change.get("reverse_plan") or {})
-                if reverse.get("args"):
-                    store.take(
-                        tool=str(reverse.get("tool") or change.get("tool")),
-                        operation="undo",
-                        args=dict(reverse.get("args") or {}),
-                        call_id=call_id,
-                        before=[],
-                        reverse_plan={},
-                        targets=list(change.get("targets") or []),
-                        undoable=False,
-                        reason="snapshot of an undo; not itself one-click undoable",
-                        status="applied",
-                        file_key=self.file_key,
-                    )
-        except Exception as exc:
-            self.gov.audit.add(event="outcome", call_id=call_id, tool="undo", operation="undo",
-                               status="refused", reason=f"snapshot failed: {exc}",
-                               duration_ms=round((time.perf_counter() - started) * 1000, 1))
-            return self._refuse("undo", "the pre-undo snapshot failed")
-
         if change is None:
-            self.gov.audit.add(event="outcome", call_id=call_id, tool="undo", operation="undo",
-                               status="refused", reason="change not found",
-                               duration_ms=round((time.perf_counter() - started) * 1000, 1))
+            self._undo_outcome(call_id, status="refused", reason="change not found", started=started)
             return self._refuse("undo", "change not found for this file")
 
         # Prefetch measure state so drift checks stay sync-safe on this running loop.
@@ -361,25 +348,50 @@ class Session:
         reader: SnapshotReader = self.gov.reader or _MemoryMeasureReader(fetched)
         executor = _PendingExecutor()
 
+        # Validate first — do not write an undo snapshot until the reverse is allowed to run.
         result = apply_undo(change, changes=changes, reader=reader, executor=executor,
                             force_drift=force_drift, file_key=self.file_key)
         if not result.get("ok"):
-            self.gov.audit.add(event="outcome", call_id=call_id, tool="undo", operation="undo",
-                               status="refused", reason=result.get("reason", ""),
-                               duration_ms=round((time.perf_counter() - started) * 1000, 1))
+            self._undo_outcome(call_id, status="refused", reason=result.get("reason", ""), started=started)
             refused = {"ok": False, "reason": result.get("reason", "")}
             if result.get("needs_force_drift"):
                 refused["needs_force_drift"] = True
             self.refusals.append({"request": "undo", "reason": refused["reason"]})
             return refused
 
-        if self.mcp is None and not executor.calls:
-            pass
-        elif self.mcp is None:
+        if executor.calls and self.mcp is None:
+            self._undo_outcome(call_id, status="refused", reason="no MCP toolset wired for undo", started=started)
             return self._refuse("undo", "no MCP toolset wired for undo")
-        else:
+
+        # Snapshot-of-the-undo only after validation (fail closed); refused undos must not fill the cap.
+        try:
+            if self.gov.snapshot_fails:
+                raise RuntimeError("snapshot store unavailable")
+            reverse = (change.get("reverse_plan") or {})
+            if store is not None and reverse.get("args"):
+                store.take(
+                    tool=str(reverse.get("tool") or change.get("tool")),
+                    operation="undo",
+                    args=dict(reverse.get("args") or {}),
+                    call_id=call_id,
+                    before=[],
+                    reverse_plan={},
+                    targets=list(change.get("targets") or []),
+                    undoable=False,
+                    reason="snapshot of an undo; not itself one-click undoable",
+                    status="applied",
+                    file_key=self.file_key,
+                )
+        except Exception as exc:
+            self._undo_outcome(call_id, status="refused", reason=f"snapshot failed: {exc}", started=started)
+            return self._refuse("undo", "the pre-undo snapshot failed")
+
+        try:
             for tool, args in executor.calls:
                 await self.mcp.direct_call_tool(tool, args)
+        except Exception as exc:
+            self._undo_outcome(call_id, status="failed", reason=str(exc)[:200], started=started)
+            return self._refuse("undo", f"reverse write failed: {exc}"[:200])
 
         if store is not None:
             store.mark(change_id, status="reverted", file_key=self.file_key)
@@ -392,8 +404,7 @@ class Session:
         self._reverted.append(note)
         self.gov.audit.add(event="undo", call_id=call_id, tool="undo", operation="undo",
                            status="ok", change_id=change_id)
-        self.gov.audit.add(event="outcome", call_id=call_id, tool="undo", operation="undo",
-                           status="ok", reason="", duration_ms=round((time.perf_counter() - started) * 1000, 1))
+        self._undo_outcome(call_id, status="ok", started=started)
 
         # Minimal custom event so T-31 History can refresh (AG-UI-friendly outbox shape).
         self.outbox.put({

@@ -156,3 +156,40 @@ def test_classify_and_expected_helpers():
     args = {"operation": "delete", "name": "X", "table": "Sales"}
     expected = expected_after_write("measure_operations", args, [])
     assert expected[0]["absent"] is True
+
+
+def test_reverse_plan_preserves_empty_expression_and_omits_missing_format():
+    """Undo must not invent formatString '0' or expression '1' when before lacked them."""
+    before = [{"kind": "measure", "table": "Sales", "name": "X", "expression": ""}]
+    args = {"request": {"operation": "Delete", "references": [{"tableName": "Sales", "name": "X"}]}}
+    plan = build_reverse_plan("measure_operations", args, before)
+    definition = plan["args"]["request"]["definitions"][0]
+    assert definition["expression"] == ""
+    assert "formatString" not in definition
+
+    before_fmt = [{"kind": "measure", "table": "Sales", "name": "X",
+                   "expression": "1", "formatString": "#,0"}]
+    update_args = {"request": {"operation": "Update",
+                               "definitions": [{"tableName": "Sales", "name": "X", "expression": "2"}]}}
+    update_plan = build_reverse_plan("measure_operations", update_args, before_fmt)
+    assert update_plan["args"]["request"]["definitions"][0]["formatString"] == "#,0"
+    assert update_plan["args"]["request"]["definitions"][0]["expression"] == "1"
+
+
+def test_refused_undo_does_not_write_an_undo_snapshot(tmp_path):
+    store = SnapshotStore(root=tmp_path, file_key="f")
+    args = {"operation": "update", "name": "Total Sales", "table": "Sales", "expression": "1"}
+    targets = [{"kind": "measure", "table": "Sales", "name": "Total Sales"}]
+    first = store.take(tool="measure_operations", operation="update", args=args, targets=targets,
+                       reverse_plan={"tool": "measure_operations", "args": dict(args)},
+                       before=[{"kind": "measure", "table": "Sales", "name": "Total Sales", "expression": "0"}])
+    time.sleep(0.01)
+    store.take(tool="measure_operations", operation="update",
+               args={**args, "expression": "2"}, targets=targets,
+               reverse_plan={"tool": "measure_operations", "args": dict(args)},
+               before=[{"kind": "measure", "table": "Sales", "name": "Total Sales", "expression": "1"}])
+    before_count = len(store.list("f"))
+    model = MemoryMeasures({("Sales", "Total Sales"): {"expression": "2"}})
+    refused = undo(first, changes=store.list("f"), reader=model, executor=model, file_key="f")
+    assert refused["ok"] is False
+    assert len(store.list("f")) == before_count  # validation-only; no extra durable row
