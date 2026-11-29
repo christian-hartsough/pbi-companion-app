@@ -10,7 +10,7 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Config contract | Endpoint profiles and policies match our schemas; bad configs, including every way to add a fallback, are rejected | [`tools/validate_config.py`](../../tools/validate_config.py) | `jsonschema` | 30 of 30 (2026-11-27) |
 | Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
-| Core, offline | The core holds its controls: governance (approvals bound to the exact change and used once, the checkpoint, deny by default), the endpoint adapter (one endpoint, no fallback, prompt caching), profile and secret loading, preflight, the model instructions, the Power BI policy, how the server is started, and the session the window talks to. The fakes misbehave on purpose | [`core/tests`](../../core/tests/) | [`core/requirements.txt`](../../core/requirements.txt) | 101 of 101 on Linux, 3 live tests skipped (2026-11-29). The same suite before it moved into the core: 46 of 46 on Windows (2026-11-27) |
+| Core, offline | The core holds its controls: governance (approvals bound to the exact change and used once, the checkpoint, deny by default), the endpoint adapter (one endpoint, no fallback, prompt caching), profile and secret loading, preflight, the model instructions, the Power BI policy, how the server is started, the session the window talks to, and a product-path session under Microsoft's real request shape. The fakes misbehave on purpose | [`core/tests`](../../core/tests/) | [`core/requirements.txt`](../../core/requirements.txt) | 106 of 106 on Linux, 3 live tests skipped (2026-11-29). The same suite before it moved into the core: 46 of 46 on Windows (2026-11-27) |
 | Core, live | The same controls against the real Claude API | [`tests/test_live.py`](../../core/tests/test_live.py) | `RUN_LIVE=1`; two tests also need `ANTHROPIC_API_KEY` from an account with API credit | 3 of 3 on Windows (2026-11-28) |
 | Window shell, step 1 (Windows) | A bare pywebview window: how fast it shows, no listening port anywhere in its process tree, the JavaScript-to-Python bridge's speed while the model layer loads, and the packaged size with a Defender scan | [`spikes/window-shell/measure_step1.py`](../../spikes/window-shell/measure_step1.py) | Windows; [requirements](../../spikes/window-shell/requirements.txt) | Passed on Windows (2026-11-28): no listening port in any run. The window shows in 0.66 s warm, packaged, and the model layer loads behind it in 3.3 s. 64.4 MB; Defender clean |
 | Window shell, offline | The step 2 chat core keeps the approval guarantees at the page boundary; the step 3 editor reads the model with metadata reads only; neither page can reach more than its exposed functions through pywebview's bridge; step 4's checks count blocked reports and require the hostile line shown as text | [`spikes/window-shell/tests`](../../spikes/window-shell/tests/) | [requirements](../../spikes/window-shell/requirements.txt) | 39 of 39 on Linux (2026-11-29) |
@@ -50,10 +50,14 @@ For a reviewer: what each check guards against, where it runs, and how it last c
 
 ## Which Power BI MCP server do the tests use?
 
-**None of Microsoft's yet.** The core's tests use a **fake stand-in**, [`rig/fake_pbi_mcp.py`](../../core/rig/fake_pbi_mcp.py), that we wrote ourselves:
-- **How it runs:** as a separate process over stdio, like the real one.
-- **Its tools:** `measure_operations`, `dax_query_operations`, `connection_operations`, plus a test-only `hang_for_test`. The first three borrow the names of the real server's tools.
-- **What's invented:** their arguments and outputs. That's why the tests can't stand in for the real server.
+**Two offline fakes, neither Microsoft's binary** (decision log row 22; Linux can't run it):
+
+| Fake | Policy | Role |
+|---|---|---|
+| [`rig/fake_pbi_mcp.py`](../../core/rig/fake_pbi_mcp.py) | `RigGovernance` | Small invented tools for the checkpoint limit suite. Arguments are top-level, not Microsoft's `request` object. |
+| [`rig/fake_real_mcp.py`](../../core/rig/fake_real_mcp.py) | `PowerBIGovernance` | Contoso model in Microsoft's real request/reply shape (T-29). One `request` object per call; promoted from the window-shell spike. |
+
+- **How both run:** as a separate process over stdio, like the real one.
 - **Why a fake:** Microsoft's server needs Power BI Desktop, which only runs on Windows, and this cloud session runs Linux.
 
 **The app will use Microsoft's Power BI Modeling MCP server.** It's the npm package `@microsoft/powerbi-modeling-mcp`, published on GitHub as [microsoft/powerbi-modeling-mcp](https://github.com/microsoft/powerbi-modeling-mcp). It's generally available since version 1.0.0 (2026-09-25, per the changelog in its npm package, read 2026-11-27), and we pin 1.0.1. `--skip-confirmation` appears in common launch commands but isn't in the 1.0.1 README, so the probe checks whether the server still starts with it. The product pins an exact version instead of `@latest` (brief §12).
@@ -199,7 +203,7 @@ How the app starts the server (decision log rows 22, 23 and 29). Nothing here st
 
 ### The session: `tests/test_session.py`
 
-The window's whole conversation with the core, over the real wire format: a scripted fake Claude, the rig's fake Power BI server, our governance and the product's own agent wiring. No window. This is the delivery plan's phase 2 exit test, up to the write; the undo half comes with undo.
+The window's whole conversation with the core, over Anthropic's wire format: a scripted fake Claude, the invented-shape Power BI fake, `RigGovernance` and the product's own agent wiring. No window. This is the delivery plan's phase 2 exit test, up to the write; the undo half comes with undo. The product-policy path is in [Microsoft's request shape](#microsofts-request-shape-teststest_real_mcppy) below.
 
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
@@ -208,6 +212,18 @@ The window's whole conversation with the core, over the real wire format: a scri
 | `test_a_decline_writes_nothing_and_the_model_hears_why` | A decline writes nothing, and your reason reaches the model in the next request | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 | `test_a_refused_request_is_reported_and_the_conversation_stays_usable` | An empty message is turned away with its reason, recorded for the report, and the next message still runs | [Decision log row 38](../decisions.md) | Pass |
 | `test_the_outbox_gives_the_same_events_again_for_the_same_cursor` | Reading the outbox removes nothing: a lost answer loses nothing, and a cursor past the end gives nothing without waiting | [Decision log row 38](../decisions.md) | Pass |
+
+### Microsoft's request shape: `tests/test_real_mcp.py`
+
+T-29: the Contoso fake that speaks Microsoft's real `request` / reply shape, under `PowerBIGovernance` (not the invented-shape rig policy). Offline only.
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_session_over_real_wire_format_under_power_bi_policy_up_to_the_write` | A scripted session under Microsoft's policy: the write waits with its fingerprint; one approval lands exactly one Create on the real-shape fake; audit pairs; one endpoint | [Delivery plan, phase 2](../plan/delivery-plan.md#2-native-desktop-app-phases), [tool surface §3](../architecture/mcp-tool-surface.md#3-operation-classes-draft) | Pass |
+| `test_unclassified_operation_is_refused_before_the_real_shape_server` | An unclassified operation never reaches the real-shape fake; the model is told why; the conversation stays usable | [Decision log row 26](../decisions.md) | Pass |
+| `test_a_metadata_read_on_the_real_shape_runs_without_approval` | A List on the real-shape fake runs without an approval card (positive control for the write and refuse cases) | [Tool surface §3](../architecture/mcp-tool-surface.md#3-operation-classes-draft) | Pass |
+| `test_agent_write_under_power_bi_policy_pauses_then_runs_once` | Direct agent path: a Create under Power BI policy pauses, then runs once after ledger approval | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_agent_unclassified_under_power_bi_policy_never_reaches_the_server` | Direct agent path: unclassified is refused with the policy reason and leaves no server log line | [Decision log row 26](../decisions.md) | Pass |
 
 ### Approvals through AG-UI: `tests/test_ag_ui_approvals.py`
 
@@ -255,7 +271,7 @@ These run pywebview's real call dispatcher against a stand-in window. It walks a
 
 ### The editor's model reads: `tests/test_metadata.py`
 
-Step 3's editor gets the model's names from the app's own reads, not the AI's. These run them against `fake_real_mcp.py`, a stand-in in Microsoft's request and reply shape, whose log shows what reached the server.
+Step 3's editor gets the model's names from the app's own reads, not the AI's. These run them against [`core/rig/fake_real_mcp.py`](../../core/rig/fake_real_mcp.py) (promoted in T-29), a stand-in in Microsoft's request and reply shape, whose log shows what reached the server.
 
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
@@ -309,6 +325,7 @@ Step 4's first Windows run passed its strict-page check with 555 blocked reports
 | 2026-11-29 | Window shell, offline | Cloud session (Linux) | Same, plus the step 4 pages: assistant-ui 0.15.36, react-ag-ui 0.1.10, marked 18.2.0, DOMPurify 3.4.18, React 19.3.1 | 24 of 24 | Both step 4 pages passed every check in headless Chromium, normal and strict. CopilotKit 1.88.0 set aside on footprint before the build |
 | 2026-11-29 | Core, offline | Cloud session (Linux) | Same Pydantic AI packages, Python 3.13 | 77 of 77 | T-12: the limit suite moved into `core/` and grew by 17 tests: prompt caching, how the server is started, and the session over the real wire format. 3 live tests skipped |
 | 2026-11-29 | Core, offline | Cloud session (Linux) | Same; Python 3.12 | 101 of 101 | T-28: profile load, Credential Manager / env secret resolution, preflight capability card, and real mode instructions. 3 live tests skipped |
+| 2026-11-29 | Core, offline | Cloud session (Linux) | Same; Python 3.12 | 106 of 106 | T-29: Contoso fake in Microsoft's request shape under PowerBIGovernance; session and agent paths. 3 live tests skipped |
 | 2026-11-29 | Window shell, offline | Cloud session (Linux) | Same window-shell packages | 39 of 39 | Reconfirmed while adding CI (T-05) |
 | 2026-11-29 | CI workflow | GitHub Actions | Python 3.13 | Added | T-05: checks.yml runs config/links/catalog, core pytest, window-shell pytest on push and PR |
 | 2026-11-29 | Window shell, step 4 | Windows machine | pywebview 6.2.1, WebView2 158; the step 4 pages as built | 5 of 6 runs passed | Every automatic run on both pages, normal and strict, and our page's hands-on run. assistant-ui's hands-on run recorded only a click on Finish. The strict runs' 555 and 2 blocked reports passed a check that didn't count them (B-07) |

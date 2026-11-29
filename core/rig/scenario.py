@@ -24,11 +24,16 @@ from pydantic_ai.mcp import MCPToolset
 from companion.agent import build_agent, make_agent  # noqa: F401  (tests import make_agent from here)
 from companion.endpoint import build_model
 from companion.governance import Governance, GovernedToolset
+from companion.powerbi.policy import PowerBIGovernance
 
 from .fake_anthropic import FakeAnthropic, Turn
 from .fake_policy import RigGovernance
+from .fake_real_mcp import AUTOCONNECT_NAME
 
 FAKE_MCP_SCRIPT = Path(__file__).with_name("fake_pbi_mcp.py")
+FAKE_REAL_MCP_SCRIPT = Path(__file__).with_name("fake_real_mcp.py")
+# Connection the real-shape fake opens when FAKE_REAL_MCP_AUTOCONNECT=1 (app-managed; decision log row 28).
+PINNED_REAL_CONNECTION = AUTOCONNECT_NAME
 
 # A personal Claude API profile in the shape of config/schema/endpoint.schema.json.
 BASE_PROFILE: dict[str, Any] = {
@@ -51,9 +56,18 @@ def profile_with(**request: Any) -> dict[str, Any]:
 
 
 def pbi_toolset(log_path: Path) -> MCPToolset:
-    """The fake Power BI MCP server, launched over stdio as a separate process, like Microsoft's."""
+    """The invented-shape fake Power BI MCP server, launched over stdio as a separate process, like Microsoft's."""
     transport = StdioTransport(command=sys.executable, args=[str(FAKE_MCP_SCRIPT)],
                                env={**os.environ, "PBI_FAKE_LOG": str(log_path)})
+    return MCPToolset(transport)
+
+
+def real_pbi_toolset(log_path: Path, *, autoconnect: bool = True) -> MCPToolset:
+    """Microsoft's request-shape fake (T-29): one `request` object per call, Contoso model, optional app connect."""
+    env = {**os.environ, "FAKE_REAL_MCP_LOG": str(log_path)}
+    if autoconnect:
+        env["FAKE_REAL_MCP_AUTOCONNECT"] = "1"
+    transport = StdioTransport(command=sys.executable, args=[str(FAKE_REAL_MCP_SCRIPT)], env=env)
     return MCPToolset(transport)
 
 
@@ -105,13 +119,13 @@ class Rig:
     extra_models: list[Any] = field(default_factory=list)  # models made by fresh_agent(), closed at the end
 
     def writes(self) -> list[dict[str, Any]]:
-        return [e for e in read_log(self.log_path) if e["kind"] == "write"]
+        return [e for e in read_log(self.log_path) if e.get("kind") == "write"]
 
     def data_queries(self) -> list[dict[str, Any]]:
-        return [e for e in read_log(self.log_path) if e["kind"] == "data"]
+        return [e for e in read_log(self.log_path) if e.get("kind") == "data"]
 
     def connects(self) -> list[dict[str, Any]]:
-        return [e for e in read_log(self.log_path) if e["kind"] == "connect"]
+        return [e for e in read_log(self.log_path) if e.get("kind") == "connect"]
 
     async def run(self, prompt: str | None = None, **kwargs: Any) -> RunOutcome:
         return await stream_run(self.agent, prompt, **kwargs)
@@ -120,22 +134,51 @@ class Rig:
         """A new agent and a new MCP process, sharing only the governance state: an app restart."""
         model, settings = build_model(self.profile, base_url_override=self.api.base_url, request_log=self.sent)
         self.extra_models.append(model)
-        return build_agent(model, settings, pbi_toolset(self.log_path), self.gov)
+        toolset = real_pbi_toolset(self.log_path) if isinstance(self.gov, PowerBIGovernance) else pbi_toolset(self.log_path)
+        return build_agent(model, settings, toolset, self.gov)
 
 
 @asynccontextmanager
 async def rig(tmp_path: Path, *turns: Turn, mode: str = "standard", tier: int = 1, tool_timeout_s: float = 30.0,
               profile: dict[str, Any] | None = None, hooks: bool = True, **agent_kwargs: Any) -> AsyncIterator[Rig]:
+    """The invented-shape fake under RigGovernance (checkpoint limit tests)."""
+    async with _rig(tmp_path, *turns, mode=mode, tier=tier, tool_timeout_s=tool_timeout_s, profile=profile,
+                    hooks=hooks, policy="rig", **agent_kwargs) as current:
+        yield current
+
+
+@asynccontextmanager
+async def real_rig(tmp_path: Path, *turns: Turn, mode: str = "standard", tier: int = 1,
+                   tool_timeout_s: float = 30.0, profile: dict[str, Any] | None = None,
+                   hooks: bool = True, **agent_kwargs: Any) -> AsyncIterator[Rig]:
+    """Microsoft's request-shape fake under PowerBIGovernance (T-29 product path)."""
+    async with _rig(tmp_path, *turns, mode=mode, tier=tier, tool_timeout_s=tool_timeout_s, profile=profile,
+                    hooks=hooks, policy="powerbi", **agent_kwargs) as current:
+        yield current
+
+
+@asynccontextmanager
+async def _rig(tmp_path: Path, *turns: Turn, mode: str = "standard", tier: int = 1, tool_timeout_s: float = 30.0,
+               profile: dict[str, Any] | None = None, hooks: bool = True, policy: str = "rig",
+               **agent_kwargs: Any) -> AsyncIterator[Rig]:
     with FakeAnthropic(*turns) as api:
-        gov = RigGovernance(mode=mode, egress_tier=tier, tool_timeout_s=tool_timeout_s)  # type: ignore[arg-type]
+        if policy == "powerbi":
+            gov: Governance = PowerBIGovernance(
+                mode=mode, egress_tier=tier, tool_timeout_s=tool_timeout_s,  # type: ignore[arg-type]
+                pinned_connection=PINNED_REAL_CONNECTION,
+            )
+            toolset = real_pbi_toolset(tmp_path / "pbi-actions.jsonl")
+        else:
+            gov = RigGovernance(mode=mode, egress_tier=tier, tool_timeout_s=tool_timeout_s)  # type: ignore[arg-type]
+            toolset = pbi_toolset(tmp_path / "pbi-actions.jsonl")
         log_path = tmp_path / "pbi-actions.jsonl"
         sent: list[dict[str, Any]] = []
         chosen = profile or BASE_PROFILE
         model, settings = build_model(chosen, base_url_override=api.base_url, request_log=sent)
         if hooks:
-            agent = build_agent(model, settings, pbi_toolset(log_path), gov, **agent_kwargs)
+            agent = build_agent(model, settings, toolset, gov, **agent_kwargs)
         else:  # one test needs the checkpoint without the run-level hooks, to show what the hooks add
-            agent = make_agent(model, GovernedToolset(wrapped=pbi_toolset(log_path), gov=gov), settings, **agent_kwargs)
+            agent = make_agent(model, GovernedToolset(wrapped=toolset, gov=gov), settings, **agent_kwargs)
         current = Rig(api=api, gov=gov, agent=agent, log_path=log_path, sent=sent, profile=chosen)
         try:
             yield current

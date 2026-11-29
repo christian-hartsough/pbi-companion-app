@@ -11,7 +11,7 @@ Refresh from model reads twice: once on the same connection, then after reconnec
 and the page gets the second. The first Windows run's refreshes never saw a measure added in Desktop (B-04).
 - --source real: Microsoft's server, as installed for T-15 (pinned 1.0.1), started with --start --readonly. It
   connects to the Power BI Desktop model whose entry names --file. You must accept Microsoft's license first.
-- --source fake: fake_real_mcp.py, a made-up Contoso model in the real server's shape, for offline checks.
+- --source fake: the Contoso stand-in in Microsoft's request shape (`core/rig/fake_real_mcp.py`, T-29), for offline checks.
 
 As in step 2, the page reaches Python only through plain exposed functions (decision log row 36), and gets its
 settings with run_js once it reports ready (B-03: no query string in a file address). Lines in the --report file:
@@ -57,7 +57,8 @@ def server_transport(source: str) -> StdioTransport:
         env = server_environment()  # this terminal's environment minus secrets, with the license flag
         env["PBI_MODELING_MCP_AUDIT_LOG_PATH"] = tempfile.mkdtemp(prefix="pbi-mcp-audit-")  # Microsoft's log, kept apart
         return StdioTransport(command=str(find_server_binary()), args=REAL_SERVER_ARGS, env=env, keep_alive=False)
-    return StdioTransport(command=sys.executable, args=[str(HERE / "fake_real_mcp.py")], env=dict(os.environ))
+    fake = HERE.parent.parent / "core" / "rig" / "fake_real_mcp.py"  # promoted from this spike (T-29)
+    return StdioTransport(command=sys.executable, args=[str(fake)], env=dict(os.environ))
 
 
 class EditorCore:
