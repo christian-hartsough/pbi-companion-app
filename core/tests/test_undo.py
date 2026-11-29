@@ -176,6 +176,15 @@ def test_reverse_plan_preserves_empty_expression_and_omits_missing_format():
     assert update_plan["args"]["request"]["definitions"][0]["expression"] == "1"
 
 
+def test_reverse_plan_fails_closed_when_expression_is_none():
+    """Production before-blobs always set expression via .get(); None must not become a Create payload."""
+    before = [{"kind": "measure", "table": "Sales", "name": "X", "expression": None}]
+    args = {"request": {"operation": "Delete", "references": [{"tableName": "Sales", "name": "X"}]}}
+    plan = build_reverse_plan("measure_operations", args, before)
+    assert plan["args"] == {}
+    assert "cannot recreate" in plan.get("note", "")
+
+
 def test_refused_undo_does_not_write_an_undo_snapshot(tmp_path):
     store = SnapshotStore(root=tmp_path, file_key="f")
     args = {"operation": "update", "name": "Total Sales", "table": "Sales", "expression": "1"}

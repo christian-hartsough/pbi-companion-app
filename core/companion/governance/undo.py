@@ -104,10 +104,19 @@ def read_before(reader: SnapshotReader | None, tool: str, args: dict[str, Any]) 
     return before
 
 
+def _expression_ready(item: dict[str, Any]) -> bool:
+    """True when before-state has a real DAX body (empty string counts; None does not).
+
+    Production before-blobs always set the `expression` key via `.get()`, so a missing capture
+    shows up as None, not as a missing key.
+    """
+    return isinstance(item.get("expression"), str)
+
+
 def _measure_definition(item: dict[str, Any]) -> dict[str, Any]:
     """Build a Create/Update definition from a before blob — no invented defaults."""
     definition: dict[str, Any] = {"tableName": item["table"], "name": item["name"]}
-    if "expression" in item:
+    if _expression_ready(item):
         definition["expression"] = item["expression"]
     if "formatString" in item and item["formatString"] is not None:
         definition["formatString"] = item["formatString"]
@@ -134,16 +143,17 @@ def build_reverse_plan(tool: str, args: dict[str, Any], before: list[dict[str, A
 
     if op == "delete":
         if real:
-            definitions = [_measure_definition(item) for item in before if not item.get("absent")]
-            if not definitions or any("expression" not in d for d in definitions):
+            usable = [item for item in before if not item.get("absent")]
+            if not usable or not all(_expression_ready(item) for item in usable):
                 return {"tool": tool, "args": {}, "note": "before-state missing expression; cannot recreate"}
+            definitions = [_measure_definition(item) for item in usable]
             return {"tool": tool, "args": {"request": {"operation": "Create", "definitions": definitions}}}
         item = before[0] if before else {}
-        if not item or item.get("absent") or "expression" not in item:
+        if not item or item.get("absent") or not _expression_ready(item):
             return {"tool": tool, "args": {}, "note": "before-state missing expression; cannot recreate"}
         return {"tool": tool, "args": {
             "operation": "create", "name": item.get("name"), "table": item.get("table"),
-            "expression": item.get("expression"),
+            "expression": item["expression"],
         }}
 
     if op == "update":

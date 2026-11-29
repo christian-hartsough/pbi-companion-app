@@ -239,6 +239,7 @@ T-30: measure undo recipes, newer-first, drift, file binding, append-only revert
 | `test_undo_appends_reverted_does_not_rewrite` | Marking reverted keeps the original record id and fields | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
 | `test_classify_and_expected_helpers` | Create is undoable; table create is not; delete expects absence | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
 | `test_reverse_plan_preserves_empty_expression_and_omits_missing_format` | Reverse plans keep an empty expression and do not invent a formatString | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
+| `test_reverse_plan_fails_closed_when_expression_is_none` | A null expression in before-state yields no Create reverse (fail closed) | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
 | `test_refused_undo_does_not_write_an_undo_snapshot` | A newer-first refusal leaves the snapshot store unchanged | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
 
 ### The session: `tests/test_session.py`
