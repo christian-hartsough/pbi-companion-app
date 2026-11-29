@@ -1,0 +1,65 @@
+# Repo gates (workboard T-05 / R-07): config contract, doc links, test catalog,
+# the core's offline suite, and the window-shell offline tests.
+# Live Claude tests and Windows Desktop probes stay off CI (no keys; wrong OS).
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repo-checks:
+    name: Config, links, catalog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install jsonschema
+        run: pip install "jsonschema==4.26.0"
+      - name: Validate endpoint contracts
+        run: python tools/validate_config.py
+      - name: Check doc links
+        run: python tools/check_links.py
+      - name: Check test catalog
+        run: python tools/check_test_catalog.py
+
+  core-offline:
+    name: Core offline suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: core/requirements.txt
+      - name: Install core dependencies
+        run: pip install -r core/requirements.txt
+      - name: Run core tests (offline)
+        working-directory: core
+        run: python -m pytest -q
+
+  window-shell-offline:
+    name: Window-shell offline suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            core/requirements.txt
+            spikes/window-shell/requirements.txt
+      - name: Install window-shell dependencies
+        run: pip install -r spikes/window-shell/requirements.txt
+      - name: Run window-shell tests (offline)
+        working-directory: spikes/window-shell
+        run: python -m pytest -q
