@@ -121,3 +121,14 @@ def test_stand_in_model_streams_at_the_set_pace(tmp_path):
         assert 0.15 <= spread_s <= 1.5, spread_s
     finally:
         paced.close()
+
+
+def test_markdown_stand_in_carries_a_code_block_a_list_and_the_hostile_line():
+    # Step 4's pages are judged on drawing this markdown and never running the hostile line. If the stand-in lost
+    # either, those checks would pass by having nothing to check (PH-19).
+    from chat_core import reply_pieces
+
+    text = "".join(reply_pieces(1, 60, markdown=True))
+    assert "```dax\n" in text and text.count("\n- ") >= 3 and text.startswith("### ")
+    assert 'onerror="' in text and "<script>" in text
+    assert "```" not in "".join(reply_pieces(1, 60))  # step 2's plain stand-in is unchanged

@@ -62,13 +62,13 @@ AUTOMATIC = [
 HANDS_ON = ("hands-on, push bridge", ["--bridge", "push", "--words", "1000"])
 
 
-def run_chat(args: list[str], timeout_s: float) -> dict[str, Any]:
+def run_chat(args: list[str], timeout_s: float, app: Path = APP) -> dict[str, Any]:
     """Start one window run, check its sockets at READY, STREAMING and DONE, and collect its RESULT."""
     with tempfile.TemporaryDirectory() as tmp:
         report, errors = Path(tmp) / "report.jsonl", Path(tmp) / "stderr.txt"
         started = time.perf_counter()
         with errors.open("w", encoding="utf-8") as stderr:
-            proc = subprocess.Popen([sys.executable, str(APP), *args, "--report", str(report)],
+            proc = subprocess.Popen([sys.executable, str(app), *args, "--report", str(report)],
                                     stdout=subprocess.DEVNULL, stderr=stderr, text=True, cwd=HERE)
             watchdog = threading.Timer(timeout_s, proc.kill)
             watchdog.start()
