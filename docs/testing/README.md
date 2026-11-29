@@ -6,6 +6,7 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 
 | Suite | What it proves | Where | Needs | Latest result |
 |---|---|---|---|---|
+| CI (T-05) | The three repo checks, the core offline suite, and the window-shell offline suite on every push and pull request | [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) | GitHub Actions | Added 2026-11-29; protect `main` to make it a merge gate ([cursor practices](../dev/cursor-practices.md)) |
 | Config contract | Endpoint profiles and policies match our schemas; bad configs, including every way to add a fallback, are rejected | [`tools/validate_config.py`](../../tools/validate_config.py) | `jsonschema` | 30 of 30 (2026-11-27) |
 | Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
@@ -308,6 +309,8 @@ Step 4's first Windows run passed its strict-page check with 555 blocked reports
 | 2026-11-29 | Window shell, offline | Cloud session (Linux) | Same, plus the step 4 pages: assistant-ui 0.15.36, react-ag-ui 0.1.10, marked 18.2.0, DOMPurify 3.4.18, React 19.3.1 | 24 of 24 | Both step 4 pages passed every check in headless Chromium, normal and strict. CopilotKit 1.88.0 set aside on footprint before the build |
 | 2026-11-29 | Core, offline | Cloud session (Linux) | Same Pydantic AI packages, Python 3.13 | 77 of 77 | T-12: the limit suite moved into `core/` and grew by 17 tests: prompt caching, how the server is started, and the session over the real wire format. 3 live tests skipped |
 | 2026-11-29 | Core, offline | Cloud session (Linux) | Same; Python 3.12 | 101 of 101 | T-28: profile load, Credential Manager / env secret resolution, preflight capability card, and real mode instructions. 3 live tests skipped |
+| 2026-11-29 | Window shell, offline | Cloud session (Linux) | Same window-shell packages | 39 of 39 | Reconfirmed while adding CI (T-05) |
+| 2026-11-29 | CI workflow | GitHub Actions | Python 3.13 | Added | T-05: checks.yml runs config/links/catalog, core pytest, window-shell pytest on push and PR |
 | 2026-11-29 | Window shell, step 4 | Windows machine | pywebview 6.2.1, WebView2 158; the step 4 pages as built | 5 of 6 runs passed | Every automatic run on both pages, normal and strict, and our page's hands-on run. assistant-ui's hands-on run recorded only a click on Finish. The strict runs' 555 and 2 blocked reports passed a check that didn't count them (B-07) |
 | 2026-11-29 | Window shell, offline | Cloud session (Linux) | Same | 39 of 39 | With the 3 B-07 tests |
 | 2026-11-29 | Window shell, step 4 (rerun) | Windows machine | Same, with B-07 fixed and raw HTML shown as text | 6 of 6 runs passed | Every check on both pages, the hands-on runs included. Each strict page made exactly the expected blocked reports: our page 1 blocked handler, down from 555 |
