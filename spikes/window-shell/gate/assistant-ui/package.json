@@ -1,0 +1,14 @@
+{
+  "name": "gate-assistant-ui",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Footprint gate (D-22): a minimal assistant-ui chat around a stand-in AG-UI agent",
+  "dependencies": {
+    "@ag-ui/client": "1.0.4",
+    "@assistant-ui/react": "0.15.36",
+    "@assistant-ui/react-ag-ui": "0.1.10",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

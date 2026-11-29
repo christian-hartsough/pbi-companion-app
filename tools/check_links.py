@@ -35,8 +35,9 @@ def anchors_in(path: Path) -> set[str]:
         if in_fence:
             continue
         if match := HEADING_RE.match(line):
-            # GitHub slug: drop formatting characters and punctuation, lowercase, spaces to hyphens.
-            text = re.sub(r"[`*_]", "", match.group(1)).strip().lower()
+            # GitHub slug: drop formatting characters and punctuation, lowercase, spaces to hyphens. Underscores stay,
+            # as on GitHub (they are word characters there, as in `test_tool_governance.py`); B-06.
+            text = re.sub(r"[`*]", "", match.group(1)).strip().lower()
             found.add(re.sub(r"[^\w\- ]", "", text).replace(" ", "-"))
         found.update(ANCHOR_RE.findall(line))
     return found

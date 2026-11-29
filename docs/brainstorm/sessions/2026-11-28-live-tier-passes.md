@@ -262,3 +262,17 @@ Decision log row 32. When the AI proposes deleting something that other calculat
   - Footprint: our page is 89 KB from 2 packages; assistant-ui is 1.5 MB from 155. Each needs 144 lines of its own code.
   - 24 of 24 tests.
 - **Next:** you run `measure_step4.py` on Windows; then the D-22 choice.
+
+## The development story, recorded where a reviewer looks
+
+You asked whether three things were recorded: the CopilotKit logic, the headless browser checks, and the hostile-reply test. Partly.
+- **The gaps:**
+  - The reasoning was in the spike README and D-22, but the CopilotKit call had no decision row.
+  - The comparison and the headless checks had run only from the cloud session's scratch folder.
+  - The security brief didn't mention the hostile-reply test.
+- **Now:**
+  - **Decision log row 41** sets CopilotKit aside, with the why and its evidence.
+  - **[`gate/`](../../../spikes/window-shell/gate/)** holds the footprint comparison as committed files, rerun with its results saved.
+  - **[`headless_check.py`](../../../spikes/window-shell/headless_check.py)** holds the headless browser checks, rerun with their results saved: 9 of 9 runs passed every check. The spike README says what headless Chromium is, why we use it, and what it can't see.
+  - **A security checks index** in the test catalog lists every safety check, what it guards against and its result. The brief's §8.2 links to it and describes the hostile-reply test.
+- **Rule R-17 (PH-20):** every choice gets a decision row, every check a catalog entry, and every claim committed evidence. Scratch-only evidence doesn't count.
