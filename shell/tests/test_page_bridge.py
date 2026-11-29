@@ -1,0 +1,104 @@
+"""What the product pages can reach in Python through pywebview's bridge (T-31 / row 36).
+
+pywebview finds the Python side of a page call by walking attributes from the js_api object, dot by
+dot, with no check on the path (webview/util.py, js_bridge_call, version 6.2.1). These tests run that
+real dispatcher against a stand-in window, with no GUI.
+"""
+
+from __future__ import annotations
+
+import tempfile
+import threading
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from webview.util import js_bridge_call
+
+from shell.chat import ChatApp, page_config, page_functions, page_url, parse_args
+from shell.demo import DemoSession
+from shell.editor import EditorApp, page_config as editor_page_config
+from shell.editor import page_functions as editor_page_functions
+from shell.editor import page_url as editor_page_url
+from shell.editor import parse_args as editor_parse_args
+from shell.reporter import Reporter
+
+WRITE = {"operation": "create", "name": "Probe"}
+
+
+class StandInWindow(SimpleNamespace):
+    def __init__(self, functions=None, js_api=None) -> None:
+        super().__init__(_functions=functions or {}, _js_api=js_api, answers=[], answered=threading.Event())
+
+    def evaluate_js(self, script: str) -> None:
+        self.answers.append(script)
+        self.answered.set()
+
+
+def call(window: StandInWindow, name: str, *args, wait_s: float = 5.0) -> None:
+    window.answered.clear()
+    js_bridge_call(window, name, list(args), "value-1")
+    window.answered.wait(wait_s)
+
+
+@pytest.fixture
+def app(tmp_path: Path):
+    session = DemoSession(tmp_path / "log.jsonl", words=5, rate=1000, markdown=False)
+    session.gov.ledger.request("call-1", "measure_operations", WRITE)
+    return ChatApp(session, Reporter(None))
+
+
+def test_shell_page_bridge_with_an_object_lets_a_crafted_call_reach_the_ledger(app):
+    class ObjectApi:
+        def __init__(self, held):
+            self._app = held
+
+        def ping(self):
+            return 1
+
+    window = StandInWindow(js_api=ObjectApi(app))
+    call(window, "_app.session.gov.ledger.approve", "call-1")
+    assert app.session.gov.ledger.approved.get("call-1")
+
+
+def test_shell_chat_page_address_has_no_query_or_fragment():
+    for page in ("normal", "strict"):
+        opts = parse_args(["--demo", "--page", page, "--auto"])
+        address = page_url(opts)
+        assert address.startswith("file://") and "?" not in address and "#" not in address
+        assert address.rsplit("/", 1)[-1] in ("index.html", "strict.html")
+        assert page_config(opts) == {"auto": True, "page": page}
+
+
+def test_shell_page_bridge_with_exposed_functions_reaches_nothing_else(app):
+    functions = {f.__name__: f for f in page_functions(app)}
+    window = StandInWindow(functions=functions)
+    for crafted in ("session.gov.ledger.approve", "_app.session.gov.ledger.approve", "send.__globals__.clear",
+                    "respond.__closure__", "app.session.send"):
+        call(window, crafted, "call-1", wait_s=0.5)
+    assert window.answers == []
+    assert app.session.gov.ledger.approved == {}
+    call(window, "ping")
+    assert window.answers and "value: '1'" in window.answers[-1]
+
+
+def test_shell_editor_page_address_has_no_query_or_fragment():
+    for page in ("normal", "strict"):
+        opts = editor_parse_args(["--page", page, "--auto"])
+        address = editor_page_url(opts)
+        assert address.startswith("file://") and "?" not in address and "#" not in address
+        assert editor_page_config(opts) == {"auto": True, "page": page, "source": "fake"}
+
+
+def test_shell_editor_page_functions_reach_nothing_else(tmp_path):
+    with tempfile.TemporaryDirectory() as folder:
+        opts = editor_parse_args(["--report", str(Path(folder) / "report.jsonl")])
+        app = EditorApp(opts)
+        functions = {f.__name__: f for f in editor_page_functions(app)}
+        assert set(functions) == {"ready", "ping", "mark", "refresh", "finish"}
+        window = StandInWindow(functions=functions)
+        for crafted in ("core.reader.call", "app.core.refresh", "refresh.__globals__.clear", "finish.__closure__"):
+            call(window, crafted, wait_s=0.5)
+        assert window.answers == []
+        call(window, "ping")
+        assert window.answers and "value: '1'" in window.answers[-1]

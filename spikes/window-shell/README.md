@@ -1,6 +1,6 @@
 # Window-shell spike (workboard T-04)
 
-> **Real-shape MCP fake moved into the core (T-29, 2026-11-29).** `fake_real_mcp.py` now lives in [`core/rig/fake_real_mcp.py`](../../core/rig/fake_real_mcp.py) so the contract-test rig can run a full session under Microsoft's policy. This folder keeps the spike's story, the page evidence and the step 3 editor; its offline tests launch the fake from its new home.
+> **Product home moved (T-31, 2026-11-29).** The chat page, DAX editor, Pusher and window entry now live in [`interface/`](../../interface/README.md) and [`shell/`](../../shell/README.md). The real-shape MCP fake lives in [`core/rig/fake_real_mcp.py`](../../core/rig/fake_real_mcp.py) (T-29). This folder keeps the spike's story, measured Windows evidence and offline tests as the historical record.
 
 **Question:** which window should hold the app's interface ([D-21](../../docs/brainstorm/open-questions.md#d-21)), and which chat building blocks should run in it ([D-22](../../docs/brainstorm/open-questions.md#d-22))? The architecture is a Python core with a TypeScript interface in a WebView2 window, with no listening port ([ADR-0002](../../docs/adr/0002-ui-architecture-python-core-webview2.md)).
 
