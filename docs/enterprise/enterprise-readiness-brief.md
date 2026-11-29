@@ -397,6 +397,8 @@ Also proposed: a *Delete all local data* command and an uninstall option to purg
 | `skills_for_fabric` report-authoring skills | Microsoft | Studio guidance, vendored | MIT |
 | Anthropic Python SDK | Anthropic | Endpoint client | MIT [Planned] |
 | Microsoft Edge WebView2 Runtime | Microsoft | Renders the app window | Evergreen runtime, kept up to date automatically by Microsoft [Planned] |
+| marked 18.2.0 | Open source | Draws markdown in the chat page | MIT (its package file, read 2026-11-29). Raw HTML in a reply is shown as text (decision log row 42) [Planned] |
+| DOMPurify 3.4.18 | Open source | Cleans the chat page's HTML, as a second layer | MPL-2.0 or Apache-2.0 (its package file, read 2026-11-29) [Planned] |
 | pywebview 6.2.1 | Open source | Native window around the interface | BSD 3-Clause (its package metadata, read 2026-11-28). Chosen by the window-shell spike (decision log row 39) |
 | Monaco Editor 0.57.0 | Microsoft, open source | The DAX editor | MIT. It bundles DOMPurify 3.4.15 (MPL-2.0 or Apache-2.0) and marked 14.0.0 (MIT), per their package files, read 2026-11-28. Built with esbuild 0.28.2 (MIT), which isn't shipped [Planned] |
 | Streamlit | Snowflake | UI in the POC only | Apache 2.0; retired by [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |

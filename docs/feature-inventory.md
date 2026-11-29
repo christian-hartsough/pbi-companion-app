@@ -9,7 +9,7 @@
 **PBI Companion** is the product (the app/window/repo). The agent is the AI you chat with inside it.
 > Core principle: **Claude proposes, the Microsoft Power BI Modeling MCP executes, and the app governs.**
 >
-> Source: `(removed)` ((removed)).
+> Source: the POC's own files. Their location is internal and isn't published (R-11).
 > Compiled from `README.md`, `CHANGELOG.md`, `QUICKSTART.md`, `docs/architecture.md`, `knowledge/app_guide.md`,
 > `app.py`, and the `companion/` + `companion/ui/` source modules.
 

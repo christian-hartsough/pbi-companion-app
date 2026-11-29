@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This repo holds the design and, later, the build of a governed AI companion for Power BI Desktop. The map is in [README.md](README.md).
+This repo holds the design and build of a governed AI companion for Power BI Desktop. It's a show-and-tell personal project, structured as a public demo; using it at an enterprise may come later, and comes second ([decision log row 44](docs/decisions.md)). The map is in [README.md](README.md).
 
 ## Every session
 
@@ -27,6 +27,6 @@ python tools/check_test_catalog.py
 - **Vet before recommending** (R-14). No recommendation until every major variable is known and vetted; otherwise say what's missing and how to vet it.
 - **Name things for what they are.** No letter labels outside a single question.
 - **Cite outside claims.** Claims about outside products need a source and a date. Claims about the POC are tagged **[verify in POC]**.
-- **No secrets, real customer data or real model content.** Examples use Contoso and `.example` domains.
+- **Everything committed must be fit to publish** (R-11): no secrets, real customer data, real model content, or an employer's internal details. Examples use Contoso and `.example` domains.
 - **Claude now, ChatGPT later** ([ADR-0004](docs/adr/0004-claude-first-chatgpt-later.md)). Core code talks to the model only through our own model interface; only adapters import a provider SDK.
 - **This cloud session is Linux.** Power BI Desktop and WebView2 work happens on the Windows machine.
