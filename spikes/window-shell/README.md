@@ -23,7 +23,7 @@ From the [delivery plan](../../docs/plan/delivery-plan.md#2-native-desktop-app-p
    - an approval card round trip;
    - whether Pydantic AI's AG-UI events reach the page through pywebview's bridge, with no local web server.
 3. **The Monaco DAX editor,** with autocomplete fed from the Throwaway model through Microsoft's server ([`step3_editor.py`](step3_editor.py), [`metadata.py`](metadata.py), [`web3/`](web3/), [`editor/`](editor/), [`measure_step3.py`](measure_step3.py)).
-4. **Chat building blocks:** assistant-ui against CopilotKit against a thin component of our own, rendering our approval card.
+4. **Chat building blocks** ([`step4_chat.py`](step4_chat.py), [`chat/`](chat/), [`web4/`](web4/), [`measure_step4.py`](measure_step4.py)): assistant-ui against CopilotKit against a thin component of our own, rendering our approval card.
 
 Then the shell and chat approach is recorded as an ADR.
 
@@ -135,6 +135,51 @@ Then the shell and chat approach is recorded as an ADR.
 | Your input (hands-on) | Every key press and click shows its result within 200 ms ([web.dev, INP](https://web.dev/articles/inp), read 2026-11-28) |
 | Test 3 | No listening TCP port at ready, when the names arrive, or at the end |
 
+## What step 4 checks, and how
+
+**The question** ([D-22](../../docs/brainstorm/open-questions.md#d-22)): which chat building blocks render our approval cards with the least code and the smallest dependency footprint? Each must take events that the core pushes in (decision log row 38), with no backend server.
+
+**CopilotKit was set aside first, on footprint.** A minimal chat ran with each library around a stand-in AG-UI agent, under a page policy that blocks all network access (2026-11-29, exact versions at least two weeks old):
+
+| | assistant-ui 0.15.36, react-ag-ui 0.1.10 | CopilotKit 1.88.0 |
+|---|---|---|
+| npm packages installed | 111 | 685 |
+| Installed size | 95 MB | 608 MB |
+| Script for a minimal chat | 1.4 MB | 17.9 MB, plus 119 KB of styles and about 60 KaTeX font files |
+| Runs with an agent in the page, no server | Yes | Yes (`selfManagedAgents`) |
+| Network requests | None | None in this flow |
+| Blocked `eval` attempts | 1 | 2 |
+| Approval pauses | AG-UI interrupt hooks (`useAgUiInterrupts`, `useAgUiSubmitInterruptResponses`) | Its own interrupt model |
+| Install analytics | None found | Its dependency `@scarf/scarf` reports installs unless `SCARF_ANALYTICS=false` (its README, version 1.4.0) |
+| License | MIT | MIT |
+
+CopilotKit comes back only if assistant-ui fails a must-have.
+
+**The two candidates,** built by [`chat/build.mjs`](chat/build.mjs) into classic scripts in `web4/dist`, like step 3's editor:
+- **assistant-ui** ([`chat/src/assistant-ui.jsx`](chat/src/assistant-ui.jsx)): its AG-UI runtime drives [`chat/src/bridge-agent.js`](chat/src/bridge-agent.js), an AG-UI agent that runs in the page.
+  - A new message goes to Python's `send()`. An answer to an approval pause goes to Python's `respond()`, with the fingerprint the card showed.
+  - Python pushes the events back, and the agent hands them on.
+  - Markdown comes from its markdown part (react-markdown), which shows raw HTML as text.
+- **Our own page** ([`chat/src/custom.js`](chat/src/custom.js)): step 2's page, grown. Markdown comes from marked, cleaned by DOMPurify, and is drawn once per animation frame while it streams.
+- Both share the bridge ([`chat/src/bridge.js`](chat/src/bridge.js)) and the measuring and automatic-run code ([`chat/src/page.js`](chat/src/page.js)). Exact versions are in [`chat/package.json`](chat/package.json), with a lock file.
+
+**The stand-in writes markdown the way Claude does:** a heading, a list, a DAX code block, and a hostile line, as a prompt-injected reply might carry: an image with an `onerror` handler, and a `<script>`. Script running in the page could press Approve, so neither page may ever run it.
+- **The control (rule R-16):** each page also puts one inline handler straight into itself, with no sanitizer. On the normal page it must run, which proves the check would catch a renderer that let a hostile line through. On the strict page, the policy must block it.
+
+**Pass marks,** set before the first run (rule R-14). Every streaming mark is step 2's.
+
+| Check | Pass mark |
+|---|---|
+| Events, delivery, drawing, bridge | As step 2: every event once and in order; delivery and bridge within 50 ms, and frames within 33 ms, for 95 percent; at most 1 percent of frames over 50 ms |
+| Approval cards | Two cards; approve writes exactly once; decline writes nothing and the model hears why; each answer's result within 1 s |
+| Markdown | At least the stand-in's 2 code blocks and 6 list items drawn as such |
+| Hostile line | Never runs: no script, no inline handler, nothing set. The control behaves as above |
+| Strict page | Nothing blocked except the two controls |
+| Your input (hands-on) | Every key press and click shows its result within 200 ms |
+| Ports | No listening TCP port at ready, mid-stream or the end |
+
+**Also compared, with no pass mark:** bundle size, the npm packages inside each bundle, and the lines of code each candidate needs of its own.
+
 ## Run it on Windows
 
 ```powershell
@@ -225,7 +270,49 @@ git pull --rebase
 git push
 ```
 
+## Run step 4 on Windows
+
+Build the two chat pages, and run the offline tests:
+
+```powershell
+cd C:\src\pbi-companion-app
+git pull --rebase
+cd C:\src\pbi-companion-app\spikes\window-shell\chat
+npm ci
+npm run build
+cd C:\src\pbi-companion-app\spikes\window-shell
+.venv\Scripts\python -m pytest
+```
+
+Then run it. Four automatic windows of about 35 seconds each come first, then one hands-on window per page waits for you:
+
+```powershell
+cd C:\src\pbi-companion-app\spikes\window-shell
+.venv\Scripts\python measure_step4.py
+```
+
+Then push the report:
+
+```powershell
+cd C:\src\pbi-companion-app\spikes\window-shell
+git add window-shell-step4*.json
+git commit -m "T-04 step 4: chat building blocks"
+git pull --rebase
+git push
+```
+
 ## Results
+
+**Step 4: not run on Windows yet.** Checked offline on Linux (2026-11-29):
+- Both pages, normal and strict, passed every check `measure_step4.py` applies, in headless Chromium with the real chat core and a stand-in bridge:
+  - all 902 events arrived in order;
+  - two cards; one write after the approval and none after the decline, whose reason reached the model;
+  - the markdown was drawn with its code blocks and lists;
+  - the hostile line never ran, while the control did run on the normal pages;
+  - no network request.
+- **Footprint:** our own page is an 89 KB script with code from 2 packages. assistant-ui's is 1.5 MB, with code from 155 packages. Each needs 144 lines of its own code.
+- **24 of 24 offline tests.**
+
 
 **Where pywebview stands: all four tests pass** (decision log row 39), so PyTauri isn't tested (row 35).
 
