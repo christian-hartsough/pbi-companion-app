@@ -6,7 +6,7 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 
 **What this is:** a show-and-tell personal project, built in the open as a demo. Every decision, test and security check is recorded with its reasons, so you can follow how it was built and check the work. It's designed so an enterprise could adopt it later, but that comes second ([decision log row 44](docs/decisions.md)).
 
-**Status:** the first product code is in. The model layer, the window shell and the chat page are chosen and tested ([ADR-0005](docs/adr/0005-model-layer-pydantic-ai.md), [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md)), and [`core/`](core/README.md) holds the first slice of the Python core: governance, the Claude adapter, Microsoft's server policy and launch, and the session the window will talk to. The app isn't runnable yet.
+**Status:** the first product code is in. The model layer, the window shell and the chat page are chosen and tested ([ADR-0005](docs/adr/0005-model-layer-pydantic-ai.md), [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md)). [`core/`](core/README.md) holds governance and the session; [`interface/`](interface/README.md) holds the chat and DAX pages; [`shell/`](shell/README.md) opens the window and pushes events. Offline demo: `python -m shell --demo` after building `interface/`. Windows WebView2 evidence for the product paths is still separate.
 
 *An independent project, not affiliated with or endorsed by Microsoft or Anthropic.*
 
@@ -32,9 +32,11 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 | [`docs/architecture/open-webui-vs-native-desktop-app.md`](docs/architecture/open-webui-vs-native-desktop-app.md) | Open WebUI vs. our app: why we chose against building on it, with the differences, pros and cons. |
 | [`docs/architecture/model-layer-sdks-vs-pydantic-ai.md`](docs/architecture/model-layer-sdks-vs-pydantic-ai.md) | How the app talks to the model: official SDKs vs. Pydantic AI, and the bake-off that decides it. |
 | [`docs/architecture/mcp-tool-surface.md`](docs/architecture/mcp-tool-surface.md) | Microsoft's MCP server as it really is (21 tools, probed on Windows), and the draft classification our guard applies to every operation. |
-| [`spikes/window-shell/`](spikes/window-shell/) | Window-shell spike (T-04, done): pywebview passed all four pass/fail tests on Windows (decision log row 39), and step 4 chose our own chat page over assistant-ui (row 43). Summed up in [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md). |
+| [`interface/`](interface/) | **Product UI:** TypeScript chat page (marked + DOMPurify) and Monaco DAX editor, built to classic scripts under `dist/` ([ADR-0006](docs/adr/0006-window-shell-and-chat-page.md)). |
+| [`shell/`](shell/) | **App shell:** pywebview entry, `expose()` bridge, Pusher (`run_js`), window-first startup. Offline demo and product-path tests. |
+| [`spikes/window-shell/`](spikes/window-shell/) | Window-shell spike (T-04, done): measured evidence for pywebview and the chat choice. Product code lives in `interface/` + `shell/` (T-31). |
 | [`spikes/packaging/`](spikes/packaging/) | Packaging check (T-18): both model-layer routes as packaged Windows apps, with size, startup and Defender's verdict. |
-| [`core/`](core/) | **The product code so far:** the Python core. Governance, the endpoint adapter, Microsoft's server policy and launch, the session, and the contract-test rig with its 77 tests. Start with [its README](core/README.md). |
+| [`core/`](core/) | **Python core:** governance, the endpoint adapter, Microsoft's server policy and launch, the session, and the contract-test rig. Start with [its README](core/README.md). |
 | [`spikes/pydantic-ai-limits/`](spikes/pydantic-ai-limits/) | The limit-test spike (T-14, T-15): does Pydantic AI carry our deepest controls? It did, and its code became `core/`. What stays here is the story and the Windows probes of Microsoft's real server, with their saved reports. |
 | [`docs/adr/`](docs/adr/) | Architecture decision records, one decision per file. |
 | [`docs/brainstorm/open-questions.md`](docs/brainstorm/open-questions.md) | Decision backlog with options, recommendations and status. |
@@ -46,7 +48,7 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 | [`tools/check_test_catalog.py`](tools/check_test_catalog.py) | Checks that every test is in the catalog, and that the catalog names no deleted tests. |
 | [`CLAUDE.md`](CLAUDE.md) | Instructions every agent session loads: workboard, checks, Linux vs Windows split. |
 | [`docs/dev/cursor-practices.md`](docs/dev/cursor-practices.md) | How to use Cursor Cloud Agents and Automations on this repo; what CI enforces. |
-| [`.github/workflows/checks.yml`](.github/workflows/checks.yml) | CI: repo checks, core offline tests, window-shell offline tests on every push and PR. |
+| [`.github/workflows/checks.yml`](.github/workflows/checks.yml) | CI: repo checks, core, window-shell, and app-shell offline tests on every push and PR. |
 
 ## How we work
 

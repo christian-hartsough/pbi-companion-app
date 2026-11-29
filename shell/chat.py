@@ -1,0 +1,228 @@
+"""Chat window entry: open the product chat page first, start Session behind it, push events with run_js.
+
+T-31 / ADR-0006. Page reaches Python only through expose() (row 36). Addresses have no query string (B-03).
+"""
+
+from __future__ import annotations
+
+import time
+
+T0 = time.perf_counter()
+
+import argparse  # noqa: E402
+import json  # noqa: E402
+import os  # noqa: E402
+import sys  # noqa: E402
+import tempfile  # noqa: E402
+import threading  # noqa: E402
+from pathlib import Path  # noqa: E402
+from typing import Any, Callable  # noqa: E402
+
+os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
+
+HERE = Path(__file__).resolve().parent
+CORE = HERE.parent / "core"
+if str(CORE) not in sys.path:
+    sys.path.insert(0, str(CORE))
+if str(HERE.parent) not in sys.path:
+    sys.path.insert(0, str(HERE.parent))
+
+from shell.demo import DemoSession  # noqa: E402
+from shell.paths import interface_dist  # noqa: E402
+from shell.pusher import Pusher  # noqa: E402
+from shell.reporter import Reporter  # noqa: E402
+
+
+class ChatApp:
+    """Window state: the session, ready/finished signals, and what the page has reported."""
+
+    def __init__(self, session: Any, reporter: Reporter) -> None:
+        self.session = session
+        self.reporter = reporter
+        self.ready_event = threading.Event()
+        self.finished = threading.Event()
+        self.ready_at: float | None = None
+        self.page_info: dict[str, Any] = {}
+        self.page_stats: dict[str, Any] | None = None
+        self.marks: dict[str, float] = {}
+        self.closed = False
+        self.session_start_s: float | None = None
+
+
+def page_functions(app: ChatApp) -> list[Callable[..., Any]]:
+    """The only calls the page can make. Plain functions for window.expose(); no js_api object (row 36)."""
+    session = app.session
+
+    def ready(info: dict[str, Any]) -> bool:
+        app.page_info = info if isinstance(info, dict) else {}
+        app.ready_at = time.perf_counter()
+        app.ready_event.set()
+        return True
+
+    def ping() -> int:
+        return 1
+
+    def send(text: str) -> dict[str, Any]:
+        return session.send(text)
+
+    def respond(interrupt_id: str, approved: bool, digest: str | None, reason: str | None = None) -> dict[str, Any]:
+        return session.respond(str(interrupt_id), approved, digest, reason)
+
+    def mark(name: str) -> bool:
+        name = str(name)[:20]
+        if name not in app.marks:
+            app.marks[name] = round(time.perf_counter() - T0, 2)
+            app.reporter.emit(name.upper(), {"at_s": app.marks[name]})
+        return True
+
+    def finish(stats: dict[str, Any]) -> bool:
+        app.page_stats = stats if isinstance(stats, dict) else {"unexpected": str(stats)[:200]}
+        app.finished.set()
+        return True
+
+    return [ready, ping, send, respond, mark, finish]
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="PBI Companion chat window (T-31).")
+    parser.add_argument("--demo", action="store_true", help="offline stand-in Claude + Contoso fake (no key)")
+    parser.add_argument("--profile", type=Path, help="endpoint profile JSON/JSONC (real Claude; needs a key)")
+    parser.add_argument("--page", choices=["normal", "strict"], default="normal")
+    parser.add_argument("--auto", action="store_true", help="page runs a two-turn conversation by itself")
+    parser.add_argument("--words", type=int, default=400, help="words per streamed reply in --demo")
+    parser.add_argument("--rate", type=float, default=50.0, help="words a second in --demo")
+    parser.add_argument("--timeout", type=float, default=150.0, help="seconds to wait for the page to finish")
+    parser.add_argument("--end-hold", type=float, default=2.0, help="seconds to keep running after DONE")
+    parser.add_argument("--report", type=Path, help="file for READY / STREAMING / DONE / RESULT lines")
+    return parser.parse_args(argv)
+
+
+def page_url(opts: argparse.Namespace) -> str:
+    """Plain file:// address with no query string or fragment (B-03)."""
+    folder = interface_dist() / "chat"
+    name = "strict.html" if opts.page == "strict" else "index.html"
+    return (folder / name).as_uri()
+
+
+def page_config(opts: argparse.Namespace) -> dict[str, Any]:
+    return {"auto": opts.auto, "page": opts.page}
+
+
+def build_session(opts: argparse.Namespace) -> Any:
+    log_dir = Path(tempfile.mkdtemp(prefix="companion-shell-"))
+    log_path = log_dir / "pbi-actions.jsonl"
+    if opts.demo or opts.profile is None:
+        return DemoSession(log_path, words=opts.words, rate=opts.rate, markdown=True)
+    # Real Claude from the profile (T-28). Power BI stays on the Contoso fake until a Windows session
+    # wires Microsoft's server binary; Connect remains app-managed (decision log row 28).
+    from companion.agent import build_agent
+    from companion.endpoint import build_model
+    from companion.powerbi.policy import PowerBIGovernance
+    from companion.profile import load_profile
+    from companion.session import Session
+    from rig.scenario import real_pbi_toolset
+
+    profile = load_profile(opts.profile)
+    gov = PowerBIGovernance()
+    model, settings = build_model(profile, resolve_secrets=True)
+    return Session(build_agent(model, settings, real_pbi_toolset(log_path), gov), gov)
+
+
+def drive(app: ChatApp, window: Any, opts: argparse.Namespace, result: dict[str, Any],
+          shown: dict[str, float]) -> None:
+    pusher: Pusher | None = None
+    try:
+        if not app.ready_event.wait(60):
+            result["error"] = "the page never reported ready"
+            try:
+                result["page_address_seen"] = window.get_current_url()
+            except Exception as error:
+                result["page_address_error"] = str(error)[:200]
+            return
+        assert app.ready_at is not None
+        result["shown_s"] = round(shown.get("at", app.ready_at) - T0, 2)
+        result["ready_s"] = round(app.ready_at - T0, 2)
+        if app.session_start_s is not None:
+            result["session_start_s"] = app.session_start_s
+        result["page_info"] = app.page_info
+        app.reporter.emit("READY", {"ready_s": result["ready_s"]})
+        pusher = Pusher(window, app.session.outbox, receiver="window.chatBridge.receive")
+        pusher.start()
+        window.run_js(f"window.chatPage.configure({json.dumps(page_config(opts))})")
+        if opts.auto:
+            if not app.finished.wait(opts.timeout):
+                result["error"] = "the page never finished"
+                try:
+                    app.page_stats = window.evaluate_js("window.chatPage.collectStats()")
+                except Exception as error:
+                    result["page_stats_error"] = str(error)[:200]
+            if app.closed:
+                result["closed_by_you"] = True
+            else:
+                app.reporter.emit("DONE", {})
+                time.sleep(opts.end_hold)
+            result["page_stats"] = app.page_stats
+            result["marks_s"] = app.marks
+        else:
+            app.finished.wait()  # until the window closes
+            result["closed_by_you"] = app.closed
+    except Exception as error:
+        result["error"] = f"{type(error).__name__}: {error}"[:300]
+    finally:
+        if pusher is not None:
+            pusher.stop.set()
+            result["push"] = pusher.summary()
+        app.session.close()
+        if hasattr(app.session, "summary"):
+            result["core"] = app.session.summary()
+        app.reporter.emit("RESULT", result)
+        if not app.closed and opts.auto:
+            window.destroy()
+
+
+def main(argv: list[str] | None = None) -> int:
+    opts = parse_args(argv)
+    dist = interface_dist() / "chat"
+    if not (dist / "custom.js").exists():
+        print("Chat pages aren't built yet: in interface/, run  npm ci  then  npm run build")
+        return 2
+    if not opts.demo and opts.profile is None:
+        opts.demo = True  # default to offline demo until a profile is supplied
+
+    reporter = Reporter(opts.report)
+    # Window first: create the session object without starting MCP, open the window, then start behind it.
+    session = build_session(opts)
+    app = ChatApp(session, reporter)
+
+    import webview  # imported late so --help stays fast and packaging can measure import cost separately
+
+    size = (900, 700) if opts.auto else (1000, 800)
+    window = webview.create_window("PBI Companion", url=page_url(opts), width=size[0], height=size[1],
+                                   text_select=True)
+    window.expose(*page_functions(app))
+    shown: dict[str, float] = {}
+    window.events.shown += lambda: shown.setdefault("at", time.perf_counter())
+
+    def on_closed() -> None:
+        app.closed = True
+        app.finished.set()
+
+    window.events.closed += on_closed
+    result: dict[str, Any] = {"page": opts.page, "auto": opts.auto, "demo": bool(opts.demo),
+                              "frozen": getattr(sys, "frozen", False)}
+
+    def start_core() -> None:
+        started = time.perf_counter()
+        session.start()
+        app.session_start_s = round(time.perf_counter() - started, 2)
+
+    def after_start() -> None:
+        threading.Thread(target=start_core, name="session-start", daemon=True).start()
+        drive(app, window, opts, result, shown)
+
+    webview.start(func=after_start, http_server=False, private_mode=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
