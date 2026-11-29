@@ -192,7 +192,9 @@ Evaluate **assistant-ui** (a React chat runtime with an AG-UI adapter) and **Cop
 
 **A constraint from step 2** (decision log row 38): the component must take AG-UI events that the core pushes in through the window's bridge. It can't open its own HTTP connection to a backend, and with no local web server there would be nothing to connect to (ADR-0002).
 
-**Where it stands (2026-11-29):** both libraries can drive an AG-UI agent that runs in the page, so both fit the constraint. CopilotKit was set aside on footprint: 685 npm packages and a 17.9 MB script for a minimal chat, against assistant-ui's 111 and 1.4 MB. assistant-ui and our own page are built and measured in [step 4](../../spikes/window-shell/README.md#what-step-4-checks-and-how). No recommendation until the Windows run (R-14).
+**Where it stands (2026-11-29):** both libraries can drive an AG-UI agent that runs in the page, so both fit the constraint. CopilotKit was set aside on footprint: 685 npm packages and a 17.9 MB script for a minimal chat, against assistant-ui's 111 and 1.4 MB. assistant-ui and our own page are built and measured in [step 4](../../spikes/window-shell/README.md#what-step-4-checks-and-how).
+
+**First Windows run (2026-11-29):** both pages passed every automatic run, normal and strict, and our page passed its hands-on run. assistant-ui's hands-on run recorded nothing, so how it feels in use is still unmeasured. Since then, both pages show raw HTML in replies as text (decision log row 42). No recommendation until the rerun (R-14).
 
 <a id="d-23"></a>
 ### D-23: Where PBIP projects live
