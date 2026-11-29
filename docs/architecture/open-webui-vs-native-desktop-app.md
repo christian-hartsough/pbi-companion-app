@@ -9,7 +9,11 @@
 - **Open WebUI** is a shared chat website that a company runs on a server. Many people use one installation through their browsers.
 - **Our native desktop app** ("Option B" in early discussions) runs in its own Windows window. Each person runs their own copy next to Power BI Desktop, and it edits the model they have open.
 - **They solve different problems.** Open WebUI is a good general-purpose company chat portal. The native desktop app is a governed workbench for building Power BI models and reports.
-- **Decision:** we build the native desktop app ([ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)). Until it ships, Open WebUI with Microsoft's Power BI MCP server is acceptable as a personal experiment, but only if the checklist in [section 5](#5-using-open-webui-today-interim-guidance) is followed.
+- **Decision: we considered Open WebUI and chose against building on it** ([decision log row 10](../decisions.md), [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md)), for two main reasons:
+  1. **It can't reach each person's Power BI Desktop.** It's a website on a server, and a shared server can't reach the model open on anyone's PC. Running one per PC brings back the local web server that ADR-0002 removes.
+  2. **Our safety controls would live in someone else's code.** Approvals, snapshots, undo, standards checks and egress tiers would be plugins or settings in its codebase, exposed to its release changes.
+
+  It's also chat-only, with no workbench, and its license requires keeping its branding (section 2).
 
 ## 2. What each one is
 
@@ -71,35 +75,12 @@
 
 Both depend on Microsoft's Power BI Modeling MCP server, generally available since version 1.0.0 (2026-09-25, per its changelog, read 2026-11-27).
 
-## 5. Using Open WebUI today: interim guidance
-
-For anyone using Open WebUI with Microsoft's Power BI Modeling MCP server before our app ships.
-
-**Do**
-1. **Branch in git.** Clone the repo and work on your own branch. Don't download from SharePoint and copy back, or there will be two sources of truth.
-2. **Open the project in Power BI Desktop, and connect the MCP server to Desktop live,** so DAX is checked as you go.
-3. **Use a company-approved AI model only.** Your model's metadata, and real data if you run DAX queries, go to whatever model Open WebUI uses.
-4. **Run Open WebUI on your own PC,** not a shared server, so chat histories with model details stay with you.
-5. **Turn on tool approvals** if your version has them, at least for anything that writes.
-6. **Review the changes in Desktop, then save.**
-7. **Merge through a pull request** that someone else reviews. That review is your approval gate and your undo.
-
-**Don't**
-- Point the MCP server at a OneDrive or SharePoint sync folder.
-- Use a personal API key or an unapproved AI service with company models.
-- Run it on a shared Open WebUI server against our files.
-- Run DAX queries over sensitive data unless sending that data to the model is approved.
-- Edit production files or published Service models.
-
-**Still missing, even when done right:** standards checks, the Health view, snapshots between steps, limits on what data is sent, an audit trail, and report-page editing (Microsoft's server edits the semantic model only). That gap is what the native desktop app is for.
-
-## 6. When to use which
+## 5. When to use which
 
 | Situation | Use |
 |---|---|
-| General questions and document chat across the company | Open WebUI, or any approved company chat portal |
-| Quick questions about models already published to the Power BI Service | Microsoft's hosted Power BI MCP server in an approved AI host |
-| Experiments before our app ships | Open WebUI and the modeling MCP server, following section 5 |
+| General questions and document chat | Open WebUI, or another chat portal |
+| Quick questions about models already published to the Power BI Service | Microsoft's hosted Power BI MCP server in an AI host |
 | Editing semantic models and reports with governance | The native desktop app |
 
 They can coexist. A later idea, not yet planned: offer our governed tools as an MCP server, so tools like Open WebUI get the same safety rules ([idea parking lot](../brainstorm/open-questions.md#idea-parking-lot)).

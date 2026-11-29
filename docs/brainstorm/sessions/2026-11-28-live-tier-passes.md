@@ -322,3 +322,4 @@ You asked whether three things were recorded: the CopilotKit logic, the headless
   - The real-server probe calls its extra run "the undocumented flag". Its saved results use the same name; the values are unchanged.
 - **Still in older commits:** the git history keeps the earlier text. T-27 chooses how the repo goes public: a fresh repo from a clean snapshot, or this one with its history rewritten.
 - **Checks:** a sweep of every tracked file finds no earlier names or paths. 60 of 60 limit tests, and the three repo checks, pass.
+- **Then, at your request:** T-09 and the Open WebUI comparison's interim guidance are dropped. Both were written for colleagues, so they tied the repo to work (row 45). The comparison now opens with the verdict: we considered Open WebUI and chose against building on it, because it can't reach each person's Power BI Desktop, and our safety controls would live in its code (decision log row 10).
