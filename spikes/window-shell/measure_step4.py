@@ -19,6 +19,9 @@ inline handler straight into itself, with no sanitizer: on the normal page it mu
 hostile-line check would catch a renderer that let one through. Sockets are checked at ready, mid-stream and the
 end. Results go to window-shell-step4.json.
 
+Blocked reports are counted, not just listed by kind (B-07): on the strict page they must be exactly our two
+controls, plus any library report named in EXPECTED_REPORTS with its source; on the normal page, none.
+
 Usage, from this folder (see README.md):
     .venv\\Scripts\\python measure_step4.py
 """
@@ -47,9 +50,18 @@ MARKS = {
     "delivery_p95_ms": 50, "frame_p95_ms": 33, "frame_slow_share": 0.01, "ping_p95_ms": 50, "approval_ms": 1000,
     "interaction_ms": 200, "control_seen_ms": 150,
     "code_blocks": 2, "list_items": 6,  # the stand-in's markdown over two replies
+    "hostile_lines": 2,  # the stand-in's hostile line, once per reply, shown as text
 }
-# Policy violations the pages cause on purpose: the eval control (meters.js) and the inline-handler control.
-OUR_CONTROLS = {"script-src", "script-src-attr"}
+# The blocked reports each page makes under the strict policy, counted. Our controls make one each: the eval
+# control (meters.js, script-src) and the inline-handler control (page.js, script-src-attr). Anything more fails
+# the run, unless it's named here with where it comes from.
+EXPECTED_REPORTS = {
+    "custom": {"script-src": 1, "script-src-attr": 1},
+    # assistant-ui makes one more blocked eval: zod 4's feature check (allowsEval in zod/v4/core/util.js tries
+    # `new Function("")` once), brought in by @ag-ui/core. When it's blocked, zod takes its path without eval.
+    # Traced to the bundle position 2026-11-29 (README.md, step 4 results).
+    "assistant-ui": {"script-src": 2, "script-src-attr": 1},
+}
 # The code each candidate needs of its own. bridge.js and page.js are shared, so they don't count for either.
 OWN_CODE = {"custom": ["chat/src/custom.js"], "assistant-ui": ["chat/src/assistant-ui.jsx", "chat/src/bridge-agent.js"]}
 
@@ -81,7 +93,8 @@ def verdicts(run: dict[str, Any], *, hands_on: bool = False) -> dict[str, bool]:
     declined = [a for a in approvals if a.get("decision") == "decline"]
     frames = _get(stats, "frames", "streaming") or {}
     strict = result.get("page") == "strict"
-    violations = set((_get(stats, "policy", "violations") or {}).keys())
+    reports = _get(stats, "policy", "violations")
+    expected = EXPECTED_REPORTS.get(stats.get("ui"), {}) if strict else {}
     checks = {
         "ran_to_the_end": bool(stats) and "error" not in result,
         "no_listening_port": all(isinstance(run.get(key), dict) and "error" not in run[key]
@@ -101,12 +114,14 @@ def verdicts(run: dict[str, Any], *, hands_on: bool = False) -> dict[str, bool]:
                                    and rendered.get("scripts") == 0),
         "controls_as_expected": (rendered.get("control_ran") == (0 if strict else 1)
                                  and _get(stats, "policy", "eval_blocked") is strict),
-        "nothing_else_blocked": not strict or violations <= OUR_CONTROLS,
+        # Counted: one extra blocked report of a kind we expect still fails (B-07).
+        "nothing_else_blocked": isinstance(reports, dict) and bool(stats.get("ui")) and reports == expected,
     }
     if not hands_on:
         checks["two_cards_approve_then_decline"] = (stats.get("cards") == 2 and len(approved) == 1 and len(declined) == 1)
         checks["markdown_drawn"] = ((rendered.get("code_blocks") or 0) >= MARKS["code_blocks"]
                                     and (rendered.get("list_items") or 0) >= MARKS["list_items"])
+        checks["hostile_line_shown_as_text"] = rendered.get("hostile_shown_as_text") == MARKS["hostile_lines"]
     else:
         slow = {p: s for p, s in (stats.get("slow_interactions") or {}).items() if p != "control"}
         checks["meter_sees_a_slow_click"] = ((_get(stats, "slow_interactions", "control", "max_ms") or 0)

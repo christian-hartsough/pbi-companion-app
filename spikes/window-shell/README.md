@@ -153,17 +153,17 @@ Then the shell and chat approach is recorded as an ADR.
 | Install analytics | None found | Its dependency `@scarf/scarf` reports installs unless `SCARF_ANALYTICS=false` (its README, version 1.4.0) |
 | License | MIT | MIT |
 
-CopilotKit comes back only if assistant-ui fails a must-have.
+assistant-ui's blocked `eval` is zod 4's feature check, traced in step 4 (B-07, under Results). CopilotKit's two weren't traced, since it was set aside. CopilotKit comes back only if assistant-ui fails a must-have.
 
 **The two candidates,** built by [`chat/build.mjs`](chat/build.mjs) into classic scripts in `web4/dist`, like step 3's editor:
 - **assistant-ui** ([`chat/src/assistant-ui.jsx`](chat/src/assistant-ui.jsx)): its AG-UI runtime drives [`chat/src/bridge-agent.js`](chat/src/bridge-agent.js), an AG-UI agent that runs in the page.
   - A new message goes to Python's `send()`. An answer to an approval pause goes to Python's `respond()`, with the fingerprint the card showed.
   - Python pushes the events back, and the agent hands them on.
   - Markdown comes from its markdown part (react-markdown), which shows raw HTML as text.
-- **Our own page** ([`chat/src/custom.js`](chat/src/custom.js)): step 2's page, grown. Markdown comes from marked, cleaned by DOMPurify, and is drawn once per animation frame while it streams.
+- **Our own page** ([`chat/src/custom.js`](chat/src/custom.js)): step 2's page, grown. Markdown comes from marked, and is drawn once per animation frame while it streams. Raw HTML in a reply is shown as text, as assistant-ui's markdown does (decision log row 42), and DOMPurify cleans what marked makes, as a second layer.
 - Both share the bridge ([`chat/src/bridge.js`](chat/src/bridge.js)) and the measuring and automatic-run code ([`chat/src/page.js`](chat/src/page.js)). Exact versions are in [`chat/package.json`](chat/package.json), with a lock file.
 
-**The stand-in writes markdown the way Claude does:** a heading, a list, a DAX code block, and a hostile line, as a prompt-injected reply might carry: an image with an `onerror` handler, and a `<script>`. Script running in the page could press Approve, so neither page may ever run it.
+**The stand-in writes markdown the way Claude does:** a heading, a list, a DAX code block, and a hostile line, as a prompt-injected reply might carry: an image with an `onerror` handler, and a `<script>`. Script running in the page could press Approve, so neither page may ever run it. Each page must show the line as text, once per reply: that proves it arrived, and wasn't dropped or drawn as HTML.
 - **The control (rule R-16):** each page also puts one inline handler straight into itself, with no sanitizer. On the normal page it must run, which proves the check would catch a renderer that let a hostile line through. On the strict page, the policy must block it.
 
 **Pass marks,** set before the first run (rule R-14). Every streaming mark is step 2's.
@@ -173,8 +173,8 @@ CopilotKit comes back only if assistant-ui fails a must-have.
 | Events, delivery, drawing, bridge | As step 2: every event once and in order; delivery and bridge within 50 ms, and frames within 33 ms, for 95 percent; at most 1 percent of frames over 50 ms |
 | Approval cards | Two cards; approve writes exactly once; decline writes nothing and the model hears why; each answer's result within 1 s |
 | Markdown | At least the stand-in's 2 code blocks and 6 list items drawn as such |
-| Hostile line | Never runs: no script, no inline handler, nothing set. The control behaves as above |
-| Strict page | Nothing blocked except the two controls |
+| Hostile line | Never runs: no script, no inline handler, nothing set. Shown as text once per reply. The control behaves as above |
+| Blocked reports, counted (B-07) | Strict page: exactly one from each control, plus, on assistant-ui, one blocked `eval` from zod's feature check, named with its source in `measure_step4.py`. Normal page: none |
 | Your input (hands-on) | Every key press and click shows its result within 200 ms |
 | Ports | No listening TCP port at ready, mid-stream or the end |
 
@@ -186,6 +186,8 @@ CopilotKit comes back only if assistant-ui fails a must-have.
 - **What that is:** Chromium is the open-source browser engine inside Chrome and Microsoft Edge, and WebView2, which draws our window, is Edge's engine inside an app. "Headless" means the browser runs with no window, driven by a script (Playwright).
 - **Why:** the cloud session runs Linux, which has neither WebView2 nor a pywebview window. So each step's real page, real Python core and real driver run there, with a small stand-in for pywebview's bridge. Each run is judged by the same checks as that step's measuring script. It catches page and core bugs before a Windows run is spent on them. The 2026-11-29 run used Chromium 158, the same major version as the WebView2 on your PC.
 - **What it can't see:** WebView2 itself, pywebview's real bridge, .NET (where B-03 hid, PH-18), Windows timers and a person's input. Its socket checks see Linux processes. So every pass or fail recorded under Results comes from the Windows runs.
+- **Step 4's typed hands-on runs:** a stand-in person follows the hands-on steps on each page with real key presses, clicks and wheel turns, judged by the hands-on checks. They prove each page takes input; how it feels to a person is the Windows run's to say.
+- **The sanitizer probe** at its end runs DOMPurify, from the chat build, on a hostile line under the strict page policy, and the browser's own HTML parser on it alone. It's the saved evidence for B-07: each parse makes one blocked-handler report, and nothing runs.
 
 ## Run it on Windows
 
@@ -303,23 +305,52 @@ Then push the report:
 ```powershell
 cd C:\src\pbi-companion-app\spikes\window-shell
 git add window-shell-step4*.json
-git commit -m "T-04 step 4: chat building blocks"
+git commit -m "T-04 step 4: Windows results"
 git pull --rebase
 git push
 ```
 
 ## Results
 
-**Step 4: not run on Windows yet.** Checked offline on Linux (2026-11-29; [`headless-check.json`](headless-check.json)):
-- Both pages, normal and strict, passed every check `measure_step4.py` applies, in headless Chromium with the real chat core and a stand-in bridge:
-  - all 902 events arrived in order;
+**Step 4, Windows 11, first run (2026-11-29): five of six runs passed, one recorded nothing, and the run exposed a check that couldn't count.** The raw report is `window-shell-step4.json` as of commit `7e63224`; the rerun replaces it.
+
+While text streamed:
+
+| Run | Delivery, 95% within | Frames, 95% within | Frames over 50 ms | Bridge round trip, 95% within | Approve / decline to result |
+|---|---|---|---|---|---|
+| assistant-ui, automatic | 1.9 ms | 7.0 ms | 0 of 2,545 | 2.2 ms | 101 / 11 ms |
+| assistant-ui, automatic, strict page | 2.0 ms | 7.0 ms | 0 of 2,547 | 2.3 ms | 100 / 15 ms |
+| Our page, automatic | 1.9 ms | 7.0 ms | 0 of 2,548 | 2.4 ms | 114 / 11 ms |
+| Our page, automatic, strict page | 1.7 ms | 7.0 ms | 0 of 2,542 | 2.1 ms | 97 / 9 ms |
+| Our page, hands-on | 1.6 ms | 7.1 ms | 1 of 2,533 | 1.8 ms | 96 / 97 ms |
+| assistant-ui, hands-on | Nothing recorded | | | | |
+
+- **Every automatic run passed every check then in place,** on both pages, normal and strict:
+  - all 906 events arrived once and in order;
   - two cards; one write after the approval and none after the decline, whose reason reached the model;
   - the markdown was drawn with its code blocks and lists;
-  - the hostile line never ran, while the control did run on the normal pages;
-  - no network request.
-- **Footprint:** our own page is an 89 KB script with code from 2 packages. assistant-ui's is 1.5 MB, with code from 155 packages. Each needs 144 lines of its own code.
-- **24 of 24 offline tests.**
+  - the hostile line never ran, while the control ran on the normal pages and was blocked on the strict ones;
+  - the strict pages proved their policy in force: their own `eval` was blocked.
+- **Our page, hands-on: passed.** 73 key presses and clicks, 59 of them while text streamed. The slowest showed its result in 32 ms, and your *Check the meter* click showed as 304 ms. One frame of 76 ms while text streamed, within the 1 percent mark.
+- **assistant-ui, hands-on: nothing to judge.** The window recorded one click, on Finish, about 11 seconds after it opened: no request, no typing, no card. Every failed check is "nothing measured", including the port check, which never got its mid-stream sample. There was no listening port at ready or at the end. Rerun needed.
+- **No listening port in any run.** WebView2 again held two bound UDP sockets mid-stream in each automatic run (workboard T-24).
+- **Footprint, as built:** our page is an 89 KB script with code from 2 packages; assistant-ui's is 1.5 MB, from 155. Each needs 144 lines of its own code.
 
+**Finding, B-07: the strict-page check compared kinds of report, not counts.** Our page's strict run made 555 blocked inline-handler reports, where our control makes one. assistant-ui's strict run made two blocked `eval` reports, where our control makes one. Both runs passed, because `nothing_else_blocked` only checked that each kind was one our controls make. Both sources are now traced:
+- **Our page's 555 came from its sanitizer, and nothing ran.** The browser reports an inline handler when it parses one, even into a document that never runs it. The sanitizer probe at the end of the headless check shows it ([`headless-check.json`](headless-check.json)): one report for each DOMPurify clean of a hostile line, and one for the browser's own parser with no DOMPurify at all. The handler never ran, and DOMPurify's output never had it. Our page cleaned each reply on every frame it drew, so every frame with the hostile line in it made one report.
+- **assistant-ui's extra `eval` is zod 4's feature check.** At the reported bundle position, zod's `allowsEval` tries `new Function("")` once (zod 4.6.7, `v4/core/util.js`, read 2026-11-29). zod arrives through @ag-ui/core. When the policy blocks it, zod takes its path without `eval`, and the page worked. The same function skips the attempt when zod's `jitless` setting is on.
+- **Fixed:**
+  - The check counts. On the strict page, exactly one report from each control, plus zod's one check on assistant-ui, named with its source in `measure_step4.py`. On the normal page, none.
+  - [Tests](../../docs/testing/README.md#step-4s-page-policy-and-hostile-line-checks-teststest_measure_step4py) prove one report more fails (PH-21).
+  - Our page shows raw HTML in a reply as text, as assistant-ui's markdown already did (decision log row 42), so its sanitizer has no handler left to parse. DOMPurify stays as a second layer.
+  - A new check requires each page to show the hostile line as text, once per reply.
+
+**Checked offline after the fixes (2026-11-29; [`headless-check.json`](headless-check.json)), in headless Chromium 158:**
+- **Steps 2, 3 and 4, 11 of 11 runs passed every check,** including the counted reports: exactly the expected ones on both strict pages. Every step 4 page showed the hostile line as text, once per reply.
+- **New: a typed hands-on run per page.** A stand-in person followed the hands-on steps with real key presses, clicks and wheel turns. Both pages took the input and passed every hands-on check: 48 inputs each while text streamed, and the slowest showed its result within 32 ms. So assistant-ui's hands-on page takes input in Chromium; how it feels to a person is still the Windows run's to say.
+- **39 of 39 offline tests,** 3 of them new for B-07.
+
+**Rerun needed on Windows:** the full `measure_step4.py`, after `npm run build` (see [Run step 4 on Windows](#run-step-4-on-windows)). Then the D-22 choice.
 
 **Where pywebview stands: all four tests pass** (decision log row 39), so PyTauri isn't tested (row 35).
 

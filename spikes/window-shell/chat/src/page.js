@@ -82,12 +82,15 @@ export function startPage(bridge, ui) {
   function rendered() {  // was the markdown drawn as markdown?
     const thread = ui.thread();
     if (!thread) { return null; }
+    const text = thread.innerText || "";
     return { code_blocks: thread.querySelectorAll("pre code").length, list_items: thread.querySelectorAll("li").length,
              headings: thread.querySelectorAll("h1, h2, h3").length, scripts: thread.querySelectorAll("script").length,
              handlers: thread.querySelectorAll("[onerror], [onload], [onclick]").length,
              hostile_ran: window.__pwned || 0,  // the stand-in's hostile line must never run
              control_ran: window.__controlRan || 0,  // and an unsanitized handler must, on the normal page
-             text_chars: (thread.innerText || "").length };
+             // The hostile line arrived and was shown as text: its handler and its script tag, once per reply.
+             hostile_shown_as_text: Math.min((text.match(/onerror=/g) || []).length, (text.match(/<script>/g) || []).length),
+             text_chars: text.length };
   }
 
   function summarize(values) { return Meters.summarize(values); }

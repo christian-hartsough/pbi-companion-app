@@ -276,3 +276,17 @@ You asked whether three things were recorded: the CopilotKit logic, the headless
   - **[`headless_check.py`](../../../spikes/window-shell/headless_check.py)** holds the headless browser checks, rerun with their results saved: 9 of 9 runs passed every check. The spike README says what headless Chromium is, why we use it, and what it can't see.
   - **A security checks index** in the test catalog lists every safety check, what it guards against and its result. The brief's §8.2 links to it and describes the hostile-reply test.
 - **Rule R-17 (PH-20):** every choice gets a decision row, every check a catalog entry, and every claim committed evidence. Scratch-only evidence doesn't count.
+
+## Step 4's first Windows run: five of six, and a check that couldn't count
+
+- **What passed:** every automatic run, on assistant-ui and on our own page, normal and strict, and our page's hands-on run. While text streamed, 95 percent of frames within 7 ms and none over 50 ms; delivery and bridge within 2.4 ms; approvals in about 100 ms. No listening port.
+- **What didn't:** assistant-ui's hands-on run recorded one click, on Finish, about 11 seconds after the window opened. Nothing to judge, so it runs again.
+- **What the strict runs hid (B-07):** 555 blocked inline-handler reports on our page and one blocked `eval` too many on assistant-ui. Both passed, because the check compared kinds of report, not counts.
+  - The 555 came from our page's sanitizer. The browser reports a handler when it parses one, even in a document that never runs it. Nothing ran.
+  - The extra `eval` is zod 4's feature check, brought in by assistant-ui's AG-UI packages. It falls back when blocked.
+- **Fixed:**
+  - The check counts, and names each allowed report with its source. Tests prove one more fails (PH-21).
+  - **Decision log row 42:** replies show raw HTML as text, as assistant-ui's markdown already did; the sanitizer stays as a second layer.
+  - Each page must show the hostile line as text, once per reply.
+- **New evidence, committed:** the headless check now ends with the sanitizer probe, and runs a typed hands-on pass on each page. 11 of 11 runs passed; 39 of 39 offline tests.
+- **Next:** you rerun `measure_step4.py` in full on Windows; then the D-22 choice and the ADR for the shell and chat approach.
