@@ -29,7 +29,6 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 | ID | Task | Pri | Status | Needs | Links |
 |---|---|---|---|---|---|
-| T-29 | Promote the window-shell spike's fake of Microsoft's server, which speaks its real request shape, into the rig. Then run the whole session end to end under Microsoft's policy, not the rig's own | P1 | Todo | | [core README](core/README.md#whats-not-here-yet) |
 | T-30 | Core: a snapshot and undo store (decision log rows 26 to 28 and 31), and the audit log on disk with redaction levels. The checkpoint already takes a fail-closed snapshot and records paired events, in memory | P1 | Todo | | [Brief §9 to §11](docs/enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) |
 | T-31 | Build the app shell (phase 3, first step): the window's entry point, the push of the session's events into the page with `run_js` (the spike's `Pusher`), startup with the window first and the core loading behind it, and the chat page and DAX editor moved out of the spikes into `interface/` | P1 | Todo | T-28 for a real model | [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md), [core README](core/README.md#whats-not-here-yet) |
 | T-27 | Ready the repo to go public as a demo (decision log row 44). A landing README for public readers: what it is, what's worth a look, its status and how to run it. The files no longer refer to any earlier work (decision log row 45), but older commits still do, so choose how it goes public: a fresh public repo from a clean snapshot, or this one with its history rewritten. Screenshots once the app runs | P1 | Todo | Your choice of how it goes public | [Row 44](docs/decisions.md) |
@@ -72,6 +71,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-29 | **T-12 (first slice):** the core exists. The spike's governance, endpoint adapter and Power BI policy moved into `core/`, with prompt caching on every request (row 30), a pinned and quiet launch of Microsoft's server (rows 23 and 29), the session the window talks to (rows 36 and 38) and the contract-test rig. 77 offline tests. What's left is T-28 to T-30 | [core README](core/README.md), decision log row 46 |
 | 2026-11-29 | **T-28:** endpoint profile from a file, key from Credential Manager (or `env:` for personal/dev), preflight capability card, and real mode instructions. 101 offline tests. Next: T-29 | [core README](core/README.md), [endpoint spec](docs/architecture/llm-endpoint.md) |
 | 2026-11-29 | **T-05:** GitHub Actions runs the three repo checks, the core offline suite, and the window-shell offline suite on every push and PR. Cursor practices documented; PR automation prompt versioned for paste into the UI. Live/OIDC left as T-05b | [Workflow](.github/workflows/checks.yml), [cursor practices](docs/dev/cursor-practices.md), decision log row 47 |
+| 2026-11-29 | **T-29:** the Contoso fake in Microsoft's real request shape moved into `core/rig/`; a scripted session runs end to end under `PowerBIGovernance` (106 offline tests) | [core README](core/README.md), decision log row 48 |
 
 ## 2. Decisions waiting
 
@@ -170,6 +170,7 @@ When `core/` changed, also `cd core && python -m pytest`.
 
 ## 6. Session notes
 
+- [2026-11-29: T-29 real-shape MCP fake in the rig](docs/brainstorm/sessions/2026-11-29-t29-real-mcp-rig.md)
 - [2026-11-29: CI gates and Cursor practices](docs/brainstorm/sessions/2026-11-29-ci-and-cursor-practices.md)
 - [2026-11-29: Core on main; T-28 endpoint profile and preflight](docs/brainstorm/sessions/2026-11-29-core-on-main-t28.md)
 - [2026-11-28: The live tier passes on Windows](docs/brainstorm/sessions/2026-11-28-live-tier-passes.md)

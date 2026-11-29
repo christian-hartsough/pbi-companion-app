@@ -1,5 +1,7 @@
 # Window-shell spike (workboard T-04)
 
+> **Real-shape MCP fake moved into the core (T-29, 2026-11-29).** `fake_real_mcp.py` now lives in [`core/rig/fake_real_mcp.py`](../../core/rig/fake_real_mcp.py) so the contract-test rig can run a full session under Microsoft's policy. This folder keeps the spike's story, the page evidence and the step 3 editor; its offline tests launch the fake from its new home.
+
 **Question:** which window should hold the app's interface ([D-21](../../docs/brainstorm/open-questions.md#d-21)), and which chat building blocks should run in it ([D-22](../../docs/brainstorm/open-questions.md#d-22))? The architecture is a Python core with a TypeScript interface in a WebView2 window, with no listening port ([ADR-0002](../../docs/adr/0002-ui-architecture-python-core-webview2.md)).
 
 **pywebview first** (decision log row 35). PyTauri is tested only for a pass/fail test pywebview fails, because PyTauri hasn't had a release since September 2025.

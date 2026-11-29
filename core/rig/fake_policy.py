@@ -1,7 +1,8 @@
-"""The policy for the rig's fake Power BI server, which has three invented tools (see fake_pbi_mcp.py).
+"""The policy for the rig's invented-shape fake Power BI server (see fake_pbi_mcp.py).
 
-The product's policy for Microsoft's real server is `companion.powerbi.policy`. This one exists so the
-checkpoint can be tested against a server that is small, fast and fully under the tests' control.
+The product's policy for Microsoft's real request shape is `companion.powerbi.policy`, exercised against
+`fake_real_mcp.py` (T-29). This one stays for the checkpoint limit suite: a server that is small, fast and
+fully under the tests' control, with top-level `operation` arguments.
 """
 
 from __future__ import annotations

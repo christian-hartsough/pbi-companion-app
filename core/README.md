@@ -2,7 +2,7 @@
 
 The Python core of the app ([ADR-0002](../docs/adr/0002-ui-architecture-python-core-webview2.md)): everything that matters for safety. The window only displays what the core pushes to it, and it can answer an approval card only through the core.
 
-**Status (2026-11-29): T-28 done.** The model layer, governance, Microsoft's server policy and launch, the session, endpoint profile loading, secret resolution, preflight and the real model instructions are built and tested offline (101 tests). It isn't a runnable app yet: no window is wired to it, and the audit log and undo store aren't on disk. [What's missing](#whats-not-here-yet) lists them.
+**Status (2026-11-29): T-29 done.** The model layer, governance, Microsoft's server policy and launch, the session, endpoint profile, preflight, and a Contoso fake in Microsoft's real request shape are built and tested offline. A scripted session runs end to end under `PowerBIGovernance`, not only the invented-shape rig policy. It isn't a runnable app yet: no window is wired to it, and the audit log and undo store aren't on disk. [What's missing](#whats-not-here-yet) lists them.
 
 ## How a message flows
 
@@ -34,8 +34,8 @@ Every tool call the model makes passes the checkpoint. It decides whether the mo
 | [`companion/powerbi/policy.py`](companion/powerbi/policy.py) | What each of Microsoft's 233 operations is: a read, data, a write, or blocked. Anything unlisted is refused. |
 | [`companion/powerbi/server.py`](companion/powerbi/server.py) | Starts Microsoft's server: the pinned binary, documented flags only, no secrets in its environment, and only after a person has accepted its license. |
 | [`companion/session.py`](companion/session.py) | The window's conversation with the core: `send` and `respond` in, numbered AG-UI events out. |
-| [`rig/`](rig/) | The contract-test rig: a fake Claude server and a fake Power BI server that misbehave on purpose. Not shipped. |
-| [`tests/`](tests/) | 101 tests, each listed in the [test catalog](../docs/testing/README.md#catalog-the-cores-tests) with what it proves. |
+| [`rig/`](rig/) | The contract-test rig: a fake Claude server, an invented-shape Power BI fake, and Microsoft's request-shape Contoso fake (`fake_real_mcp.py`). Not shipped. |
+| [`tests/`](tests/) | Offline tests, each listed in the [test catalog](../docs/testing/README.md#catalog-the-cores-tests) with what it proves. |
 
 The package is called `companion` after the working title. Naming is an open question ([D-03](../docs/brainstorm/open-questions.md#d-03)), and a rename is mechanical.
 
@@ -70,7 +70,6 @@ Versions are exact in [`requirements.txt`](requirements.txt). An upgrade is deli
 
 | Missing | Where it's tracked |
 |---|---|
-| A fake of Microsoft's server in its real request shape, so the whole session runs end to end under Microsoft's policy | Workboard T-29 |
 | A snapshot and undo store, and the audit log on disk | Workboard T-30 |
 | The push of events into the window with `run_js`, and the window itself. They live in the window-shell spike for now and move into the app shell | Workboard T-31 |
 | Pinning the settings sources fastmcp reads from the environment | Workboard T-21 |
