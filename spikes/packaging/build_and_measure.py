@@ -31,7 +31,8 @@ from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
-LIMITS = HERE.parent / "pydantic-ai-limits"  # the harness (governance prototype, endpoint adapter, fake Claude)
+LIMITS = HERE.parent / "pydantic-ai-limits"  # the Windows probes of Microsoft's server
+CORE = HERE.parent.parent / "core"  # the Python core (promoted from the limit-test harness, T-12)
 DIST, BUILD, REPORT = HERE / "dist", HERE / "build", HERE / "packaging-report.json"
 VARIANTS = {"pydantic-ai": "smoke_pydantic_ai.py", "sdk-only": "smoke_sdk_only.py"}
 WINDOWS = sys.platform == "win32"
@@ -76,7 +77,7 @@ def build(variant: str, script: str) -> dict[str, Any]:
     log = BUILD / f"{variant}.log"
     command = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--console",
                "--name", f"smoke-{variant}", "--distpath", str(DIST), "--workpath", str(BUILD / variant),
-               "--specpath", str(BUILD / variant), "--paths", str(LIMITS)]
+               "--specpath", str(BUILD / variant), "--paths", str(CORE)]
     for package in COPY_METADATA[variant]:
         command += ["--copy-metadata", package]
     command.append(str(HERE / script))

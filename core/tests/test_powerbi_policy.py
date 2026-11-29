@@ -1,4 +1,4 @@
-"""The governance policy for Microsoft's real MCP server (harness/real_surface.py), checked offline.
+"""The governance policy for Microsoft's real MCP server (companion/powerbi/policy.py), checked offline.
 
 The first test reads the real server's own tool list from the probe report (windows/real-mcp-tools.json,
 T-15 step 1), so a new server version that adds an operation fails here once the probe is re-run.
@@ -10,12 +10,13 @@ import json
 import re
 from pathlib import Path
 
-from harness.real_surface import (
+from companion.powerbi.policy import (
     APP_ONLY, BLOCKED_CLOUD, BLOCKED_FILES, DATA, READ, TIER_1_TOOLS, TIER_2_TOOLS, UNCLASSIFIED, WRITE,
-    RealSurfaceGovernance, classify,
+    PowerBIGovernance, classify,
 )
 
-REPORT = Path(__file__).resolve().parents[1] / "windows" / "real-mcp-tools.json"
+# The probe report is saved evidence from the Windows machine (spikes/pydantic-ai-limits, T-15 step 1).
+REPORT = Path(__file__).resolve().parents[2] / "spikes" / "pydantic-ai-limits" / "windows" / "real-mcp-tools.json"
 DELIBERATELY_UNCLASSIFIED = {("relationship_operations", "find")}  # semantics not vetted yet
 
 
@@ -59,7 +60,7 @@ def test_operation_classes_match_the_design_doc():
 
 
 def test_argument_rules_refuse_unsafe_calls():
-    gov = RealSurfaceGovernance(egress_tier=2, pinned_connection="Desktop-1")
+    gov = PowerBIGovernance(egress_tier=2, pinned_connection="Desktop-1")
     refused = {
         "delete that cascades by default": call("Delete", references=[{"name": "M"}]),
         "delete that asks to cascade": call("Delete", references=[{"name": "M"}], shouldCascadeDelete=True),
@@ -79,14 +80,14 @@ def test_argument_rules_refuse_unsafe_calls():
     assert gov.guard("dax_query_operations", call("Execute", impersonation={"roles": ["Viewer"]}))
     assert gov.guard("dax_query_operations", call("Execute", maxRows=5000))
     assert gov.guard("dax_query_operations", call("Execute", maxRows=1000)) is None
-    assert RealSurfaceGovernance(egress_tier=1).guard("model_operations", call("GetStats"))  # data needs Tier 2
+    assert PowerBIGovernance(egress_tier=1).guard("model_operations", call("GetStats"))  # data needs Tier 2
     assert re.search("blocked", gov.guard("database_operations", call("DeployToFabric")) or "")
 
 
 def test_tool_visibility_by_tier():
     names = TIER_1_TOOLS | TIER_2_TOOLS | {"transaction_operations", "accept_eula", "anything_new"}
-    tier_1 = {n for n in names if RealSurfaceGovernance(egress_tier=1).visible(n)}
-    tier_2 = {n for n in names if RealSurfaceGovernance(egress_tier=2).visible(n)}
+    tier_1 = {n for n in names if PowerBIGovernance(egress_tier=1).visible(n)}
+    tier_2 = {n for n in names if PowerBIGovernance(egress_tier=2).visible(n)}
     assert tier_1 == TIER_1_TOOLS and len(tier_1) == 17
     assert tier_2 == TIER_1_TOOLS | TIER_2_TOOLS
     assert not {"transaction_operations", "accept_eula", "anything_new"} & tier_2  # never shown to the model

@@ -7,7 +7,7 @@ Nothing in the model changes:
 
 What it checks (docs/architecture/mcp-tool-surface.md, section 4):
 1. The app, not the model, finds the Desktop model (ListLocalInstances) and connects to it.
-2. Reads run through Pydantic AI and our checkpoint (harness/real_surface.py): list, get and export a measure.
+2. Reads run through Pydantic AI and our checkpoint (companion/powerbi/policy.py): list, get and export a measure.
 3. The checkpoint refuses blocked calls in the real request shape, and hidden tools never run.
 4. At Tier 2, a query's result reaches the model, in the default resource form and as Inline text.
 5. A change pauses for approval. Declined, the measure is unchanged.
@@ -40,7 +40,7 @@ from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))  # the spike root, so `harness` can be imported
+sys.path.insert(0, str(HERE.parent.parent.parent / "core"))  # the Python core: `companion` and `rig`
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")  # Pydantic AI's promotional banner; it makes no network calls
 
 from fastmcp.client.transports import StdioTransport  # noqa: E402
@@ -48,8 +48,8 @@ from pydantic_ai import Agent, DeferredToolRequests, DeferredToolResults, ModelR
 from pydantic_ai.mcp import MCPToolset  # noqa: E402
 from pydantic_ai.models.function import AgentInfo, FunctionModel  # noqa: E402
 
-from harness.governance import GovernanceHooks, GovernedToolset  # noqa: E402
-from harness.real_surface import RealSurfaceGovernance  # noqa: E402
+from companion.governance import GovernanceHooks, GovernedToolset  # noqa: E402
+from companion.powerbi.policy import PowerBIGovernance  # noqa: E402
 from probe_real_mcp import EULA_URL, SERVER_PACKAGE, SERVER_VERSION, find_server_binary, server_environment  # noqa: E402
 
 OUTPUT = HERE / "real-mcp-step2.json"
@@ -281,7 +281,7 @@ def describe_return(message: Any) -> dict[str, Any]:
     return {"parts": parts}
 
 
-async def run_step(step: Step, gov: RealSurfaceGovernance, mcp: MCPToolset, call_id: str, *, approve: bool = False) -> None:
+async def run_step(step: Step, gov: PowerBIGovernance, mcp: MCPToolset, call_id: str, *, approve: bool = False) -> None:
     """Run one planned call. If it pauses for approval, decline it (step 2) or approve it (step 3, `approve=True`)."""
     state: dict[str, Any] = {}
 
@@ -428,7 +428,7 @@ async def probe(binary: Path, opts: argparse.Namespace) -> dict[str, Any]:
                     plan = ([(1, s) for s in tier_1_steps(target, pinned)] + [(2, s) for s in tier_2_steps()]
                             + [(1, write_step(target))])
                     for index, (tier, step) in enumerate(plan):
-                        gov = RealSurfaceGovernance(mode="standard", egress_tier=tier, pinned_connection=pinned)
+                        gov = PowerBIGovernance(mode="standard", egress_tier=tier, pinned_connection=pinned)
                         await run_step(step, gov, mcp, f"probe-{index}")
                         steps.append((f"Tier {tier}", step))
                     after = await app_call("measure_operations", {"operation": "Get", "references": [target]})

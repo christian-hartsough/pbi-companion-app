@@ -41,14 +41,14 @@ from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))  # the spike root, so `harness` can be imported
+sys.path.insert(0, str(HERE.parent.parent.parent / "core"))  # the Python core: `companion` and `rig`
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 
 from fastmcp.client.elicitation import ElicitResult  # noqa: E402
 from fastmcp.client.transports import StdioTransport  # noqa: E402
 from pydantic_ai.mcp import MCPToolset  # noqa: E402
 
-from harness.real_surface import RealSurfaceGovernance  # noqa: E402
+from companion.powerbi.policy import PowerBIGovernance  # noqa: E402
 from probe_real_mcp import EULA_URL, SERVER_PACKAGE, SERVER_VERSION, find_server_binary, server_environment  # noqa: E402
 from probe_real_reads import (  # noqa: E402
     Step, connection_names, find_connection_name, find_desktop, fingerprint, redact, run_step, text_of,
@@ -170,7 +170,7 @@ async def run_session(name: str, args: list[str], answers: bool, binary: Path, e
             """One call from the stand-in model, through our checkpoint, approved by the probe."""
             step = Step(label, "measure_operations", request, expect or "")
             context["step"] = label
-            gov = RealSurfaceGovernance(mode="standard", egress_tier=1, pinned_connection=pinned)
+            gov = PowerBIGovernance(mode="standard", egress_tier=1, pinned_connection=pinned)
             await run_step(step, gov, mcp, f"s{len(shared['sessions'])}-{len(session['steps'])}", approve=True)
             context["step"] = ""
             session["steps"].append({"label": label, "operation": request["operation"], "expected": expect,

@@ -1,5 +1,5 @@
-"""Test rig: wires the fake Claude server, the fake Power BI MCP server and the governance layer
-into one Pydantic AI agent, the way the product will be wired.
+"""Wires the fake Claude server, the fake Power BI MCP server and the governance layer
+into one Pydantic AI agent, the way the product is wired.
 
 `rig()` yields a `Rig` whose `run()` streams one agent run (the app streams every request) and
 returns the result together with the events, timestamped as they arrived.
@@ -18,12 +18,15 @@ from pathlib import Path
 from typing import Any, AsyncIterator
 
 from fastmcp.client.transports import StdioTransport
-from pydantic_ai import Agent, AgentRunResultEvent, DeferredToolRequests
+from pydantic_ai import Agent, AgentRunResultEvent
 from pydantic_ai.mcp import MCPToolset
 
-from .endpoint import build_model
+from companion.agent import build_agent, make_agent  # noqa: F401  (tests import make_agent from here)
+from companion.endpoint import build_model
+from companion.governance import Governance, GovernedToolset
+
 from .fake_anthropic import FakeAnthropic, Turn
-from .governance import Governance, GovernanceHooks, GovernedToolset
+from .fake_policy import RigGovernance
 
 FAKE_MCP_SCRIPT = Path(__file__).with_name("fake_pbi_mcp.py")
 
@@ -52,13 +55,6 @@ def pbi_toolset(log_path: Path) -> MCPToolset:
     transport = StdioTransport(command=sys.executable, args=[str(FAKE_MCP_SCRIPT)],
                                env={**os.environ, "PBI_FAKE_LOG": str(log_path)})
     return MCPToolset(transport)
-
-
-def make_agent(model: Any, toolset: Any, settings: Any = None, *, hooks: Any = None, **kwargs: Any) -> Agent[None, Any]:
-    """One agent, one model, one governed toolset. Output is text, or a pause for approval."""
-    return Agent(model, output_type=[str, DeferredToolRequests], toolsets=[toolset], model_settings=settings,
-                 capabilities=[hooks] if hooks is not None else None,
-                 instructions="You edit a Power BI semantic model using the tools provided.", **kwargs)
 
 
 @dataclass
@@ -124,21 +120,22 @@ class Rig:
         """A new agent and a new MCP process, sharing only the governance state: an app restart."""
         model, settings = build_model(self.profile, base_url_override=self.api.base_url, request_log=self.sent)
         self.extra_models.append(model)
-        return make_agent(model, GovernedToolset(wrapped=pbi_toolset(self.log_path), gov=self.gov), settings,
-                          hooks=GovernanceHooks(gov=self.gov))
+        return build_agent(model, settings, pbi_toolset(self.log_path), self.gov)
 
 
 @asynccontextmanager
 async def rig(tmp_path: Path, *turns: Turn, mode: str = "standard", tier: int = 1, tool_timeout_s: float = 30.0,
               profile: dict[str, Any] | None = None, hooks: bool = True, **agent_kwargs: Any) -> AsyncIterator[Rig]:
     with FakeAnthropic(*turns) as api:
-        gov = Governance(mode=mode, egress_tier=tier, tool_timeout_s=tool_timeout_s)  # type: ignore[arg-type]
+        gov = RigGovernance(mode=mode, egress_tier=tier, tool_timeout_s=tool_timeout_s)  # type: ignore[arg-type]
         log_path = tmp_path / "pbi-actions.jsonl"
         sent: list[dict[str, Any]] = []
         chosen = profile or BASE_PROFILE
         model, settings = build_model(chosen, base_url_override=api.base_url, request_log=sent)
-        agent = make_agent(model, GovernedToolset(wrapped=pbi_toolset(log_path), gov=gov), settings,
-                           hooks=GovernanceHooks(gov=gov) if hooks else None, **agent_kwargs)
+        if hooks:
+            agent = build_agent(model, settings, pbi_toolset(log_path), gov, **agent_kwargs)
+        else:  # one test needs the checkpoint without the run-level hooks, to show what the hooks add
+            agent = make_agent(model, GovernedToolset(wrapped=pbi_toolset(log_path), gov=gov), settings, **agent_kwargs)
         current = Rig(api=api, gov=gov, agent=agent, log_path=log_path, sent=sent, profile=chosen)
         try:
             yield current

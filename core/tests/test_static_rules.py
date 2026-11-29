@@ -1,6 +1,6 @@
-"""Limit tests for the structural rules: provider isolation (ADR-0004) and no fallback (ADR-0001).
+"""The structural rules: provider isolation (ADR-0004, ADR-0005 rule 5) and no fallback (ADR-0001).
 
-Static checks read the harness source; the parity test runs the same governance with a model that
+Static checks read the core's source; the parity test runs the same governance with a model that
 is not Claude at all, to show the checkpoint doesn't depend on the Claude adapter.
 """
 
@@ -13,10 +13,12 @@ import pytest
 from pydantic_ai import DeferredToolRequests, DeferredToolResults, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
 
-from harness.governance import Governance, GovernanceHooks, GovernedToolset
-from harness.scenario import make_agent, pbi_toolset, read_log
+from companion.governance import GovernanceHooks, GovernedToolset
+from rig.fake_policy import RigGovernance
+from rig.scenario import make_agent, pbi_toolset, read_log
 
-HARNESS = Path(__file__).resolve().parents[1] / "harness"
+CORE = Path(__file__).resolve().parents[1]
+SOURCE = [*sorted((CORE / "companion").rglob("*.py")), *sorted((CORE / "rig").glob("*.py"))]  # what ships, and the rig
 PROVIDER_MODULES = ("anthropic", "openai", "pydantic_ai.models.anthropic", "pydantic_ai.models.openai", "pydantic_ai.providers")
 
 
@@ -47,15 +49,15 @@ def uses_extra_body(path: Path) -> bool:
 
 def test_only_the_endpoint_adapter_imports_a_provider_sdk():
     offenders = set()
-    for path in HARNESS.glob("*.py"):
+    for path in SOURCE:
         modules, _ = imported(path)
         if any(m == p or m.startswith(p + ".") for m in modules for p in PROVIDER_MODULES):
-            offenders.add(path.name)
-    assert offenders == {"endpoint.py"}
+            offenders.add(path.relative_to(CORE).as_posix())
+    assert SOURCE and offenders == {"companion/endpoint.py"}  # a non-empty scan: the check isn't blind (rule R-16)
 
 
 def test_no_fallback_feature_is_used_anywhere():
-    for path in [*HARNESS.glob("*.py"), *Path(__file__).parent.glob("*.py")]:
+    for path in [*SOURCE, *Path(__file__).parent.glob("*.py")]:
         modules, names = imported(path)
         assert not {"FallbackModel", "ModelFallback", "RetryOnModelErrors"} & names, path.name
         assert not any("fallback" in m for m in modules), path.name
@@ -72,7 +74,7 @@ async def test_governance_works_unchanged_with_a_non_claude_model(tmp_path):
                                           tool_call_id="call_fn_1")]),
         ModelResponse(parts=[TextPart("Updated.")]),
     ])
-    gov = Governance()
+    gov = RigGovernance()
     log = tmp_path / "pbi-actions.jsonl"
     agent = make_agent(FunctionModel(lambda messages, info: next(script)),
                        GovernedToolset(wrapped=pbi_toolset(log), gov=gov), hooks=GovernanceHooks(gov=gov))
