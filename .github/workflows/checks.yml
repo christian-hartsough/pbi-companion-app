@@ -76,8 +76,16 @@ jobs:
           cache-dependency-path: |
             core/requirements.txt
             shell/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: interface/package-lock.json
       - name: Install shell dependencies
         run: pip install -r shell/requirements.txt
+      - name: Install interface packages (markdown safety check)
+        working-directory: interface
+        run: npm ci
       - name: Run shell tests (offline)
         working-directory: shell
         run: python -m pytest -q
