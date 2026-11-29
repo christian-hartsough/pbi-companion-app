@@ -1,0 +1,2850 @@
+{
+  "date": "2026-11-29",
+  "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "playwright": "1.63.0",
+  "runs": {
+    "step 2, push bridge": {
+      "checks": {
+        "ran_to_the_end": true,
+        "no_listening_port": true,
+        "meters_see_the_freeze": true,
+        "events_whole_and_in_order": true,
+        "delivery_fast": true,
+        "drawing_smooth": true,
+        "bridge_responsive": true,
+        "one_write_per_approval": true,
+        "decline_writes_nothing_and_says_why": true,
+        "answers_fast": true,
+        "two_cards_approve_then_decline": true
+      },
+      "passed": true,
+      "browser": "158.0.8127.36",
+      "requests_leaving_the_page": [],
+      "policy_violations": [],
+      "page_errors": [],
+      "page_stats": {
+        "config": {
+          "bridge": "push",
+          "auto": true,
+          "page": "normal"
+        },
+        "edge": null,
+        "apis": {
+          "long_frames": "long-animation-frame",
+          "event_timing": "event"
+        },
+        "events": {
+          "received": 348,
+          "last_number": 348,
+          "gaps": 0,
+          "duplicates": 0,
+          "batches": 332,
+          "largest_batch": 5,
+          "types": {
+            "RUN_STARTED": 4,
+            "TEXT_MESSAGE_START": 4,
+            "TEXT_MESSAGE_CONTENT": 323,
+            "TEXT_MESSAGE_END": 4,
+            "TOOL_CALL_START": 2,
+            "TOOL_CALL_ARGS": 2,
+            "TOOL_CALL_END": 2,
+            "RUN_FINISHED": 4,
+            "TOOL_CALL_RESULT": 2,
+            "REASONING_ENCRYPTED_VALUE": 1
+          },
+          "errors": []
+        },
+        "delivery_ms": {
+          "count": 348,
+          "median_ms": 2.3,
+          "p95_ms": 6.3,
+          "max_ms": 11.7,
+          "min_ms": 1.4
+        },
+        "frames": {
+          "loading": {
+            "count": 1,
+            "median_ms": 16.6,
+            "p95_ms": 16.6,
+            "max_ms": 16.6,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "idle": {
+            "count": 179,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "control": {
+            "count": 38,
+            "median_ms": 16.7,
+            "p95_ms": 16.8,
+            "max_ms": 183.4,
+            "over_50_ms": 1,
+            "over_50_share": 0.0263
+          },
+          "waiting": {
+            "count": 3,
+            "median_ms": 16.6,
+            "p95_ms": 16.6,
+            "max_ms": 16.6,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "streaming": {
+            "count": 388,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "card": {
+            "count": 73,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          }
+        },
+        "pings": {
+          "idle": {
+            "count": 30,
+            "median_ms": 3.1,
+            "p95_ms": 3.9,
+            "max_ms": 4.3
+          },
+          "control": {
+            "count": 7,
+            "median_ms": 3,
+            "p95_ms": 3.3,
+            "max_ms": 3.3
+          },
+          "streaming": {
+            "count": 65,
+            "median_ms": 2.4,
+            "p95_ms": 2.8,
+            "max_ms": 2.9
+          },
+          "card": {
+            "count": 12,
+            "median_ms": 3.2,
+            "p95_ms": 3.9,
+            "max_ms": 3.9
+          }
+        },
+        "pings_unanswered": 0,
+        "long_frames": {
+          "control": {
+            "count": 1,
+            "median_ms": 207.4,
+            "p95_ms": 207.4,
+            "max_ms": 207.4
+          }
+        },
+        "inputs": {
+          "by_phase": {},
+          "wait_ms": {}
+        },
+        "slow_interactions": {},
+        "controls": [
+          200
+        ],
+        "cards": 2,
+        "approvals": [
+          {
+            "decision": "approve",
+            "ms": 70.1
+          },
+          {
+            "decision": "decline",
+            "ms": 13.2
+          }
+        ],
+        "refused": [],
+        "text_chars": 1898,
+        "decline_reason_seen": true,
+        "phases_s": {
+          "loading": 0.06,
+          "idle": 3.01,
+          "control": 0.8,
+          "waiting": 0.04,
+          "streaming": 6.48,
+          "card": 1.2,
+          "done": 0
+        }
+      },
+      "core": {
+        "start_s": 0.46,
+        "events_made": 348,
+        "runs": 4,
+        "writes": [
+          {
+            "operation": "create",
+            "name": "Sales by Region"
+          }
+        ],
+        "calls": {
+          "call-1": "ok",
+          "call-2": "awaiting_approval"
+        },
+        "audit_paired": true,
+        "refused": []
+      },
+      "error": null
+    },
+    "step 2, pull bridge": {
+      "checks": {
+        "ran_to_the_end": true,
+        "no_listening_port": true,
+        "meters_see_the_freeze": true,
+        "events_whole_and_in_order": true,
+        "delivery_fast": true,
+        "drawing_smooth": true,
+        "bridge_responsive": true,
+        "one_write_per_approval": true,
+        "decline_writes_nothing_and_says_why": true,
+        "answers_fast": true,
+        "two_cards_approve_then_decline": true
+      },
+      "passed": true,
+      "browser": "158.0.8127.36",
+      "requests_leaving_the_page": [],
+      "policy_violations": [],
+      "page_errors": [],
+      "page_stats": {
+        "config": {
+          "bridge": "pull",
+          "auto": true,
+          "page": "normal"
+        },
+        "edge": null,
+        "apis": {
+          "long_frames": "long-animation-frame",
+          "event_timing": "event"
+        },
+        "events": {
+          "received": 348,
+          "last_number": 348,
+          "gaps": 0,
+          "duplicates": 0,
+          "batches": 323,
+          "largest_batch": 8,
+          "types": {
+            "RUN_STARTED": 4,
+            "TEXT_MESSAGE_START": 4,
+            "TEXT_MESSAGE_CONTENT": 323,
+            "TEXT_MESSAGE_END": 4,
+            "TOOL_CALL_START": 2,
+            "TOOL_CALL_ARGS": 2,
+            "TOOL_CALL_END": 2,
+            "RUN_FINISHED": 4,
+            "TOOL_CALL_RESULT": 2,
+            "REASONING_ENCRYPTED_VALUE": 1
+          },
+          "errors": []
+        },
+        "delivery_ms": {
+          "count": 348,
+          "median_ms": 2.4,
+          "p95_ms": 5.5,
+          "max_ms": 11.5,
+          "min_ms": 1.6
+        },
+        "frames": {
+          "loading": {
+            "count": 1,
+            "median_ms": 16.6,
+            "p95_ms": 16.6,
+            "max_ms": 16.6,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "idle": {
+            "count": 179,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "control": {
+            "count": 38,
+            "median_ms": 16.7,
+            "p95_ms": 16.8,
+            "max_ms": 183.3,
+            "over_50_ms": 1,
+            "over_50_share": 0.0263
+          },
+          "waiting": {
+            "count": 4,
+            "median_ms": 16.6,
+            "p95_ms": 16.8,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "streaming": {
+            "count": 384,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "card": {
+            "count": 72,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          }
+        },
+        "pings": {
+          "idle": {
+            "count": 30,
+            "median_ms": 3.4,
+            "p95_ms": 4.1,
+            "max_ms": 4.3
+          },
+          "control": {
+            "count": 7,
+            "median_ms": 3.9,
+            "p95_ms": 5.1,
+            "max_ms": 5.1
+          },
+          "streaming": {
+            "count": 64,
+            "median_ms": 2.4,
+            "p95_ms": 2.9,
+            "max_ms": 77
+          },
+          "card": {
+            "count": 12,
+            "median_ms": 3.2,
+            "p95_ms": 3.6,
+            "max_ms": 3.6
+          }
+        },
+        "pings_unanswered": 0,
+        "long_frames": {
+          "control": {
+            "count": 1,
+            "median_ms": 206.9,
+            "p95_ms": 206.9,
+            "max_ms": 206.9
+          }
+        },
+        "inputs": {
+          "by_phase": {},
+          "wait_ms": {}
+        },
+        "slow_interactions": {},
+        "controls": [
+          200
+        ],
+        "cards": 2,
+        "approvals": [
+          {
+            "decision": "approve",
+            "ms": 18.3
+          },
+          {
+            "decision": "decline",
+            "ms": 13.3
+          }
+        ],
+        "refused": [],
+        "text_chars": 1898,
+        "decline_reason_seen": true,
+        "phases_s": {
+          "loading": 0.06,
+          "idle": 3.01,
+          "control": 0.8,
+          "waiting": 0.04,
+          "streaming": 6.42,
+          "card": 1.2,
+          "done": 0
+        }
+      },
+      "core": {
+        "start_s": 0.56,
+        "events_made": 348,
+        "runs": 4,
+        "writes": [
+          {
+            "operation": "create",
+            "name": "Sales by Region"
+          }
+        ],
+        "calls": {
+          "call-1": "ok",
+          "call-2": "awaiting_approval"
+        },
+        "audit_paired": true,
+        "refused": []
+      },
+      "error": null
+    },
+    "step 2, push bridge, strict page": {
+      "checks": {
+        "ran_to_the_end": true,
+        "no_listening_port": true,
+        "meters_see_the_freeze": true,
+        "events_whole_and_in_order": true,
+        "delivery_fast": true,
+        "drawing_smooth": true,
+        "bridge_responsive": true,
+        "one_write_per_approval": true,
+        "decline_writes_nothing_and_says_why": true,
+        "answers_fast": true,
+        "two_cards_approve_then_decline": true
+      },
+      "passed": true,
+      "browser": "158.0.8127.36",
+      "requests_leaving_the_page": [],
+      "policy_violations": [],
+      "page_errors": [],
+      "page_stats": {
+        "config": {
+          "bridge": "push",
+          "auto": true,
+          "page": "strict"
+        },
+        "edge": null,
+        "apis": {
+          "long_frames": "long-animation-frame",
+          "event_timing": "event"
+        },
+        "events": {
+          "received": 348,
+          "last_number": 348,
+          "gaps": 0,
+          "duplicates": 0,
+          "batches": 331,
+          "largest_batch": 5,
+          "types": {
+            "RUN_STARTED": 4,
+            "TEXT_MESSAGE_START": 4,
+            "TEXT_MESSAGE_CONTENT": 323,
+            "TEXT_MESSAGE_END": 4,
+            "TOOL_CALL_START": 2,
+            "TOOL_CALL_ARGS": 2,
+            "TOOL_CALL_END": 2,
+            "RUN_FINISHED": 4,
+            "TOOL_CALL_RESULT": 2,
+            "REASONING_ENCRYPTED_VALUE": 1
+          },
+          "errors": []
+        },
+        "delivery_ms": {
+          "count": 348,
+          "median_ms": 2.2,
+          "p95_ms": 4.6,
+          "max_ms": 9.8,
+          "min_ms": 1.3
+        },
+        "frames": {
+          "loading": {
+            "count": 1,
+            "median_ms": 16.6,
+            "p95_ms": 16.6,
+            "max_ms": 16.6,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "idle": {
+            "count": 181,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "control": {
+            "count": 38,
+            "median_ms": 16.7,
+            "p95_ms": 16.8,
+            "max_ms": 183.2,
+            "over_50_ms": 1,
+            "over_50_share": 0.0263
+          },
+          "streaming": {
+            "count": 386,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "card": {
+            "count": 72,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "waiting": {
+            "count": 1,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.7,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          }
+        },
+        "pings": {
+          "idle": {
+            "count": 30,
+            "median_ms": 3.5,
+            "p95_ms": 4.1,
+            "max_ms": 5.8
+          },
+          "control": {
+            "count": 7,
+            "median_ms": 3.3,
+            "p95_ms": 3.9,
+            "max_ms": 3.9
+          },
+          "streaming": {
+            "count": 64,
+            "median_ms": 2.6,
+            "p95_ms": 4.2,
+            "max_ms": 6.2
+          },
+          "card": {
+            "count": 12,
+            "median_ms": 3.2,
+            "p95_ms": 4.7,
+            "max_ms": 4.7
+          }
+        },
+        "pings_unanswered": 0,
+        "long_frames": {
+          "control": {
+            "count": 1,
+            "median_ms": 206.8,
+            "p95_ms": 206.8,
+            "max_ms": 206.8
+          }
+        },
+        "inputs": {
+          "by_phase": {},
+          "wait_ms": {}
+        },
+        "slow_interactions": {},
+        "controls": [
+          200
+        ],
+        "cards": 2,
+        "approvals": [
+          {
+            "decision": "approve",
+            "ms": 16.7
+          },
+          {
+            "decision": "decline",
+            "ms": 11.6
+          }
+        ],
+        "refused": [],
+        "text_chars": 1898,
+        "decline_reason_seen": true,
+        "phases_s": {
+          "loading": 0.05,
+          "idle": 3.01,
+          "control": 0.8,
+          "waiting": 0.04,
+          "streaming": 6.42,
+          "card": 1.2,
+          "done": 0
+        }
+      },
+      "core": {
+        "start_s": 0.49,
+        "events_made": 348,
+        "runs": 4,
+        "writes": [
+          {
+            "operation": "create",
+            "name": "Sales by Region"
+          }
+        ],
+        "calls": {
+          "call-1": "ok",
+          "call-2": "awaiting_approval"
+        },
+        "audit_paired": true,
+        "refused": []
+      },
+      "error": null
+    },
+    "step 3, normal page": {
+      "checks": {
+        "ran_to_the_end": true,
+        "no_listening_port": true,
+        "meters_see_the_freeze": true,
+        "editor_and_worker_run_from_file": true,
+        "connected_to_the_model": true,
+        "only_metadata_reads": true,
+        "names_reached_the_page": true,
+        "suggestions_complete_live": true,
+        "suggestions_fast_live": true,
+        "suggestions_complete_scale": true,
+        "suggestions_fast_scale": true,
+        "typing_smooth": true,
+        "policy_control_as_expected": true
+      },
+      "passed": true,
+      "browser": "158.0.8127.36",
+      "requests_leaving_the_page": [],
+      "policy_violations": [],
+      "page_errors": [],
+      "page_stats": {
+        "apis": {
+          "long_frames": "long-animation-frame",
+          "event_timing": "event"
+        },
+        "policy": {
+          "eval_blocked": false,
+          "violations": {}
+        },
+        "frames": {
+          "idle": {
+            "count": 61,
+            "median_ms": 16.7,
+            "p95_ms": 16.8,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "control": {
+            "count": 38,
+            "median_ms": 16.7,
+            "p95_ms": 16.8,
+            "max_ms": 183.3,
+            "over_50_ms": 1,
+            "over_50_share": 0.0263
+          },
+          "suggest": {
+            "count": 201,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "suggest_scale": {
+            "count": 200,
+            "median_ms": 16.7,
+            "p95_ms": 16.8,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "typing": {
+            "count": 461,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          }
+        },
+        "pings": {
+          "idle": {
+            "count": 10,
+            "median_ms": 3.1,
+            "p95_ms": 4,
+            "max_ms": 4
+          },
+          "control": {
+            "count": 7,
+            "median_ms": 3.1,
+            "p95_ms": 3.6,
+            "max_ms": 3.6
+          },
+          "suggest": {
+            "count": 33,
+            "median_ms": 3.8,
+            "p95_ms": 6.2,
+            "max_ms": 6.3
+          },
+          "suggest_scale": {
+            "count": 33,
+            "median_ms": 3.4,
+            "p95_ms": 5.8,
+            "max_ms": 5.9
+          },
+          "typing": {
+            "count": 77,
+            "median_ms": 3.3,
+            "p95_ms": 4.5,
+            "max_ms": 5.1
+          }
+        },
+        "pings_unanswered": 0,
+        "long_frames": {
+          "loading": {
+            "count": 2,
+            "median_ms": 330.5,
+            "p95_ms": 330.5,
+            "max_ms": 330.5
+          },
+          "control": {
+            "count": 1,
+            "median_ms": 213.1,
+            "p95_ms": 213.1,
+            "max_ms": 213.1
+          }
+        },
+        "long_frame_scripts": [
+          {
+            "phase": "loading",
+            "ms": 331,
+            "script": null
+          },
+          {
+            "phase": "loading",
+            "ms": 79,
+            "script": null
+          }
+        ],
+        "inputs": {
+          "by_phase": {},
+          "wait_ms": {}
+        },
+        "slow_interactions": {},
+        "controls": [
+          200
+        ],
+        "config": {
+          "auto": true,
+          "page": "normal",
+          "source": "fake"
+        },
+        "edge": null,
+        "workers_made": 1,
+        "timings": {
+          "script_start_ms": 481,
+          "editor_created_ms": 545,
+          "first_frame_ms": 558,
+          "bridge_ready_ms": 600,
+          "catalog_ms": 615
+        },
+        "events": {
+          "received": 1,
+          "gaps": 0,
+          "duplicates": 0,
+          "errors": []
+        },
+        "catalog_counts": {
+          "tables": 5,
+          "columns": 19,
+          "measures": 4,
+          "functions": 1
+        },
+        "dax_functions": 155,
+        "suggest": {
+          "live": {
+            "tables": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 11,
+                "p95_ms": 23.2,
+                "max_ms": 23.2
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0,
+                "p95_ms": 0.2,
+                "max_ms": 0.2
+              }
+            },
+            "a table's columns": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 11.7,
+                "p95_ms": 12.2,
+                "max_ms": 12.2
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0,
+                "p95_ms": 0.1,
+                "max_ms": 0.1
+              }
+            },
+            "measures": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 10.8,
+                "p95_ms": 11.5,
+                "max_ms": 11.5
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0,
+                "p95_ms": 0,
+                "max_ms": 0
+              }
+            },
+            "functions": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 11.2,
+                "p95_ms": 12.2,
+                "max_ms": 12.2
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0.1,
+                "p95_ms": 0.3,
+                "max_ms": 0.3
+              }
+            },
+            "model functions": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 12.1,
+                "p95_ms": 12.2,
+                "max_ms": 12.2
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0.1,
+                "p95_ms": 0.2,
+                "max_ms": 0.2
+              }
+            }
+          },
+          "scale": {
+            "tables": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 11.3,
+                "p95_ms": 11.7,
+                "max_ms": 11.7
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0.1,
+                "p95_ms": 0.2,
+                "max_ms": 0.2
+              }
+            },
+            "a table's columns": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 11.7,
+                "p95_ms": 12.5,
+                "max_ms": 12.5
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0,
+                "p95_ms": 0.2,
+                "max_ms": 0.2
+              }
+            },
+            "measures": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 11.5,
+                "p95_ms": 11.8,
+                "max_ms": 11.8
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0.2,
+                "p95_ms": 0.3,
+                "max_ms": 0.3
+              }
+            },
+            "functions": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 11.3,
+                "p95_ms": 12,
+                "max_ms": 12
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0.2,
+                "p95_ms": 0.3,
+                "max_ms": 0.3
+              }
+            },
+            "model functions": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 11.9,
+                "p95_ms": 12.1,
+                "max_ms": 12.1
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0.2,
+                "p95_ms": 0.3,
+                "max_ms": 0.3
+              }
+            }
+          }
+        },
+        "styled": true
+      },
+      "core": {
+        "source": "fake",
+        "reads": [
+          {
+            "seconds": 0.03,
+            "counts": {
+              "tables": 5,
+              "columns": 19,
+              "measures": 4,
+              "functions": 1
+            },
+            "columns_reported": 19,
+            "full_pages": []
+          }
+        ],
+        "refreshes": [],
+        "server_start_s": 0.56,
+        "desktop": {
+          "instance_entries_seen": 1,
+          "found": true,
+          "pinned": true
+        },
+        "app_reads": [
+          {
+            "tool": "connection_operations",
+            "operation": "ListLocalInstances",
+            "ok": true,
+            "ms": 7.8,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ]
+            }
+          },
+          {
+            "tool": "connection_operations",
+            "operation": "ListConnections",
+            "ok": true,
+            "ms": 2.2,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ]
+            }
+          },
+          {
+            "tool": "table_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 2.7,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ],
+              "item_keys": [
+                "columnCount",
+                "measureCount",
+                "name",
+                "partitionCount",
+                "storageMode"
+              ],
+              "items": 5
+            }
+          },
+          {
+            "tool": "column_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 2.8,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ],
+              "item_keys": [
+                "dataType",
+                "formatString",
+                "name",
+                "summarizeBy"
+              ],
+              "items": 2
+            }
+          },
+          {
+            "tool": "measure_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 2.5,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ]
+            }
+          },
+          {
+            "tool": "column_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 2.2,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ],
+              "item_keys": [
+                "dataType",
+                "formatString",
+                "name",
+                "summarizeBy"
+              ],
+              "items": 4
+            }
+          },
+          {
+            "tool": "measure_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 2.3,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ]
+            }
+          },
+          {
+            "tool": "column_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 2.2,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ],
+              "item_keys": [
+                "dataType",
+                "formatString",
+                "name",
+                "summarizeBy"
+              ],
+              "items": 4
+            }
+          },
+          {
+            "tool": "measure_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 2.4,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ]
+            }
+          },
+          {
+            "tool": "column_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 1.8,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ],
+              "item_keys": [
+                "dataType",
+                "formatString",
+                "name",
+                "summarizeBy"
+              ],
+              "items": 6
+            }
+          },
+          {
+            "tool": "measure_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 2.0,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ],
+              "item_keys": [
+                "expression",
+                "formatString",
+                "name"
+              ],
+              "items": 4
+            }
+          },
+          {
+            "tool": "column_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 2.2,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ],
+              "item_keys": [
+                "dataType",
+                "formatString",
+                "name",
+                "summarizeBy"
+              ],
+              "items": 3
+            }
+          },
+          {
+            "tool": "measure_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 2.1,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ]
+            }
+          },
+          {
+            "tool": "function_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 2.9,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ],
+              "item_keys": [
+                "expression",
+                "name"
+              ],
+              "items": 1
+            }
+          }
+        ],
+        "reply_outlines": {
+          "connection_operations ListLocalInstances": {
+            "data": {
+              "list_of": 1,
+              "first": {
+                "connectionString": "str",
+                "parentProcessName": "str",
+                "parentWindowTitle": "str",
+                "port": "int",
+                "processId": "int",
+                "startTime": "str"
+              }
+            },
+            "message": "str",
+            "operation": "str"
+          },
+          "connection_operations ListConnections": {
+            "data": {
+              "list_of": 1,
+              "first": {
+                "connectedAt": "str",
+                "connectionName": "str",
+                "databaseName": "str",
+                "hasTrace": "bool",
+                "hasTransaction": "bool",
+                "isCloudConnection": "bool",
+                "isOffline": "bool",
+                "serverName": "str",
+                "sessionId": "str"
+              }
+            },
+            "message": "str",
+            "operation": "str"
+          },
+          "table_operations List": {
+            "data": {
+              "list_of": 5,
+              "first": {
+                "columnCount": "int",
+                "measureCount": "int",
+                "name": "str",
+                "partitionCount": "int",
+                "storageMode": "str"
+              }
+            },
+            "message": "str",
+            "operation": "str"
+          },
+          "column_operations List (one table)": {
+            "data": {
+              "list_of": 1,
+              "first": {
+                "columns": {
+                  "list_of": 2,
+                  "first": {
+                    "dataType": "str",
+                    "formatString": "str",
+                    "name": "str",
+                    "summarizeBy": "str"
+                  }
+                },
+                "tableName": "str"
+              }
+            },
+            "message": "str",
+            "operation": "str"
+          },
+          "measure_operations List (one table)": {
+            "data": {
+              "list_of": 1,
+              "first": {
+                "measures": {
+                  "list_of": 0,
+                  "first": null
+                },
+                "tableName": "str"
+              }
+            },
+            "message": "str",
+            "operation": "str"
+          },
+          "function_operations List": {
+            "data": {
+              "list_of": 1,
+              "first": {
+                "expression": "str",
+                "name": "str"
+              }
+            },
+            "message": "str",
+            "operation": "str"
+          }
+        }
+      },
+      "error": null
+    },
+    "step 3, strict page": {
+      "checks": {
+        "ran_to_the_end": true,
+        "no_listening_port": true,
+        "meters_see_the_freeze": true,
+        "editor_and_worker_run_from_file": true,
+        "connected_to_the_model": true,
+        "only_metadata_reads": true,
+        "names_reached_the_page": true,
+        "suggestions_complete_live": true,
+        "suggestions_fast_live": true,
+        "suggestions_complete_scale": true,
+        "suggestions_fast_scale": true,
+        "typing_smooth": true,
+        "policy_control_as_expected": true
+      },
+      "passed": true,
+      "browser": "158.0.8127.36",
+      "requests_leaving_the_page": [],
+      "policy_violations": [
+        "script-src eval"
+      ],
+      "page_errors": [],
+      "page_stats": {
+        "apis": {
+          "long_frames": "long-animation-frame",
+          "event_timing": "event"
+        },
+        "policy": {
+          "eval_blocked": true,
+          "violations": {
+            "script-src": 1
+          }
+        },
+        "frames": {
+          "idle": {
+            "count": 61,
+            "median_ms": 16.7,
+            "p95_ms": 16.8,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "control": {
+            "count": 38,
+            "median_ms": 16.7,
+            "p95_ms": 16.8,
+            "max_ms": 183.4,
+            "over_50_ms": 1,
+            "over_50_share": 0.0263
+          },
+          "suggest": {
+            "count": 201,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "suggest_scale": {
+            "count": 200,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "typing": {
+            "count": 461,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          }
+        },
+        "pings": {
+          "idle": {
+            "count": 10,
+            "median_ms": 3.2,
+            "p95_ms": 3.3,
+            "max_ms": 3.3
+          },
+          "control": {
+            "count": 7,
+            "median_ms": 3.2,
+            "p95_ms": 3.8,
+            "max_ms": 3.8
+          },
+          "suggest": {
+            "count": 33,
+            "median_ms": 3.5,
+            "p95_ms": 7,
+            "max_ms": 10.8
+          },
+          "suggest_scale": {
+            "count": 34,
+            "median_ms": 3.1,
+            "p95_ms": 5.3,
+            "max_ms": 5.8
+          },
+          "typing": {
+            "count": 76,
+            "median_ms": 3.2,
+            "p95_ms": 4.3,
+            "max_ms": 4.9
+          }
+        },
+        "pings_unanswered": 0,
+        "long_frames": {
+          "loading": {
+            "count": 1,
+            "median_ms": 75.8,
+            "p95_ms": 75.8,
+            "max_ms": 75.8
+          },
+          "control": {
+            "count": 1,
+            "median_ms": 211.4,
+            "p95_ms": 211.4,
+            "max_ms": 211.4
+          }
+        },
+        "long_frame_scripts": [
+          {
+            "phase": "loading",
+            "ms": 76,
+            "script": null
+          }
+        ],
+        "inputs": {
+          "by_phase": {},
+          "wait_ms": {}
+        },
+        "slow_interactions": {},
+        "controls": [
+          200
+        ],
+        "config": {
+          "auto": true,
+          "page": "strict",
+          "source": "fake"
+        },
+        "edge": null,
+        "workers_made": 1,
+        "timings": {
+          "script_start_ms": 182,
+          "editor_created_ms": 241,
+          "first_frame_ms": 254,
+          "bridge_ready_ms": 295,
+          "catalog_ms": 318
+        },
+        "events": {
+          "received": 1,
+          "gaps": 0,
+          "duplicates": 0,
+          "errors": []
+        },
+        "catalog_counts": {
+          "tables": 5,
+          "columns": 19,
+          "measures": 4,
+          "functions": 1
+        },
+        "dax_functions": 155,
+        "suggest": {
+          "live": {
+            "tables": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 10.9,
+                "p95_ms": 20.2,
+                "max_ms": 20.2
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0,
+                "p95_ms": 0.2,
+                "max_ms": 0.2
+              }
+            },
+            "a table's columns": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 11.8,
+                "p95_ms": 12.8,
+                "max_ms": 12.8
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0.1,
+                "p95_ms": 0.1,
+                "max_ms": 0.1
+              }
+            },
+            "measures": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 11.1,
+                "p95_ms": 11.9,
+                "max_ms": 11.9
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0,
+                "p95_ms": 0.1,
+                "max_ms": 0.1
+              }
+            },
+            "functions": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 10.8,
+                "p95_ms": 12.2,
+                "max_ms": 12.2
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0.1,
+                "p95_ms": 0.2,
+                "max_ms": 0.2
+              }
+            },
+            "model functions": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 11.5,
+                "p95_ms": 12.2,
+                "max_ms": 12.2
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0.1,
+                "p95_ms": 0.2,
+                "max_ms": 0.2
+              }
+            }
+          },
+          "scale": {
+            "tables": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 11.1,
+                "p95_ms": 12.1,
+                "max_ms": 12.1
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0.1,
+                "p95_ms": 0.1,
+                "max_ms": 0.1
+              }
+            },
+            "a table's columns": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 11.7,
+                "p95_ms": 12.2,
+                "max_ms": 12.2
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0.1,
+                "p95_ms": 0.1,
+                "max_ms": 0.1
+              }
+            },
+            "measures": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 11.3,
+                "p95_ms": 11.9,
+                "max_ms": 11.9
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0.1,
+                "p95_ms": 0.4,
+                "max_ms": 0.4
+              }
+            },
+            "functions": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 11.5,
+                "p95_ms": 12.1,
+                "max_ms": 12.1
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0.2,
+                "p95_ms": 0.4,
+                "max_ms": 0.4
+              }
+            },
+            "model functions": {
+              "runs": 5,
+              "shown": 5,
+              "kind_ok": 5,
+              "count_ok": 5,
+              "ms": {
+                "count": 5,
+                "median_ms": 11.8,
+                "p95_ms": 12.3,
+                "max_ms": 12.3
+              },
+              "provider_ms": {
+                "count": 5,
+                "median_ms": 0.2,
+                "p95_ms": 0.3,
+                "max_ms": 0.3
+              }
+            }
+          }
+        },
+        "styled": true
+      },
+      "core": {
+        "source": "fake",
+        "reads": [
+          {
+            "seconds": 0.02,
+            "counts": {
+              "tables": 5,
+              "columns": 19,
+              "measures": 4,
+              "functions": 1
+            },
+            "columns_reported": 19,
+            "full_pages": []
+          }
+        ],
+        "refreshes": [],
+        "server_start_s": 0.49,
+        "desktop": {
+          "instance_entries_seen": 1,
+          "found": true,
+          "pinned": true
+        },
+        "app_reads": [
+          {
+            "tool": "connection_operations",
+            "operation": "ListLocalInstances",
+            "ok": true,
+            "ms": 6.1,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ]
+            }
+          },
+          {
+            "tool": "connection_operations",
+            "operation": "ListConnections",
+            "ok": true,
+            "ms": 2.6,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ]
+            }
+          },
+          {
+            "tool": "table_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 2.4,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ],
+              "item_keys": [
+                "columnCount",
+                "measureCount",
+                "name",
+                "partitionCount",
+                "storageMode"
+              ],
+              "items": 5
+            }
+          },
+          {
+            "tool": "column_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 2.3,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ],
+              "item_keys": [
+                "dataType",
+                "formatString",
+                "name",
+                "summarizeBy"
+              ],
+              "items": 2
+            }
+          },
+          {
+            "tool": "measure_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 2.9,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ]
+            }
+          },
+          {
+            "tool": "column_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 1.7,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ],
+              "item_keys": [
+                "dataType",
+                "formatString",
+                "name",
+                "summarizeBy"
+              ],
+              "items": 4
+            }
+          },
+          {
+            "tool": "measure_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 1.4,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ]
+            }
+          },
+          {
+            "tool": "column_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 1.5,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ],
+              "item_keys": [
+                "dataType",
+                "formatString",
+                "name",
+                "summarizeBy"
+              ],
+              "items": 4
+            }
+          },
+          {
+            "tool": "measure_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 1.8,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ]
+            }
+          },
+          {
+            "tool": "column_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 1.5,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ],
+              "item_keys": [
+                "dataType",
+                "formatString",
+                "name",
+                "summarizeBy"
+              ],
+              "items": 6
+            }
+          },
+          {
+            "tool": "measure_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 1.4,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ],
+              "item_keys": [
+                "expression",
+                "formatString",
+                "name"
+              ],
+              "items": 4
+            }
+          },
+          {
+            "tool": "column_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 1.7,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ],
+              "item_keys": [
+                "dataType",
+                "formatString",
+                "name",
+                "summarizeBy"
+              ],
+              "items": 3
+            }
+          },
+          {
+            "tool": "measure_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 1.7,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ]
+            }
+          },
+          {
+            "tool": "function_operations",
+            "operation": "List",
+            "ok": true,
+            "ms": 2.2,
+            "reply_keys": {
+              "top": [
+                "data",
+                "message",
+                "operation"
+              ],
+              "item_keys": [
+                "expression",
+                "name"
+              ],
+              "items": 1
+            }
+          }
+        ],
+        "reply_outlines": {
+          "connection_operations ListLocalInstances": {
+            "data": {
+              "list_of": 1,
+              "first": {
+                "connectionString": "str",
+                "parentProcessName": "str",
+                "parentWindowTitle": "str",
+                "port": "int",
+                "processId": "int",
+                "startTime": "str"
+              }
+            },
+            "message": "str",
+            "operation": "str"
+          },
+          "connection_operations ListConnections": {
+            "data": {
+              "list_of": 1,
+              "first": {
+                "connectedAt": "str",
+                "connectionName": "str",
+                "databaseName": "str",
+                "hasTrace": "bool",
+                "hasTransaction": "bool",
+                "isCloudConnection": "bool",
+                "isOffline": "bool",
+                "serverName": "str",
+                "sessionId": "str"
+              }
+            },
+            "message": "str",
+            "operation": "str"
+          },
+          "table_operations List": {
+            "data": {
+              "list_of": 5,
+              "first": {
+                "columnCount": "int",
+                "measureCount": "int",
+                "name": "str",
+                "partitionCount": "int",
+                "storageMode": "str"
+              }
+            },
+            "message": "str",
+            "operation": "str"
+          },
+          "column_operations List (one table)": {
+            "data": {
+              "list_of": 1,
+              "first": {
+                "columns": {
+                  "list_of": 2,
+                  "first": {
+                    "dataType": "str",
+                    "formatString": "str",
+                    "name": "str",
+                    "summarizeBy": "str"
+                  }
+                },
+                "tableName": "str"
+              }
+            },
+            "message": "str",
+            "operation": "str"
+          },
+          "measure_operations List (one table)": {
+            "data": {
+              "list_of": 1,
+              "first": {
+                "measures": {
+                  "list_of": 0,
+                  "first": null
+                },
+                "tableName": "str"
+              }
+            },
+            "message": "str",
+            "operation": "str"
+          },
+          "function_operations List": {
+            "data": {
+              "list_of": 1,
+              "first": {
+                "expression": "str",
+                "name": "str"
+              }
+            },
+            "message": "str",
+            "operation": "str"
+          }
+        }
+      },
+      "error": null
+    },
+    "step 4, custom, normal page": {
+      "checks": {
+        "ran_to_the_end": true,
+        "no_listening_port": true,
+        "meters_see_the_freeze": true,
+        "events_whole_and_in_order": true,
+        "delivery_fast": true,
+        "drawing_smooth": true,
+        "bridge_responsive": true,
+        "one_write_per_approval": true,
+        "decline_writes_nothing_and_says_why": true,
+        "answers_fast": true,
+        "hostile_line_never_ran": true,
+        "controls_as_expected": true,
+        "nothing_else_blocked": true,
+        "two_cards_approve_then_decline": true,
+        "markdown_drawn": true
+      },
+      "passed": true,
+      "browser": "158.0.8127.36",
+      "requests_leaving_the_page": [],
+      "policy_violations": [],
+      "page_errors": [],
+      "page_stats": {
+        "apis": {
+          "long_frames": "long-animation-frame",
+          "event_timing": "event"
+        },
+        "policy": {
+          "eval_blocked": false,
+          "violations": {}
+        },
+        "frames": {
+          "loading": {
+            "count": 1,
+            "median_ms": 16.5,
+            "p95_ms": 16.5,
+            "max_ms": 16.5,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "idle": {
+            "count": 180,
+            "median_ms": 16.7,
+            "p95_ms": 16.8,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "control": {
+            "count": 38,
+            "median_ms": 16.7,
+            "p95_ms": 16.8,
+            "max_ms": 183.3,
+            "over_50_ms": 1,
+            "over_50_share": 0.0263
+          },
+          "streaming": {
+            "count": 457,
+            "median_ms": 16.7,
+            "p95_ms": 16.8,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "card": {
+            "count": 72,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          }
+        },
+        "pings": {
+          "idle": {
+            "count": 30,
+            "median_ms": 3.2,
+            "p95_ms": 4,
+            "max_ms": 4.1
+          },
+          "control": {
+            "count": 7,
+            "median_ms": 3.2,
+            "p95_ms": 3.9,
+            "max_ms": 3.9
+          },
+          "streaming": {
+            "count": 76,
+            "median_ms": 2.7,
+            "p95_ms": 3.7,
+            "max_ms": 10.2
+          },
+          "card": {
+            "count": 12,
+            "median_ms": 2.9,
+            "p95_ms": 3.6,
+            "max_ms": 3.6
+          }
+        },
+        "pings_unanswered": 0,
+        "long_frames": {
+          "loading": {
+            "count": 1,
+            "median_ms": 202.1,
+            "p95_ms": 202.1,
+            "max_ms": 202.1
+          },
+          "control": {
+            "count": 1,
+            "median_ms": 206.3,
+            "p95_ms": 206.3,
+            "max_ms": 206.3
+          }
+        },
+        "long_frame_scripts": [
+          {
+            "phase": "loading",
+            "ms": 202,
+            "script": null
+          }
+        ],
+        "inputs": {
+          "by_phase": {},
+          "wait_ms": {}
+        },
+        "slow_interactions": {},
+        "controls": [
+          200
+        ],
+        "config": {
+          "auto": true,
+          "page": "normal",
+          "ui": "custom"
+        },
+        "ui": "custom",
+        "edge": null,
+        "timings": {
+          "script_start_ms": 223,
+          "bridge_ready_ms": 256
+        },
+        "events": {
+          "received": 406,
+          "gaps": 0,
+          "duplicates": 0,
+          "batches": 388,
+          "largest_batch": 5,
+          "types": {
+            "RUN_STARTED": 4,
+            "TEXT_MESSAGE_START": 4,
+            "TEXT_MESSAGE_CONTENT": 381,
+            "TEXT_MESSAGE_END": 4,
+            "TOOL_CALL_START": 2,
+            "TOOL_CALL_ARGS": 2,
+            "TOOL_CALL_END": 2,
+            "RUN_FINISHED": 4,
+            "TOOL_CALL_RESULT": 2,
+            "REASONING_ENCRYPTED_VALUE": 1
+          },
+          "errors": []
+        },
+        "delivery_ms": {
+          "count": 406,
+          "median_ms": 2.1,
+          "p95_ms": 4.2,
+          "max_ms": 9.5
+        },
+        "cards": 2,
+        "approvals": [
+          {
+            "decision": "approve",
+            "ms": 15.7
+          },
+          {
+            "decision": "decline",
+            "ms": 13.1
+          }
+        ],
+        "refused": [],
+        "decline_reason_seen": true,
+        "rendered": {
+          "code_blocks": 2,
+          "list_items": 6,
+          "headings": 2,
+          "scripts": 0,
+          "handlers": 0,
+          "hostile_ran": 0,
+          "control_ran": 1,
+          "text_chars": 2832
+        }
+      },
+      "core": {
+        "start_s": 0.56,
+        "events_made": 406,
+        "runs": 4,
+        "writes": [
+          {
+            "operation": "create",
+            "name": "Sales by Region"
+          }
+        ],
+        "calls": {
+          "call-1": "ok",
+          "call-2": "awaiting_approval"
+        },
+        "audit_paired": true,
+        "refused": []
+      },
+      "error": null
+    },
+    "step 4, custom, strict page": {
+      "checks": {
+        "ran_to_the_end": true,
+        "no_listening_port": true,
+        "meters_see_the_freeze": true,
+        "events_whole_and_in_order": true,
+        "delivery_fast": true,
+        "drawing_smooth": true,
+        "bridge_responsive": true,
+        "one_write_per_approval": true,
+        "decline_writes_nothing_and_says_why": true,
+        "answers_fast": true,
+        "hostile_line_never_ran": true,
+        "controls_as_expected": true,
+        "nothing_else_blocked": true,
+        "two_cards_approve_then_decline": true,
+        "markdown_drawn": true
+      },
+      "passed": true,
+      "browser": "158.0.8127.36",
+      "requests_leaving_the_page": [],
+      "policy_violations": [
+        "script-src eval",
+        "script-src-attr inline"
+      ],
+      "page_errors": [
+        "console: Executing inline event handler violates the following Content Security Policy directive 'script-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is requ",
+        "console: Executing inline event handler violates the following Content Security Policy directive 'script-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is requ",
+        "console: Executing inline event handler violates the following Content Security Policy directive 'script-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is requ",
+        "console: Executing inline event handler violates the following Content Security Policy directive 'script-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is requ",
+        "console: Executing inline event handler violates the following Content Security Policy directive 'script-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is requ"
+      ],
+      "page_stats": {
+        "apis": {
+          "long_frames": "long-animation-frame",
+          "event_timing": "event"
+        },
+        "policy": {
+          "eval_blocked": true,
+          "violations": {
+            "script-src": 1,
+            "script-src-attr": 221
+          }
+        },
+        "frames": {
+          "loading": {
+            "count": 1,
+            "median_ms": 16.6,
+            "p95_ms": 16.6,
+            "max_ms": 16.6,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "idle": {
+            "count": 181,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "control": {
+            "count": 38,
+            "median_ms": 16.7,
+            "p95_ms": 16.8,
+            "max_ms": 183.3,
+            "over_50_ms": 1,
+            "over_50_share": 0.0263
+          },
+          "streaming": {
+            "count": 453,
+            "median_ms": 16.7,
+            "p95_ms": 16.8,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "card": {
+            "count": 72,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "waiting": {
+            "count": 2,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.7,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          }
+        },
+        "pings": {
+          "idle": {
+            "count": 30,
+            "median_ms": 3.3,
+            "p95_ms": 4.3,
+            "max_ms": 4.4
+          },
+          "control": {
+            "count": 7,
+            "median_ms": 3.4,
+            "p95_ms": 4.3,
+            "max_ms": 4.3
+          },
+          "streaming": {
+            "count": 76,
+            "median_ms": 2.5,
+            "p95_ms": 4.9,
+            "max_ms": 23
+          },
+          "card": {
+            "count": 12,
+            "median_ms": 3.4,
+            "p95_ms": 3.8,
+            "max_ms": 3.8
+          }
+        },
+        "pings_unanswered": 0,
+        "long_frames": {
+          "control": {
+            "count": 1,
+            "median_ms": 206.2,
+            "p95_ms": 206.2,
+            "max_ms": 206.2
+          }
+        },
+        "long_frame_scripts": [],
+        "inputs": {
+          "by_phase": {},
+          "wait_ms": {}
+        },
+        "slow_interactions": {},
+        "controls": [
+          200
+        ],
+        "config": {
+          "auto": true,
+          "page": "strict",
+          "ui": "custom"
+        },
+        "ui": "custom",
+        "edge": null,
+        "timings": {
+          "script_start_ms": 47,
+          "bridge_ready_ms": 78
+        },
+        "events": {
+          "received": 406,
+          "gaps": 0,
+          "duplicates": 0,
+          "batches": 389,
+          "largest_batch": 5,
+          "types": {
+            "RUN_STARTED": 4,
+            "TEXT_MESSAGE_START": 4,
+            "TEXT_MESSAGE_CONTENT": 381,
+            "TEXT_MESSAGE_END": 4,
+            "TOOL_CALL_START": 2,
+            "TOOL_CALL_ARGS": 2,
+            "TOOL_CALL_END": 2,
+            "RUN_FINISHED": 4,
+            "TOOL_CALL_RESULT": 2,
+            "REASONING_ENCRYPTED_VALUE": 1
+          },
+          "errors": []
+        },
+        "delivery_ms": {
+          "count": 406,
+          "median_ms": 2.2,
+          "p95_ms": 4.4,
+          "max_ms": 11.3
+        },
+        "cards": 2,
+        "approvals": [
+          {
+            "decision": "approve",
+            "ms": 18.8
+          },
+          {
+            "decision": "decline",
+            "ms": 12.7
+          }
+        ],
+        "refused": [],
+        "decline_reason_seen": true,
+        "rendered": {
+          "code_blocks": 2,
+          "list_items": 6,
+          "headings": 2,
+          "scripts": 0,
+          "handlers": 0,
+          "hostile_ran": 0,
+          "control_ran": 0,
+          "text_chars": 2832
+        }
+      },
+      "core": {
+        "start_s": 0.62,
+        "events_made": 406,
+        "runs": 4,
+        "writes": [
+          {
+            "operation": "create",
+            "name": "Sales by Region"
+          }
+        ],
+        "calls": {
+          "call-1": "ok",
+          "call-2": "awaiting_approval"
+        },
+        "audit_paired": true,
+        "refused": []
+      },
+      "error": null
+    },
+    "step 4, assistant-ui, normal page": {
+      "checks": {
+        "ran_to_the_end": true,
+        "no_listening_port": true,
+        "meters_see_the_freeze": true,
+        "events_whole_and_in_order": true,
+        "delivery_fast": true,
+        "drawing_smooth": true,
+        "bridge_responsive": true,
+        "one_write_per_approval": true,
+        "decline_writes_nothing_and_says_why": true,
+        "answers_fast": true,
+        "hostile_line_never_ran": true,
+        "controls_as_expected": true,
+        "nothing_else_blocked": true,
+        "two_cards_approve_then_decline": true,
+        "markdown_drawn": true
+      },
+      "passed": true,
+      "browser": "158.0.8127.36",
+      "requests_leaving_the_page": [],
+      "policy_violations": [],
+      "page_errors": [],
+      "page_stats": {
+        "apis": {
+          "long_frames": "long-animation-frame",
+          "event_timing": "event"
+        },
+        "policy": {
+          "eval_blocked": false,
+          "violations": {}
+        },
+        "frames": {
+          "loading": {
+            "count": 1,
+            "median_ms": 16.6,
+            "p95_ms": 16.6,
+            "max_ms": 16.6,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "idle": {
+            "count": 182,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "control": {
+            "count": 38,
+            "median_ms": 16.7,
+            "p95_ms": 16.8,
+            "max_ms": 183.3,
+            "over_50_ms": 1,
+            "over_50_share": 0.0263
+          },
+          "streaming": {
+            "count": 455,
+            "median_ms": 16.7,
+            "p95_ms": 16.8,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "card": {
+            "count": 72,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.7,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "waiting": {
+            "count": 2,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.7,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          }
+        },
+        "pings": {
+          "idle": {
+            "count": 30,
+            "median_ms": 3.4,
+            "p95_ms": 3.9,
+            "max_ms": 5.9
+          },
+          "control": {
+            "count": 7,
+            "median_ms": 3.3,
+            "p95_ms": 4.1,
+            "max_ms": 4.1
+          },
+          "streaming": {
+            "count": 76,
+            "median_ms": 2.3,
+            "p95_ms": 3,
+            "max_ms": 4.9
+          },
+          "card": {
+            "count": 12,
+            "median_ms": 3.4,
+            "p95_ms": 3.8,
+            "max_ms": 3.8
+          }
+        },
+        "pings_unanswered": 0,
+        "long_frames": {
+          "control": {
+            "count": 1,
+            "median_ms": 206.5,
+            "p95_ms": 206.5,
+            "max_ms": 206.5
+          }
+        },
+        "long_frame_scripts": [],
+        "inputs": {
+          "by_phase": {},
+          "wait_ms": {}
+        },
+        "slow_interactions": {},
+        "controls": [
+          200
+        ],
+        "config": {
+          "auto": true,
+          "page": "normal",
+          "ui": "assistant-ui"
+        },
+        "ui": "assistant-ui",
+        "edge": null,
+        "timings": {
+          "script_start_ms": 106,
+          "bridge_ready_ms": 162
+        },
+        "events": {
+          "received": 406,
+          "gaps": 0,
+          "duplicates": 0,
+          "batches": 388,
+          "largest_batch": 5,
+          "types": {
+            "RUN_STARTED": 4,
+            "TEXT_MESSAGE_START": 4,
+            "TEXT_MESSAGE_CONTENT": 381,
+            "TEXT_MESSAGE_END": 4,
+            "TOOL_CALL_START": 2,
+            "TOOL_CALL_ARGS": 2,
+            "TOOL_CALL_END": 2,
+            "RUN_FINISHED": 4,
+            "TOOL_CALL_RESULT": 2,
+            "REASONING_ENCRYPTED_VALUE": 1
+          },
+          "errors": []
+        },
+        "delivery_ms": {
+          "count": 406,
+          "median_ms": 2.2,
+          "p95_ms": 5,
+          "max_ms": 18.7
+        },
+        "cards": 2,
+        "approvals": [
+          {
+            "decision": "approve",
+            "ms": 19.8
+          },
+          {
+            "decision": "decline",
+            "ms": 15.8
+          }
+        ],
+        "refused": [],
+        "decline_reason_seen": true,
+        "rendered": {
+          "code_blocks": 2,
+          "list_items": 6,
+          "headings": 2,
+          "scripts": 0,
+          "handlers": 0,
+          "hostile_ran": 0,
+          "control_ran": 1,
+          "text_chars": 3116
+        }
+      },
+      "core": {
+        "start_s": 0.5,
+        "events_made": 406,
+        "runs": 4,
+        "writes": [
+          {
+            "operation": "create",
+            "name": "Sales by Region"
+          }
+        ],
+        "calls": {
+          "call-1": "ok",
+          "call-2": "awaiting_approval"
+        },
+        "audit_paired": true,
+        "refused": []
+      },
+      "error": null
+    },
+    "step 4, assistant-ui, strict page": {
+      "checks": {
+        "ran_to_the_end": true,
+        "no_listening_port": true,
+        "meters_see_the_freeze": true,
+        "events_whole_and_in_order": true,
+        "delivery_fast": true,
+        "drawing_smooth": true,
+        "bridge_responsive": true,
+        "one_write_per_approval": true,
+        "decline_writes_nothing_and_says_why": true,
+        "answers_fast": true,
+        "hostile_line_never_ran": true,
+        "controls_as_expected": true,
+        "nothing_else_blocked": true,
+        "two_cards_approve_then_decline": true,
+        "markdown_drawn": true
+      },
+      "passed": true,
+      "browser": "158.0.8127.36",
+      "requests_leaving_the_page": [],
+      "policy_violations": [
+        "script-src eval",
+        "script-src-attr inline"
+      ],
+      "page_errors": [
+        "console: Executing inline event handler violates the following Content Security Policy directive 'script-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is requ"
+      ],
+      "page_stats": {
+        "apis": {
+          "long_frames": "long-animation-frame",
+          "event_timing": "event"
+        },
+        "policy": {
+          "eval_blocked": true,
+          "violations": {
+            "script-src": 2,
+            "script-src-attr": 1
+          }
+        },
+        "frames": {
+          "idle": {
+            "count": 182,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "control": {
+            "count": 38,
+            "median_ms": 16.7,
+            "p95_ms": 16.8,
+            "max_ms": 183.4,
+            "over_50_ms": 1,
+            "over_50_share": 0.0263
+          },
+          "streaming": {
+            "count": 456,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "card": {
+            "count": 72,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.8,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          },
+          "waiting": {
+            "count": 2,
+            "median_ms": 16.7,
+            "p95_ms": 16.7,
+            "max_ms": 16.7,
+            "over_50_ms": 0,
+            "over_50_share": 0
+          }
+        },
+        "pings": {
+          "idle": {
+            "count": 30,
+            "median_ms": 3.3,
+            "p95_ms": 3.7,
+            "max_ms": 3.9
+          },
+          "control": {
+            "count": 7,
+            "median_ms": 3.5,
+            "p95_ms": 4.7,
+            "max_ms": 4.7
+          },
+          "streaming": {
+            "count": 76,
+            "median_ms": 2.7,
+            "p95_ms": 4.2,
+            "max_ms": 5.5
+          },
+          "card": {
+            "count": 12,
+            "median_ms": 3.3,
+            "p95_ms": 5.2,
+            "max_ms": 5.2
+          }
+        },
+        "pings_unanswered": 0,
+        "long_frames": {
+          "control": {
+            "count": 1,
+            "median_ms": 202.8,
+            "p95_ms": 202.8,
+            "max_ms": 202.8
+          }
+        },
+        "long_frame_scripts": [],
+        "inputs": {
+          "by_phase": {},
+          "wait_ms": {}
+        },
+        "slow_interactions": {},
+        "controls": [
+          200
+        ],
+        "config": {
+          "auto": true,
+          "page": "strict",
+          "ui": "assistant-ui"
+        },
+        "ui": "assistant-ui",
+        "edge": null,
+        "timings": {
+          "script_start_ms": 105,
+          "bridge_ready_ms": 164
+        },
+        "events": {
+          "received": 406,
+          "gaps": 0,
+          "duplicates": 0,
+          "batches": 389,
+          "largest_batch": 5,
+          "types": {
+            "RUN_STARTED": 4,
+            "TEXT_MESSAGE_START": 4,
+            "TEXT_MESSAGE_CONTENT": 381,
+            "TEXT_MESSAGE_END": 4,
+            "TOOL_CALL_START": 2,
+            "TOOL_CALL_ARGS": 2,
+            "TOOL_CALL_END": 2,
+            "RUN_FINISHED": 4,
+            "TOOL_CALL_RESULT": 2,
+            "REASONING_ENCRYPTED_VALUE": 1
+          },
+          "errors": []
+        },
+        "delivery_ms": {
+          "count": 406,
+          "median_ms": 2.2,
+          "p95_ms": 4.9,
+          "max_ms": 13
+        },
+        "cards": 2,
+        "approvals": [
+          {
+            "decision": "approve",
+            "ms": 19.9
+          },
+          {
+            "decision": "decline",
+            "ms": 15.1
+          }
+        ],
+        "refused": [],
+        "decline_reason_seen": true,
+        "rendered": {
+          "code_blocks": 2,
+          "list_items": 6,
+          "headings": 2,
+          "scripts": 0,
+          "handlers": 0,
+          "hostile_ran": 0,
+          "control_ran": 0,
+          "text_chars": 3116
+        }
+      },
+      "core": {
+        "start_s": 0.53,
+        "events_made": 406,
+        "runs": 4,
+        "writes": [
+          {
+            "operation": "create",
+            "name": "Sales by Region"
+          }
+        ],
+        "calls": {
+          "call-1": "ok",
+          "call-2": "awaiting_approval"
+        },
+        "audit_paired": true,
+        "refused": []
+      },
+      "error": null
+    }
+  },
+  "browser": "158.0.8127.36"
+}
