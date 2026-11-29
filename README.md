@@ -37,7 +37,7 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 | [`config/`](config/) | JSON Schemas and commented examples for endpoint profiles and endpoint policy. |
 | [`tools/validate_config.py`](tools/validate_config.py) | Checks the examples against the schemas and proves bad configs (including fallbacks) are rejected. |
 | [`tools/check_links.py`](tools/check_links.py) | Checks that every relative link and anchor in the docs resolves. |
-| [`docs/testing/README.md`](docs/testing/README.md) | The test catalog: every test, what it proves, the requirement it covers, latest results, and which Power BI MCP server the tests use. |
+| [`docs/testing/README.md`](docs/testing/README.md) | The test catalog: every test, what it proves, the requirement it covers, latest results, and which Power BI MCP server the tests use. It opens with a [security and safety checks index](docs/testing/README.md#security-and-safety-checks-at-a-glance) for reviewers. |
 | [`tools/check_test_catalog.py`](tools/check_test_catalog.py) | Checks that every test is in the catalog, and that the catalog names no deleted tests. |
 | [`CLAUDE.md`](CLAUDE.md) | Instructions Claude Code loads at the start of every session, pointing it at the workboard and rules. |
 
