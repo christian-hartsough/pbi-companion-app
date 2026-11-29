@@ -30,7 +30,6 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | ID | Task | Pri | Status | Needs | Links |
 |---|---|---|---|---|---|
 | T-30 | Core: a snapshot and undo store (decision log rows 26 to 28 and 31), and the audit log on disk with redaction levels. The checkpoint already takes a fail-closed snapshot and records paired events, in memory | P1 | Todo | | [Brief §9 to §11](docs/enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) |
-| T-31 | Build the app shell (phase 3, first step): the window's entry point, the push of the session's events into the page with `run_js` (the spike's `Pusher`), startup with the window first and the core loading behind it, and the chat page and DAX editor moved out of the spikes into `interface/` | P1 | Todo | T-28 for a real model | [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md), [core README](core/README.md#whats-not-here-yet) |
 | T-27 | Ready the repo to go public as a demo (decision log row 44). A landing README for public readers: what it is, what's worth a look, its status and how to run it. The files no longer refer to any earlier work (decision log row 45), but older commits still do, so choose how it goes public: a fresh public repo from a clean snapshot, or this one with its history rewritten. Screenshots once the app runs | P1 | Todo | Your choice of how it goes public | [Row 44](docs/decisions.md) |
 | T-03 | Tag every feature in the feature list as v1, later or cut | P1 | Todo | | [Feature list](docs/feature-list.md) |
 | T-26 | Accessibility of the interface: keyboard and screen reader use of the chat page, the approval cards and the DAX editor. First an automated scan in the headless check (axe-core 4.14.0, dev-only, MPL-2.0), then a pass with Windows Narrator. Not part of the D-22 comparison: the approval card is our own component on either page | P2 | Todo | Your go-ahead to add axe-core as a dev-only dependency | [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md) |
@@ -72,6 +71,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-29 | **T-28:** endpoint profile from a file, key from Credential Manager (or `env:` for personal/dev), preflight capability card, and real mode instructions. 101 offline tests. Next: T-29 | [core README](core/README.md), [endpoint spec](docs/architecture/llm-endpoint.md) |
 | 2026-11-29 | **T-05:** GitHub Actions runs the three repo checks, the core offline suite, and the window-shell offline suite on every push and PR. Cursor practices documented; PR automation prompt versioned for paste into the UI. Live/OIDC left as T-05b | [Workflow](.github/workflows/checks.yml), [cursor practices](docs/dev/cursor-practices.md), decision log row 47 |
 | 2026-11-29 | **T-29:** the Contoso fake in Microsoft's real request shape moved into `core/rig/`; a scripted session runs end to end under `PowerBIGovernance` (106 offline tests) | [core README](core/README.md), decision log row 48 |
+| 2026-11-29 | **T-31:** app shell. Chat and DAX editor in `interface/`; pywebview entry, Pusher and expose in `shell/`; window-first startup. 18 shell offline tests. Spike kept as evidence | [shell](shell/README.md), [interface](interface/README.md), decision log row 49 |
 
 ## 2. Decisions waiting
 
@@ -139,7 +139,7 @@ Things that bit us, or nearly did, and the rule each one produced.
 
 **Facts and claims**
 - **R-05** Claims about outside products carry a source and a date. Unverified claims are labeled as such ([PH-05](#4-potholes)).
-- **R-07** If a rule can be checked by a script, write the check. Today that's `tools/validate_config.py`, `tools/check_links.py`, `tools/check_test_catalog.py`, the core's suite, and the window-shell offline suite — all run in GitHub Actions on every push and PR ([`.github/workflows/checks.yml`](.github/workflows/checks.yml)). Rerun the core suite whenever the model layer or its versions change. The no-port smoke test comes later.
+- **R-07** If a rule can be checked by a script, write the check. Today that's `tools/validate_config.py`, `tools/check_links.py`, `tools/check_test_catalog.py`, the core's suite, the window-shell offline suite, and the app-shell offline suite — all run in GitHub Actions on every push and PR ([`.github/workflows/checks.yml`](.github/workflows/checks.yml)). Rerun the core suite whenever the model layer or its versions change. The no-port smoke test comes later.
 
 **Testing**
 - **R-15** Every test is documented in the [test catalog](docs/testing/README.md): what it proves, the requirement it covers, and its latest result. `tools/check_test_catalog.py` enforces it.

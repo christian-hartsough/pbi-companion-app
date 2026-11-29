@@ -6,7 +6,8 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 
 | Suite | What it proves | Where | Needs | Latest result |
 |---|---|---|---|---|
-| CI (T-05) | The three repo checks, the core offline suite, and the window-shell offline suite on every push and pull request | [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) | GitHub Actions | Added 2026-11-29; protect `main` to make it a merge gate ([cursor practices](../dev/cursor-practices.md)) |
+| CI (T-05) | The three repo checks, the core offline suite, the window-shell offline suite, and the shell offline suite on every push and pull request | [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) | GitHub Actions | Extended 2026-11-29 for T-31 shell tests |
+| App shell, offline | The product window's Pusher, expose surface, page addresses (no `?`/`#`), demo Session, and editor metadata reads | [`shell/tests`](../../shell/tests/) | [`shell/requirements.txt`](../../shell/requirements.txt) | 18 of 18 on Linux (2026-11-29) |
 | Config contract | Endpoint profiles and policies match our schemas; bad configs, including every way to add a fallback, are rejected | [`tools/validate_config.py`](../../tools/validate_config.py) | `jsonschema` | 30 of 30 (2026-11-27) |
 | Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
@@ -35,7 +36,7 @@ For a reviewer: what each check guards against, where it runs, and how it last c
 |---|---|---|---|
 | Approvals are bound to the exact change, used once | A change running without your approval, twice, or with arguments you didn't see | Limit suite: [governance checkpoint](#governance-checkpoint-teststest_tool_governancepy) and [approvals through AG-UI](#approvals-through-ag-ui-teststest_ag_ui_approvalspy) | Pass, Linux and Windows |
 | The page can approve only the waiting change, as its card showed it | A stale, replayed or forged answer from the window | [Chat core](#the-chat-core-behind-the-step-2-window-teststest_chat_corepy) | Pass |
-| The page can reach only its exposed functions | Script in the page reaching the approval ledger through pywebview's dispatcher (decision log row 36) | [Page bridge](#what-the-page-can-reach-through-the-bridge-teststest_page_bridgepy), with the usual pattern as positive control | Pass |
+| The page can reach only its exposed functions | Script in the page reaching the approval ledger through pywebview's dispatcher (decision log row 36) | [Page bridge](#what-the-page-can-reach-through-the-bridge-teststest_page_bridgepy) and [shell page bridge](#app-shell-page-bridge-shellteststest_page_bridgepy), with the usual pattern as positive control | Pass |
 | Model output never runs as code | A prompt-injected reply carrying script that could press Approve | Step 4's pages: the stand-in writes a hostile line (an `onerror` handler and a `<script>`), and an unsanitized handler is the control. Raw HTML in a reply is shown as text (decision log row 42), and the line must show as text once per reply. The stand-in's content is pinned by `test_markdown_stand_in_carries_a_code_block_a_list_and_the_hostile_line` | Neither page ran it, normal or strict, and both showed it as text, in WebView2 (2026-11-29, rerun) |
 | Every blocked report is accounted for | A real injection hiding among reports we expect (B-07) | Step 4's strict pages: reports are counted against our two controls, plus zod's one named check on assistant-ui; [tests](#step-4s-page-policy-and-hostile-line-checks-teststest_measure_step4py) prove one more fails; the headless sanitizer probe saves the evidence for the 555 | Pass on Windows (2026-11-29, rerun): exactly the expected reports on both strict pages |
 | The strict page policy is really in force | A policy that silently does nothing | Steps 3 and 4: the page's own `eval` must be blocked | Proven in WebView2 (step 3, 2026-11-28; step 4, both pages, 2026-11-29) |
@@ -239,6 +240,45 @@ The window talks to the core in AG-UI events (T-04), so these prove the approval
 | `test_ag_ui_approve_with_edits_runs_only_the_edit_you_approved` | Your edited change runs; an edit in the answer that you never approved is refused | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 | `test_ag_ui_approval_for_a_call_the_model_never_made_is_rejected` | An approval for a call the model never made is rejected with an error, and nothing runs | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 
+## Catalog: app shell (T-31)
+
+### Pusher: `shell/tests/test_pusher.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_pusher_delivers_numbered_batches_in_order` | Numbered outbox events reach the page through `run_js` in order, batched | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) row 38 | Pass |
+| `test_pusher_stops_cleanly_when_run_js_fails` | A closed window stops the pusher with an error recorded, not a hang | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
+
+### Demo Session: `shell/tests/test_demo.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_shell_demo_session_numbers_events_and_pauses_on_a_change` | Offline demo Session streams numbered events, pauses on a write, refuses a second message and a second answer to the same card, then writes once on approve | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+
+### App shell page bridge: `shell/tests/test_page_bridge.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_shell_page_bridge_with_an_object_lets_a_crafted_call_reach_the_ledger` | Positive control (R-16): a `js_api` object holding the app lets a crafted call approve with no click | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_shell_chat_page_address_has_no_query_or_fragment` | Product chat `file://` addresses have no `?` or `#`; settings go through the bridge (B-03) | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
+| `test_shell_page_bridge_with_exposed_functions_reaches_nothing_else` | Exposed functions only: crafted paths reach nothing; `ping` still answers | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_shell_editor_page_address_has_no_query_or_fragment` | Product editor addresses have no `?` or `#` (B-03) | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
+| `test_shell_editor_page_functions_reach_nothing_else` | Editor expose surface is exactly ready/ping/mark/refresh/finish; crafted calls reach nothing | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+
+### App shell metadata reads: `shell/tests/test_metadata.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_shell_app_reads_use_only_metadata_reads_on_the_pinned_connection` | Editor reads are metadata-only on the pinned connection | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_shell_columns_and_measures_keep_their_table` | Columns and measures keep their table for both reply shapes (B-05) | [T-04 test 2](../../spikes/window-shell/README.md#the-four-passfail-tests) | Pass |
+| `test_shell_refresh_sees_a_desktop_edit_only_after_reconnecting` | Desktop edits appear after reconnect, not on the same connection (B-04) | [T-04 test 2](../../spikes/window-shell/README.md#the-four-passfail-tests) | Pass |
+| `test_shell_app_reads_refuse_anything_but_a_metadata_read` | Non-metadata reads are refused before the server | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_shell_catalog_keeps_names_only` | Catalog sent to the page holds names, not expressions | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
+| `test_shell_catalog_flags_a_list_that_came_back_full` | A full-page list is flagged | [T-04 test 2](../../spikes/window-shell/README.md#the-four-passfail-tests) | Pass |
+| `test_shell_reply_outlines_keep_shape_not_values` | Reply outlines hide values | [T-04 test 2](../../spikes/window-shell/README.md#the-four-passfail-tests) | Pass |
+| `test_shell_items_are_found_in_any_reply_shape` | Named items are found in any reply shape | [T-04 test 2](../../spikes/window-shell/README.md#the-four-passfail-tests) | Pass |
+| `test_shell_editor_refresh_reads_twice_and_pushes_what_the_new_connection_sees` | Refresh reads twice and pushes the fresh names | [T-04 test 2](../../spikes/window-shell/README.md#the-four-passfail-tests) | Pass |
+
 ## Catalog: window-shell spike
 
 ### The chat core behind the step 2 window: `tests/test_chat_core.py`
@@ -326,6 +366,7 @@ Step 4's first Windows run passed its strict-page check with 555 blocked reports
 | 2026-11-29 | Core, offline | Cloud session (Linux) | Same Pydantic AI packages, Python 3.13 | 77 of 77 | T-12: the limit suite moved into `core/` and grew by 17 tests: prompt caching, how the server is started, and the session over the real wire format. 3 live tests skipped |
 | 2026-11-29 | Core, offline | Cloud session (Linux) | Same; Python 3.12 | 101 of 101 | T-28: profile load, Credential Manager / env secret resolution, preflight capability card, and real mode instructions. 3 live tests skipped |
 | 2026-11-29 | Core, offline | Cloud session (Linux) | Same; Python 3.12 | 106 of 106 | T-29: Contoso fake in Microsoft's request shape under PowerBIGovernance; session and agent paths. 3 live tests skipped |
+| 2026-11-29 | App shell, offline | Cloud session (Linux) | pywebview 6.2.1 (dispatcher only), same Pydantic AI packages; interface build marked 18.2.0 / DOMPurify 3.4.18 / Monaco 0.57.0 | 18 of 18 | T-31: Pusher, expose surface, page addresses, demo Session, editor metadata. No WebView2 claim |
 | 2026-11-29 | Window shell, offline | Cloud session (Linux) | Same window-shell packages | 39 of 39 | Reconfirmed while adding CI (T-05) |
 | 2026-11-29 | CI workflow | GitHub Actions | Python 3.13 | Added | T-05: checks.yml runs config/links/catalog, core pytest, window-shell pytest on push and PR |
 | 2026-11-29 | Window shell, step 4 | Windows machine | pywebview 6.2.1, WebView2 158; the step 4 pages as built | 5 of 6 runs passed | Every automatic run on both pages, normal and strict, and our page's hands-on run. assistant-ui's hands-on run recorded only a click on Finish. The strict runs' 555 and 2 blocked reports passed a check that didn't count them (B-07) |

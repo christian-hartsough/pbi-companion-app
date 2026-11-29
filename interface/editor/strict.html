@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>PBI Companion — DAX editor</title>
+  <link rel="stylesheet" href="editor.css">
+  <link rel="stylesheet" href="editor-page.css">
+</head>
+<body>
+  <header>
+    <h1>DAX editor</h1>
+    <span id="mode"></span>
+    <span id="status">Loading...</span>
+  </header>
+  <section id="instructions" hidden>
+    <strong>Hands-on check.</strong>
+    <ol>
+      <li>Click <em>Check the meter</em> once. It freezes this page on purpose, to prove the meters can see a freeze.</li>
+      <li>Write DAX using autocomplete: <code>'</code> for tables, a table then <code>[</code> for columns, <code>[</code> for measures.</li>
+      <li>Click <em>Refresh from model</em> after Desktop changes, then <em>Finish</em>.</li>
+    </ol>
+  </section>
+  <main id="editor"></main>
+  <footer>
+    <span id="catalog"></span>
+    <button id="meter" hidden>Check the meter</button>
+    <button id="refresh" hidden>Refresh from model</button>
+    <button id="finish" hidden>Finish</button>
+  </footer>
+  <script src="editor-worker-source.js"></script>
+  <script src="editor.js"></script>
+  <script src="meters.js"></script>
+  <script src="dax.js"></script>
+  <script src="editor-page.js"></script>
+</body>
+</html>
