@@ -6,7 +6,8 @@
   - workboard T-02;
   - [ADR-0001](0001-single-llm-endpoint-no-fallback.md) (one endpoint, no fallback) and [ADR-0004](0004-claude-first-chatgpt-later.md) (one model interface);
   - the [model-layer comparison](../architecture/model-layer-sdks-vs-pydantic-ai.md);
-  - the [limit tests](../../spikes/pydantic-ai-limits/README.md), the [tool surface](../architecture/mcp-tool-surface.md) and the [packaging check](../../spikes/packaging/README.md).
+  - the [limit-test spike](../../spikes/pydantic-ai-limits/README.md), whose code now lives in [`core/`](../../core/README.md);
+  - the [tool surface](../architecture/mcp-tool-surface.md) and the [packaging check](../../spikes/packaging/README.md).
 
 ## Context
 

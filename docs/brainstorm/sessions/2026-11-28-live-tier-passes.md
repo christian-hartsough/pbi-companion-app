@@ -41,7 +41,7 @@ The probe ran on Windows. Full findings and a draft operation classification are
 
 ## T-15, step 2: built, not yet run on Windows
 
-- **The policy for the real server** is now code: [`harness/real_surface.py`](../../../spikes/pydantic-ai-limits/harness/real_surface.py). It classifies all 233 operations the server lists; only `relationship.Find` stays unclassified on purpose. Four offline tests check it, and one of them reads the probe report, so a new operation can't slip through (53 of 53 on Linux).
+- **The policy for the real server** is now code: [`core/companion/powerbi/policy.py`](../../../core/companion/powerbi/policy.py) (then `harness/real_surface.py`, in the limit spike). It classifies all 233 operations the server lists; only `relationship.Find` stays unclassified on purpose. Four offline tests check it, and one of them reads the probe report, so a new operation can't slip through (53 of 53 on Linux).
 - **Two rules were corrected** from the argument schemas:
   - A Delete cascades by default (`shouldCascadeDelete` defaults to true), so the guard refuses any Delete that doesn't turn it off.
   - Batches are all-or-nothing by default (`useTransaction`), so the guard refuses calls that turn that off.
@@ -323,3 +323,19 @@ You asked whether three things were recorded: the CopilotKit logic, the headless
 - **Still in older commits:** the git history keeps the earlier text. T-27 chooses how the repo goes public: a fresh repo from a clean snapshot, or this one with its history rewritten.
 - **Checks:** a sweep of every tracked file finds no earlier names or paths. 60 of 60 limit tests, and the three repo checks, pass.
 - **Then, at your request:** T-09 and the Open WebUI comparison's interim guidance are dropped. Both were written for colleagues, so they tied the repo to work (row 45). The comparison now opens with the verdict: we considered Open WebUI and chose against building on it, because it can't reach each person's Power BI Desktop, and our safety controls would live in its code (decision log row 10).
+
+## T-12: the core's first slice
+
+You said to take a stab at it and review after. What I built, and the calls I made without asking:
+- **Layout (decision log row 46):** a top-level [`core/`](../../../core/README.md) for the product's Python code. The spike's code moved there (git kept the history), and the spike's README stays as the record.
+  - `companion/governance`: the checkpoint, the approval ledger and the audit log, split out of one spike file. `Governance` is now abstract: a policy supplies what counts as a read, a write or data, so the core can't run on an unclassified server.
+  - `companion/powerbi`: Microsoft's operation policy (233 operations), and `server.py` for starting the server.
+  - `companion/endpoint.py`, `agent.py`, `session.py`: the adapter, the wiring, and the window's conversation, promoted from the window-shell spike's chat core.
+  - `rig/`: the fake Claude and fake Power BI servers, and the rig's own policy.
+- **New in the core:**
+  - Prompt caching on every request, with a five-minute cache marker on the tool list and the instructions (row 30), proved on the wire.
+  - The server starts pinned and quiet (rows 23 and 29): documented flags only, no secrets in its environment, and it refuses to start until a person set the license variable. The app never sets it.
+  - A session test over the real wire format: message, streamed events, a change that waits, an approval that writes once, a decline whose reason the model hears.
+- **Checked:** 77 core tests pass (60 moved, 17 new); the window-shell's 39 tests, its headless run and the packaging smoke scripts still pass against the new layout. The Windows probes import the core and parse, but only you can run them against Desktop.
+- **Left for later:** T-28 (the endpoint profile, the key from Credential Manager, the preflight, the real instructions), T-29 (the real-shaped fake of Microsoft's server in the rig) and T-30 (the snapshot and undo store, the audit log on disk).
+- **For your review:** the package name `companion`; the abstract `Governance`; and that the Windows probes were edited without a Windows rerun.

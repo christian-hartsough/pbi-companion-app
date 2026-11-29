@@ -25,16 +25,16 @@ from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))  # the spike root, so `harness` can be imported
+sys.path.insert(0, str(HERE.parent.parent.parent / "core"))  # the Python core: `companion` and `rig`
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 
 from pydantic_ai import Agent  # noqa: E402
 from pydantic_ai.tools import ToolDefinition  # noqa: E402
 from pydantic_ai.toolsets import ExternalToolset  # noqa: E402
 
-from harness.endpoint import build_client, build_model  # noqa: E402  (the only module that imports the SDK)
-from harness.fake_anthropic import FakeAnthropic, Turn, text  # noqa: E402
-from harness.real_surface import TIER_1_TOOLS, TIER_2_TOOLS  # noqa: E402
+from companion.endpoint import build_client, build_model  # noqa: E402  (the only module that imports the SDK)
+from rig.fake_anthropic import FakeAnthropic, Turn, text  # noqa: E402
+from companion.powerbi.policy import TIER_1_TOOLS, TIER_2_TOOLS  # noqa: E402
 
 TOOL_LIST = HERE / "real-mcp-tools.json"
 OUTPUT = HERE / "real-mcp-token-count.json"

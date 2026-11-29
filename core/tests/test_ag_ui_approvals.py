@@ -20,8 +20,9 @@ from pydantic_ai import Agent, DeferredToolRequests
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 from pydantic_ai.ui.ag_ui import AGUIAdapter
 
-from harness.governance import Governance, GovernanceHooks, GovernedToolset
-from harness.scenario import pbi_toolset, read_log
+from companion.governance import GovernanceHooks, GovernedToolset
+from rig.fake_policy import RigGovernance
+from rig.scenario import pbi_toolset, read_log
 
 pytestmark = pytest.mark.anyio
 WRITE = {"operation": "create", "name": "Probe"}
@@ -42,7 +43,7 @@ class Session:
     """One conversation: the agent, our governance, the history kept on the server, and the fake server's log."""
 
     def __init__(self, log: Path) -> None:
-        self.log, self.gov, self.history = log, Governance(), []
+        self.log, self.gov, self.history = log, RigGovernance(), []
         self.agent = Agent(FunctionModel(stream_function=scripted), output_type=[str, DeferredToolRequests],
                            toolsets=[GovernedToolset(wrapped=pbi_toolset(log), gov=self.gov)],
                            capabilities=[GovernanceHooks(gov=self.gov)])

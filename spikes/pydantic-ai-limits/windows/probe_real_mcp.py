@@ -38,10 +38,15 @@ from pydantic_ai import Agent, ModelResponse, TextPart
 from pydantic_ai.mcp import MCPToolset
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-SERVER_PACKAGE = "@microsoft/powerbi-modeling-mcp"
-SERVER_VERSION = "1.0.1"  # pinned, never @latest (brief §12)
-EULA_URL = "https://go.microsoft.com/fwlink/?LinkId=2381247"
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent.parent.parent / "core"))  # the Python core: `companion`
+
+from companion.powerbi.server import (  # noqa: E402  (the pinned version, binary lookup and environment are the core's)
+    EULA_URL, SERVER_PACKAGE, SERVER_VERSION, ServerVersionMismatch,
+)
+from companion.powerbi.server import find_server_binary as core_find_server_binary  # noqa: E402
+from companion.powerbi.server import server_environment  # noqa: E402,F401  (the person set the license variable: main checks)
+
 NODE_MODULES = HERE / ".mcp-server" / "node_modules"
 OUTPUT = HERE / "real-mcp-tools.json"
 
@@ -49,46 +54,19 @@ OUTPUT = HERE / "real-mcp-tools.json"
 MODES = {"readonly": ["--start", "--readonly"], "readwrite": ["--start"]}
 
 # A flag seen in common launch commands. --skip-confirmation isn't in the 1.0.1 README, so the server
-# may refuse it; the probe records whether it still starts, instead of failing.
+# may refuse it; the probe records whether it still starts, instead of failing. The app never uses it (row 29).
 UNDOCUMENTED_FLAGS = ["--start", "--skip-confirmation"]
 
 # A cold start of the server (and a first antivirus scan of its binary) can take a while.
 START_TIMEOUT_S = 120
 
-# Environment variables whose names contain one of these words are not passed to the server, so it
-# never sees the Claude key (or any other credential) that may still be set in this terminal.
-SECRET_MARKERS = ("KEY", "SECRET", "TOKEN", "PASSWORD", "CREDENTIAL")
-
-
-def platform_package() -> str:
-    """Name the platform package the way Microsoft's launcher does: <package>-<os>-<cpu>."""
-    cpu = platform.machine().lower()
-    cpu = {"amd64": "x64", "x86_64": "x64", "aarch64": "arm64"}.get(cpu, cpu)
-    return f"{SERVER_PACKAGE}-{sys.platform}-{cpu}"  # sys.platform is "win32" on Windows, as in Node
-
 
 def find_server_binary(node_modules: Path = NODE_MODULES) -> Path:
-    """Find the server binary through the platform package's own package.json, as the launcher does.
-
-    Raises FileNotFoundError when the pinned package isn't installed.
-    """
-    package_dir = node_modules.joinpath(*platform_package().split("/"))
-    manifest = json.loads((package_dir / "package.json").read_text(encoding="utf-8"))
-    if manifest.get("version") != SERVER_VERSION:
-        raise SystemExit(f"Expected {platform_package()}@{SERVER_VERSION} but found {manifest.get('version')}.")
-    entry = manifest["bin"] if isinstance(manifest["bin"], str) else next(iter(manifest["bin"].values()))
-    binary = package_dir / entry
-    if not binary.exists():
-        raise FileNotFoundError(binary)
-    return binary
-
-
-def server_environment() -> dict[str, str]:
-    """This terminal's environment minus anything that looks like a secret, plus the license flag."""
-    env = {name: value for name, value in os.environ.items()
-           if not any(marker in name.upper() for marker in SECRET_MARKERS)}
-    env["PBI_MODELING_MCP_ACCEPT_EULA"] = "true"
-    return env
+    """The pinned binary under this folder's install. A wrong version stops the probe, as it always has."""
+    try:
+        return core_find_server_binary(node_modules)
+    except ServerVersionMismatch as error:
+        raise SystemExit(f"{error}.") from error
 
 
 def jsonable(value: Any) -> Any:

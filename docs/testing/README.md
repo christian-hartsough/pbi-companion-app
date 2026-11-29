@@ -9,8 +9,8 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Config contract | Endpoint profiles and policies match our schemas; bad configs, including every way to add a fallback, are rejected | [`tools/validate_config.py`](../../tools/validate_config.py) | `jsonschema` | 30 of 30 (2026-11-27) |
 | Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
-| Pydantic AI limits, offline | Pydantic AI can carry our deepest controls; the fake model misbehaves on purpose | [`spikes/pydantic-ai-limits/tests`](../../spikes/pydantic-ai-limits/tests/) | [`requirements.txt`](../../spikes/pydantic-ai-limits/requirements.txt) | 60 of 60 on Linux (2026-11-28); 46 of 46 on Windows, run before the quota, real-policy and AG-UI cases were added |
-| Pydantic AI limits, live | The same controls against the real Claude API | [`tests/test_live.py`](../../spikes/pydantic-ai-limits/tests/test_live.py) | `RUN_LIVE=1`; two tests also need `ANTHROPIC_API_KEY` from an account with API credit | 3 of 3 on Windows (2026-11-28) |
+| Core, offline | The core holds its controls: governance (approvals bound to the exact change and used once, the checkpoint, deny by default), the endpoint adapter (one endpoint, no fallback, prompt caching), the Power BI policy, how the server is started, and the session the window talks to. The fakes misbehave on purpose | [`core/tests`](../../core/tests/) | [`core/requirements.txt`](../../core/requirements.txt) | 77 of 77 on Linux, 3 live tests skipped (2026-11-29). The same suite before it moved into the core: 46 of 46 on Windows (2026-11-27) |
+| Core, live | The same controls against the real Claude API | [`tests/test_live.py`](../../core/tests/test_live.py) | `RUN_LIVE=1`; two tests also need `ANTHROPIC_API_KEY` from an account with API credit | 3 of 3 on Windows (2026-11-28) |
 | Window shell, step 1 (Windows) | A bare pywebview window: how fast it shows, no listening port anywhere in its process tree, the JavaScript-to-Python bridge's speed while the model layer loads, and the packaged size with a Defender scan | [`spikes/window-shell/measure_step1.py`](../../spikes/window-shell/measure_step1.py) | Windows; [requirements](../../spikes/window-shell/requirements.txt) | Passed on Windows (2026-11-28): no listening port in any run. The window shows in 0.66 s warm, packaged, and the model layer loads behind it in 3.3 s. 64.4 MB; Defender clean |
 | Window shell, offline | The step 2 chat core keeps the approval guarantees at the page boundary; the step 3 editor reads the model with metadata reads only; neither page can reach more than its exposed functions through pywebview's bridge; step 4's checks count blocked reports and require the hostile line shown as text | [`spikes/window-shell/tests`](../../spikes/window-shell/tests/) | [requirements](../../spikes/window-shell/requirements.txt) | 39 of 39 on Linux (2026-11-29) |
 | Window shell, step 2 (Windows) | Streaming chat through our checkpoint in a pywebview window: smooth drawing and a responsive bridge while text streams, the approval card round trip, push against pull, a strict page policy, and no listening port | [`spikes/window-shell/measure_step2.py`](../../spikes/window-shell/measure_step2.py) | Windows; [requirements](../../spikes/window-shell/requirements.txt) | Passed on Windows (2026-11-28): all 4 runs, every check. While text streamed, 95% of frames within 7.1 ms and none over 50 ms in the automatic runs; delivery and bridge within 2.2 ms. No listening port. Findings: WebView2's own outbound HTTPS (T-24) |
@@ -24,7 +24,7 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Real MCP reads and refusals (Windows) | Step 2: our checkpoint and Microsoft's real server together, against a throwaway Desktop model. Reads run, blocked calls are refused before the server sees them, a change waits for approval and the measure stays unchanged. Microsoft's own audit log is the independent witness. | [`windows/probe_real_reads.py`](../../spikes/pydantic-ai-limits/windows/probe_real_reads.py) | Windows; Power BI Desktop with a throwaway model open; you accept Microsoft's license | 22 of 22 on Windows (2026-11-28, rerun). The first run's miss was the probe's own expectation |
 | Real MCP probe (Windows) | Microsoft's real server starts through Pydantic AI's MCP client. Records its tools and their hints, what `--readonly` changes, and whether an undocumented flag, `--skip-confirmation`, still starts it. It calls no tool. | [`windows/probe_real_mcp.py`](../../spikes/pydantic-ai-limits/windows/probe_real_mcp.py) | Windows; Node.js 18+ to install the server; you accept Microsoft's license | Ran on Windows (2026-11-28): 21 tools in both modes; `--readonly` changes nothing in the list; the undocumented `--skip-confirmation` still starts it. Findings: [tool surface](../architecture/mcp-tool-surface.md) |
 
-**How to run:** the first three with `python tools/<name>.py`. The limit suites are described in the [spike README](../../spikes/pydantic-ai-limits/README.md#run-it), and the Windows steps under [Windows checks](../../spikes/pydantic-ai-limits/README.md#windows-checks).
+**How to run:** the first three with `python tools/<name>.py`. The core's suites run from `core/` with `python -m pytest` ([core README](../../core/README.md#run-the-tests)). The Windows steps are under [Windows checks](../../spikes/pydantic-ai-limits/README.md#windows-checks).
 
 ## Security and safety checks at a glance
 
@@ -40,14 +40,15 @@ For a reviewer: what each check guards against, where it runs, and how it last c
 | The strict page policy is really in force | A policy that silently does nothing | Steps 3 and 4: the page's own `eval` must be blocked | Proven in WebView2 (step 3, 2026-11-28; step 4, both pages, 2026-11-29) |
 | No listening port | Other machines, users or web pages reaching the app | Every window-shell run, with a deliberate listener as control | None in any Windows run |
 | The app reads the model with metadata reads only | The editor's reads changing or exporting the model | [Editor's model reads](#the-editors-model-reads-teststest_metadatapy) | Pass; on Windows, only list operations reached Microsoft's server |
-| Unclassified operations, silent cascades and other connections are refused | A server update widening what the AI can do; deletes taking dependents; switching models | [Real-server policy](#real-server-policy-teststest_real_surface_policypy) and the T-15 probes, with Microsoft's own audit log as witness | Pass |
+| Unclassified operations, silent cascades and other connections are refused | A server update widening what the AI can do; deletes taking dependents; switching models | [Power BI policy](#power-bi-policy-teststest_powerbi_policypy) and the T-15 probes, with Microsoft's own audit log as witness | Pass |
+| The server runs pinned, with documented flags, no secrets and a person's license | An update, an undocumented flag, or the Claude key reaching Microsoft's server; the app accepting its license for you | [Starting Microsoft's server](#starting-microsofts-server-teststest_powerbi_serverpy), with refusals and positive controls | Pass |
 | One endpoint, no fallback | Requests going anywhere but the configured endpoint | [Endpoint and wire](#endpoint-and-wire-teststest_wire_and_endpointpy) (watcher fixed in B-02) and the config contract checks | Pass |
 | The server's view of the model is current | Approval cards and AI reads missing edits made in Desktop | Found in step 3 and confirmed: it answers from a copy taken at connect (B-04) | **Open:** workboard T-25 |
 | WebView2's own network traffic | The window engine sending data the brief doesn't mention | Seen in steps 2 and 3 | **Open:** workboard T-24, parked for the enterprise phase |
 
 ## Which Power BI MCP server do the tests use?
 
-**None of Microsoft's yet.** The limit tests use a **fake stand-in**, [`harness/fake_pbi_mcp.py`](../../spikes/pydantic-ai-limits/harness/fake_pbi_mcp.py), that we wrote ourselves:
+**None of Microsoft's yet.** The core's tests use a **fake stand-in**, [`rig/fake_pbi_mcp.py`](../../core/rig/fake_pbi_mcp.py), that we wrote ourselves:
 - **How it runs:** as a separate process over stdio, like the real one.
 - **Its tools:** `measure_operations`, `dax_query_operations`, `connection_operations`, plus a test-only `hang_for_test`. The first three borrow the names of the real server's tools.
 - **What's invented:** their arguments and outputs. That's why the tests can't stand in for the real server.
@@ -57,9 +58,11 @@ For a reviewer: what each check guards against, where it runs, and how it last c
 
 **Not used:** Microsoft's separate *hosted* Power BI MCP server, which can only query models already published to the Power BI Service.
 
-Running the harness against the real modeling server on Windows is workboard **T-15**. Step 1 is the read-only [real MCP probe](../../spikes/pydantic-ai-limits/windows/probe_real_mcp.py).
+Running the core against the real modeling server on Windows is workboard **T-15**. Step 1 is the read-only [real MCP probe](../../spikes/pydantic-ai-limits/windows/probe_real_mcp.py).
 
-## Catalog: Pydantic AI limit suite
+## Catalog: the core's tests
+
+Run from [`core/`](../../core/) with `python -m pytest`. They began as the Pydantic AI limit suite (workboard T-14), which showed the model layer could carry our controls, and moved into the core when it was built (T-12).
 
 ### Governance checkpoint: `tests/test_tool_governance.py`
 
@@ -104,6 +107,7 @@ Running the harness against the real modeling server on Windows is workboard **T
 | `test_cancel_stops_a_stalled_stream_quickly` | Cancel stops a stalled response within two seconds | [Feature list §26](../feature-list.md#26-known-hard-problems) | Pass |
 | `test_stalled_endpoint_times_out` | A stalled endpoint times out instead of hanging | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass |
 | `test_usage_including_cache_tokens_is_reported` | Token use, including cache reads and writes, is reported | [Feature list §18](../feature-list.md#18-token-cost--cache-accounting) | Pass |
+| `test_every_request_caches_the_tool_list_and_the_instructions` | The last tool and the instructions carry a five-minute cache marker on the wire, so Microsoft's roughly 32,000 tokens of tool definitions are paid for once, not per request (decision log row 30). The request must carry tools at all, so a blind check fails | [Tool surface §1](../architecture/mcp-tool-surface.md#1-what-the-server-reports) | Pass |
 | `test_events_stream_as_they_arrive` | Text reaches the app as it streams, not at the end | [Spec §8](../architecture/llm-endpoint.md#8-runtime-rules) | Pass |
 
 ### Hosts: `tests/test_hosts.py`
@@ -128,7 +132,7 @@ Running the harness against the real modeling server on Windows is workboard **T
 | `test_live_approval_round_trip` | Real Claude pauses a write for approval, and it runs once after approval | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass on Windows (2026-11-28) |
 | `test_live_prompt_caching_reads_on_the_second_request` | Prompt caching actually reads on the second request | [Feature list §18](../feature-list.md#18-token-cost--cache-accounting) | Pass on Windows (2026-11-28) |
 
-### Real-server policy: `tests/test_real_surface_policy.py`
+### Power BI policy: `tests/test_powerbi_policy.py`
 
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
@@ -136,6 +140,33 @@ Running the harness against the real modeling server on Windows is workboard **T
 | `test_operation_classes_match_the_design_doc` | Spot checks of each class against the design doc, case-insensitive; unknown operations are unclassified | [Tool surface §3](../architecture/mcp-tool-surface.md#3-operation-classes-draft) | Pass |
 | `test_argument_rules_refuse_unsafe_calls` | Cascading deletes (the server's default), half-applying batches, other connections, impersonation, too many rows and data at Tier 1 are refused | [Tool surface §2](../architecture/mcp-tool-surface.md#2-what-the-tool-list-means-for-governance) | Pass |
 | `test_tool_visibility_by_tier` | 17 tools at Tier 1, 20 at Tier 2; transactions, `accept_eula` and unknown tools are never shown | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+
+### Starting Microsoft's server: `tests/test_powerbi_server.py`
+
+How the app starts the server (decision log rows 22, 23 and 29). Nothing here starts the real one: that needs Windows and Power BI Desktop, and the Windows probes cover it.
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_the_server_starts_with_documented_flags_only` | The flags are `--start`, plus `--readonly` where used, and nothing outside Microsoft's documented list | [Decision log row 29](../decisions.md) | Pass |
+| `test_no_undocumented_flag_and_no_latest_anywhere_in_the_core` | No file in the core mentions the undocumented flag, a floating `latest` tag or `npx`. The scan must find files and a flag, so it can't pass by looking at nothing | [Brief §12](../enterprise/enterprise-readiness-brief.md#12-software-supply-chain-and-distribution) | Pass |
+| `test_the_server_never_sees_anything_that_looks_like_a_secret` | The server's environment drops names containing KEY, SECRET, TOKEN, PASSWORD or CREDENTIAL, so the Claude key can't reach it | [Brief §6](../enterprise/enterprise-readiness-brief.md#6-identity-authentication-and-secrets) | Pass |
+| `test_the_app_never_accepts_the_license_for_a_person` | The app never adds the license variable. One a person set stays | [Decision log row 23](../decisions.md) | Pass |
+| `test_the_server_won_t_start_until_a_person_accepted_the_license` | Without the license variable set to `true`, building the launch fails with where to read the license (empty, false and yes all fail) | [Decision log row 23](../decisions.md) | Pass ×4 |
+| `test_an_accepted_license_lets_the_transport_be_built` | The positive control for the refusals above. The transport runs the binary with the documented flags, a scrubbed environment even when the caller passed the key, and stops with the connection | [Decision log row 29](../decisions.md) | Pass |
+| `test_the_pinned_binary_is_found_through_the_package_manifest` | The binary is found through the platform package's own package.json, as Microsoft's launcher does, with no download | [Brief §12](../enterprise/enterprise-readiness-brief.md#12-software-supply-chain-and-distribution) | Pass |
+| `test_a_wrong_version_or_a_missing_install_is_refused` | A missing install, a missing binary and a version other than the pinned 1.0.1 are each refused | [Brief §12](../enterprise/enterprise-readiness-brief.md#12-software-supply-chain-and-distribution) | Pass |
+
+### The session: `tests/test_session.py`
+
+The window's whole conversation with the core, over the real wire format: a scripted fake Claude, the rig's fake Power BI server, our governance and the product's own agent wiring. No window. This is the delivery plan's phase 2 exit test, up to the write; the undo half comes with undo.
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_a_scripted_session_runs_end_to_end_up_to_the_write` | A message streams events into a numbered outbox with no gaps; the change waits for approval with its fingerprint and nothing is written; the window can't talk over the card; one approval writes exactly once; the audit pairs; one endpoint, no retries | [Delivery plan, phase 2](../plan/delivery-plan.md#2-native-desktop-app-phases) | Pass |
+| `test_the_window_can_answer_only_the_change_that_waits_as_the_card_showed_it` | An answer for another card, or with a different fingerprint than the card showed, is refused and writes nothing; the real answer still works; a second answer to the same card is refused | [Decision log row 36](../decisions.md) | Pass |
+| `test_a_decline_writes_nothing_and_the_model_hears_why` | A decline writes nothing, and your reason reaches the model in the next request | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_a_refused_request_is_reported_and_the_conversation_stays_usable` | An empty message is turned away with its reason, recorded for the report, and the next message still runs | [Decision log row 38](../decisions.md) | Pass |
+| `test_the_outbox_gives_the_same_events_again_for_the_same_cursor` | Reading the outbox removes nothing: a lost answer loses nothing, and a cursor past the end gives nothing without waiting | [Decision log row 38](../decisions.md) | Pass |
 
 ### Approvals through AG-UI: `tests/test_ag_ui_approvals.py`
 
@@ -235,6 +266,7 @@ Step 4's first Windows run passed its strict-page check with 555 blocked reports
 | 2026-11-29 | Chat library footprint gate | Cloud session (Linux) | Node 22, headless Chromium 158; exact versions in `gate/*/package.json` | Ran | The evidence for decision log row 41, rerun from committed files |
 | 2026-11-29 | Window shell, headless browser checks | Cloud session (Linux) | Playwright 1.63.0, Chromium 158 | 9 of 9 | Steps 2, 3 and 4, normal and strict pages, each judged by its measuring script |
 | 2026-11-29 | Window shell, offline | Cloud session (Linux) | Same, plus the step 4 pages: assistant-ui 0.15.36, react-ag-ui 0.1.10, marked 18.2.0, DOMPurify 3.4.18, React 19.3.1 | 24 of 24 | Both step 4 pages passed every check in headless Chromium, normal and strict. CopilotKit 1.88.0 set aside on footprint before the build |
+| 2026-11-29 | Core, offline | Cloud session (Linux) | Same Pydantic AI packages, Python 3.13 | 77 of 77 | T-12: the limit suite moved into `core/` and grew by 17 tests: prompt caching, how the server is started, and the session over the real wire format. 3 live tests skipped |
 | 2026-11-29 | Window shell, step 4 | Windows machine | pywebview 6.2.1, WebView2 158; the step 4 pages as built | 5 of 6 runs passed | Every automatic run on both pages, normal and strict, and our page's hands-on run. assistant-ui's hands-on run recorded only a click on Finish. The strict runs' 555 and 2 blocked reports passed a check that didn't count them (B-07) |
 | 2026-11-29 | Window shell, offline | Cloud session (Linux) | Same | 39 of 39 | With the 3 B-07 tests |
 | 2026-11-29 | Window shell, step 4 (rerun) | Windows machine | Same, with B-07 fixed and raw HTML shown as text | 6 of 6 runs passed | Every check on both pages, the hands-on runs included. Each strict page made exactly the expected blocked reports: our page 1 blocked handler, down from 555 |

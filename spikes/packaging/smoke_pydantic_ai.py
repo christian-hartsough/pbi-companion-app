@@ -26,9 +26,10 @@ from pydantic_ai import Agent, DeferredToolRequests, DeferredToolResults, Functi
 from pydantic_ai.mcp import MCPToolset  # noqa: E402
 from pydantic_ai.models.function import AgentInfo, FunctionModel  # noqa: E402
 
-from harness.endpoint import build_model  # noqa: E402
-from harness.fake_anthropic import FakeAnthropic, Turn, text, tool_use  # noqa: E402
-from harness.governance import Governance, GovernedToolset  # noqa: E402
+from companion.endpoint import build_model  # noqa: E402
+from companion.governance import GovernedToolset  # noqa: E402
+from rig.fake_anthropic import FakeAnthropic, Turn, text, tool_use  # noqa: E402
+from rig.fake_policy import RigGovernance  # noqa: E402
 
 # The same profile shape the limit tests use; the fake server ignores the key.
 PROFILE: dict[str, Any] = {
@@ -56,7 +57,7 @@ async def governed_turn() -> dict[str, Any]:
                 Turn(blocks=[text("Created.")])]
     with FakeAnthropic(*scripted) as api:
         model, settings = build_model(PROFILE, base_url_override=api.base_url, api_key="test-key-not-real")
-        gov = Governance()
+        gov = RigGovernance()
         agent = Agent(model, output_type=[str, DeferredToolRequests], model_settings=settings,
                       toolsets=[GovernedToolset(wrapped=toolset, gov=gov)])
         try:

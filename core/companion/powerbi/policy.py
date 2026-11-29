@@ -1,9 +1,9 @@
-"""Governance policy for Microsoft's real Power BI Modeling MCP server, version 1.0.1 (workboard T-15).
+"""Governance policy for Microsoft's Power BI Modeling MCP server, version 1.0.1.
 
 The classes come from docs/architecture/mcp-tool-surface.md, section 3, drawn from the read-only probe of
-the real server. Each of its tools takes one `request` object whose `operation` is free text, so this
-module classifies every operation itself, by tool and name, compared without regard to case. Anything
-it doesn't list is refused. Like governance.py, it imports nothing provider-specific (ADR-0004).
+the real server (workboard T-15). Each of its tools takes one `request` object whose `operation` is free
+text, so this module classifies every operation itself, by tool and name, compared without regard to case.
+Anything it doesn't list is refused. Like the checkpoint, it imports nothing provider-specific (ADR-0004).
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from harness.governance import Governance
+from companion.governance import Governance
 
 # Tools the model may see. dax_query, trace and security_role only at Tier 2 (brief §8.2). Everything
 # else, including transaction_operations (the app's own) and accept_eula (a person's), is never shown.
@@ -114,8 +114,8 @@ def classify(tool: str, args: dict[str, Any]) -> str:
 
 
 @dataclass
-class RealSurfaceGovernance(Governance):
-    """The prototype's checkpoint with the real server's policy. `pinned_connection` is the app's own."""
+class PowerBIGovernance(Governance):
+    """The checkpoint with Microsoft's server's policy. `pinned_connection` is the connection the app opened."""
 
     pinned_connection: str | None = None
 
