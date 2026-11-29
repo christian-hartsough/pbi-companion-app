@@ -1,8 +1,8 @@
 # 0006. Window shell and chat page: pywebview, a push bridge, and a chat page of our own
 
-- **Status:** Proposed. The shell is decided (decision log row 39); the chat page waits for your call on [D-22](../brainstorm/open-questions.md#d-22).
+- **Status:** Accepted (decision log rows 39 and 43)
 - **Date:** 2026-11-29
-- **Related:** [ADR-0002](0002-ui-architecture-python-core-webview2.md) · open questions [D-21](../brainstorm/open-questions.md#d-21), [D-22](../brainstorm/open-questions.md#d-22) · decision log rows 35, 36, 38, 39, 41 and 42 · [the window-shell spike](../../spikes/window-shell/README.md) · workboard T-24, T-26
+- **Related:** [ADR-0002](0002-ui-architecture-python-core-webview2.md) · open questions [D-21](../brainstorm/open-questions.md#d-21), [D-22](../brainstorm/open-questions.md#d-22) · decision log rows 35, 36, 38, 39, 41, 42 and 43 · [the window-shell spike](../../spikes/window-shell/README.md) · workboard T-24, T-26
 
 ## Context
 
@@ -40,7 +40,7 @@ Step 4 then compared assistant-ui with a chat page of our own, after CopilotKit 
    - scripts only from the app's own files, with no inline script and no `eval`; no network access (`connect-src 'none'`);
    - inline styles are allowed, because Monaco writes its own styles and has no nonce support; workers only from Blob URLs, for Monaco's worker;
    - every report the policy makes is counted against the reports expected, so a real one can't hide among them (B-07).
-4. **The chat page is our own** (D-22: recommended, waiting for your call):
+4. **The chat page is our own** (D-22, decision log row 43):
    - Markdown is drawn with marked. Raw HTML in a reply is shown as text, never as HTML (row 42), and DOMPurify cleans what marked makes, as a second layer.
    - It takes the core's AG-UI events through the bridge and draws our approval cards. It holds no policy or approval logic (ADR-0002).
    - No UI framework for now. assistant-ui is the fallback if the chat grows past a thin page, for example threads, branching or attachments.
