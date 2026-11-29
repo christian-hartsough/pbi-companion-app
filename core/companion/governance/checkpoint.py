@@ -18,6 +18,7 @@ import asyncio
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Literal
 
 from pydantic_ai import ApprovalRequired, RunContext, ToolFailed, ToolsetTool, WrapperToolset
@@ -25,9 +26,50 @@ from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.exceptions import OutputTokenLimitExceeded
 
 from .audit import AuditLog
-from .ledger import ApprovalLedger
+from .ledger import ApprovalLedger, args_digest
+from .snapshots import SnapshotStore
+from .undo import SnapshotReader, build_reverse_plan, classify_write, measure_targets, read_before
 
 Mode = Literal["read_only", "standard", "auto_approve"]
+
+
+async def fetch_before_via_mcp(mcp: Any, tool_name: str, args: dict[str, Any]) -> list[dict[str, Any]]:
+    """Read current measure state through the MCP toolset (app-side, not model-visible)."""
+    if tool_name != "measure_operations":
+        return []
+    op = str((args.get("request") or {}).get("operation") if isinstance(args.get("request"), dict)
+             else args.get("operation") or "").strip().lower()
+    targets = measure_targets(args)
+    before: list[dict[str, Any]] = []
+    for target in targets:
+        table, name = target["table"], target["name"]
+        if isinstance(args.get("request"), dict):
+            result = await mcp.direct_call_tool("measure_operations", {
+                "request": {"operation": "Get", "references": [{"tableName": table, "name": name}]},
+            })
+            items = (result or {}).get("data") if isinstance(result, dict) else None
+            if isinstance(items, list) and items:
+                item = items[0]
+                before.append({"kind": "measure", "table": table, "name": name,
+                               "expression": item.get("expression"), "formatString": item.get("formatString")})
+            elif op in {"update", "delete"}:
+                raise RuntimeError(f"measure {table!r}/{name!r} not found before {op}")
+            else:
+                before.append({"kind": "measure", "table": table, "name": name, "absent": True})
+        else:
+            result = await mcp.direct_call_tool("measure_operations", {
+                "operation": "get", "name": name, "table": table,
+            })
+            expr = result.get("expression") if isinstance(result, dict) else None
+            if expr is not None:
+                before.append({"kind": "measure", "table": (result or {}).get("table") or table, "name": name,
+                               "expression": expr})
+            elif op in {"update", "delete"}:
+                # Invented-shape Get returns a shell for known names; keep whatever we got.
+                before.append({"kind": "measure", "table": table or "Sales", "name": name, "expression": expr})
+            else:
+                before.append({"kind": "measure", "table": table, "name": name, "absent": True})
+    return before
 
 
 @dataclass
@@ -40,7 +82,19 @@ class Governance(ABC):
     snapshot_fails: bool = False  # test switch: simulate an unavailable snapshot store
     ledger: ApprovalLedger = field(default_factory=ApprovalLedger)
     audit: AuditLog = field(default_factory=AuditLog)
-    snapshots: list[dict[str, Any]] = field(default_factory=list)
+    snapshots: list[dict[str, Any]] = field(default_factory=list)  # in-session mirror of durable records
+    snapshot_store: SnapshotStore | None = None
+    file_key: str = "default"
+    reader: SnapshotReader | None = None  # injected; tests and Session supply one
+    # Optional injected before-state for slice-B style tests that skip a live reader.
+    injected_before: list[dict[str, Any]] | None = None
+
+    def configure_store(self, root: Path | str, *, file_key: str | None = None) -> SnapshotStore:
+        """Attach a durable snapshot store under the app data root."""
+        key = file_key or self.file_key
+        self.file_key = key
+        self.snapshot_store = SnapshotStore(root=Path(root), file_key=key)
+        return self.snapshot_store
 
     @abstractmethod
     def visible(self, tool_name: str) -> bool:
@@ -58,11 +112,54 @@ class Governance(ABC):
     def guard(self, tool_name: str, args: dict[str, Any]) -> str | None:
         """Runtime guard: argument-level checks. Returns a refusal reason, or None."""
 
-    def take_snapshot(self, tool_name: str, args: dict[str, Any]) -> None:
-        """Record what is about to change. In memory for now: the undo store comes with undo."""
+    def take_snapshot(self, tool_name: str, args: dict[str, Any], *, call_id: str = "") -> dict[str, Any]:
+        """Record what is about to change. Fail closed if the store (or test switch) is unavailable."""
         if self.snapshot_fails:
             raise RuntimeError("snapshot store unavailable")
-        self.snapshots.append({"tool": tool_name, "args": dict(args), "at": time.time()})
+        recipe = classify_write(tool_name, args)
+        if self.injected_before is not None:
+            before = list(self.injected_before)
+        else:
+            before = read_before(self.reader, tool_name, args)
+        reverse = build_reverse_plan(tool_name, args, before) if recipe.undoable else {}
+        undoable = recipe.undoable and bool(reverse.get("args"))
+        reason = recipe.reason if not undoable else ""
+        status = "applied" if undoable else "no_auto_undo"
+        record: dict[str, Any]
+        if self.snapshot_store is not None:
+            record = self.snapshot_store.take(
+                tool=tool_name,
+                operation=self.operation_of(args),
+                args=args,
+                call_id=call_id,
+                before=before,
+                reverse_plan=reverse,
+                targets=list(recipe.targets) if recipe.targets else [],
+                undoable=undoable,
+                reason=reason,
+                status=status,
+                file_key=self.file_key,
+                args_digest=args_digest(tool_name, args),
+            )
+        else:
+            # In-memory only (legacy / early tests without a data root).
+            record = {
+                "change_id": f"mem-{len(self.snapshots)}",
+                "file_key": self.file_key,
+                "call_id": call_id,
+                "tool": tool_name,
+                "args": dict(args),
+                "before": before,
+                "reverse_plan": reverse,
+                "targets": list(recipe.targets) if recipe.targets else [],
+                "undoable": undoable,
+                "reason": reason,
+                "status": status,
+                "at": time.time(),
+                "created_at": time.time(),
+            }
+        self.snapshots.append(record)
+        return record
 
 
 @dataclass
@@ -115,10 +212,21 @@ class GovernedToolset(WrapperToolset[Any]):
                     outcome("refused", problem)
                     raise ToolFailed(f"Change not applied: {problem}.")
             try:
-                gov.take_snapshot(name, tool_args)
+                # Prefer an injected before blob; else a SnapshotReader; else a live MCP Get.
+                if gov.injected_before is None and gov.reader is None:
+                    try:
+                        gov.injected_before = await fetch_before_via_mcp(self.wrapped, name, tool_args)
+                    except Exception as exc:
+                        recipe = classify_write(name, tool_args)
+                        if recipe.undoable:
+                            raise RuntimeError(f"pre-change read failed: {exc}") from exc
+                        gov.injected_before = []
+                gov.take_snapshot(name, tool_args, call_id=call_id)
             except Exception as exc:  # fail closed: no snapshot, no write
                 outcome("refused", f"snapshot failed: {exc}")
                 raise ToolFailed("Change not applied: the pre-change snapshot failed.") from exc
+            finally:
+                gov.injected_before = None
 
         # 3. Execute with a timeout, and record the outcome either way.
         try:
