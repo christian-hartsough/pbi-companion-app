@@ -23,6 +23,8 @@ python tools/check_test_catalog.py
 
 When `core/` changed, also run its tests: `cd core && python -m pytest` (about 80 seconds).
 
+When `shell/` or `interface/` changed, also: `cd shell && python -m pytest`.
+
 When `spikes/window-shell/` changed, also: `cd spikes/window-shell && python -m pytest`.
 
 GitHub Actions runs the same gates on every push and pull request (`.github/workflows/checks.yml`). Prefer fixing CI failures over re-running only locally.

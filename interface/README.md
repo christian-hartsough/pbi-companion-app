@@ -1,0 +1,37 @@
+# Interface
+
+The window's pages ([ADR-0006](../docs/adr/0006-window-shell-and-chat-page.md), decision log row 46): our own chat page and the Monaco DAX editor. Python opens them from `dist/` through plain `file://` addresses; the shell pushes AG-UI events in with `run_js`.
+
+## Build
+
+```text
+cd interface
+npm ci
+npm run build
+```
+
+Output lands in `dist/` (gitignored). Classic scripts only: no ES modules at run time, so `file://` works.
+
+| Output | Source |
+|---|---|
+| `dist/chat/` | `chat/` — marked 18.2.0 and DOMPurify 3.4.18 |
+| `dist/editor/` | `editor/` — Monaco 0.57.0 with a Blob worker |
+
+## Rules that stay here
+
+- Page addresses have no `?` or `#` (B-03). Settings arrive through the bridge after `ready`.
+- Scripts only from our own files; strict pages set `connect-src 'none'` and count every CSP report.
+- Chat replies show raw HTML as text (decision log row 42).
+- No assistant-ui in the product path (row 43); it remains in the window-shell spike as fallback evidence.
+
+## Run with the shell
+
+From the repo root, after a build and with `core/` on `PYTHONPATH` (or an installed companion):
+
+```text
+python -m shell --demo          # stand-in Claude + Contoso fake, offline
+python -m shell --profile path/to/endpoint.json
+python -m shell.editor --source fake --auto
+```
+
+Windows WebView2 evidence stays separate; Linux offline checks cover the pages and the bridge contract.

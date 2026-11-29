@@ -2,7 +2,7 @@
 
 The Python core of the app ([ADR-0002](../docs/adr/0002-ui-architecture-python-core-webview2.md)): everything that matters for safety. The window only displays what the core pushes to it, and it can answer an approval card only through the core.
 
-**Status (2026-11-29): T-29 done.** The model layer, governance, Microsoft's server policy and launch, the session, endpoint profile, preflight, and a Contoso fake in Microsoft's real request shape are built and tested offline. A scripted session runs end to end under `PowerBIGovernance`, not only the invented-shape rig policy. It isn't a runnable app yet: no window is wired to it, and the audit log and undo store aren't on disk. [What's missing](#whats-not-here-yet) lists them.
+**Status (2026-11-29): T-29 and T-31 done for the core's side.** The model layer, governance, Microsoft's server policy and launch, the session, endpoint profile, preflight, and a Contoso fake in Microsoft's real request shape are built and tested offline. The window talks to this Session through [`shell/`](../shell/README.md) and [`interface/`](../interface/README.md). The audit log and undo store aren't on disk yet (T-30). [What's missing](#whats-not-here-yet) lists the rest.
 
 ## How a message flows
 
@@ -71,7 +71,6 @@ Versions are exact in [`requirements.txt`](requirements.txt). An upgrade is deli
 | Missing | Where it's tracked |
 |---|---|
 | A snapshot and undo store, and the audit log on disk | Workboard T-30 |
-| The push of events into the window with `run_js`, and the window itself. They live in the window-shell spike for now and move into the app shell | Workboard T-31 |
 | Pinning the settings sources fastmcp reads from the environment | Workboard T-21 |
 | Keeping the server's view of the model current | Workboard T-25 |
 | Impact notices on deletes, and the second prompt for risky changes | Workboard T-22 and T-23 |
