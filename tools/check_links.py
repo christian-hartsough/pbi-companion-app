@@ -48,7 +48,7 @@ def check(root: Path) -> list[str]:
     problems: list[str] = []
     cache: dict[Path, set[str]] = {}
     for md in sorted(root.rglob("*.md")):
-        if ".git" in md.parts or "node_modules" in md.parts:
+        if any(part in {".git", "node_modules", ".venv", "venv"} for part in md.parts):
             continue
         for target in LINK_RE.findall(md.read_text(encoding="utf-8")):
             if target.startswith(("http://", "https://", "mailto:")):
