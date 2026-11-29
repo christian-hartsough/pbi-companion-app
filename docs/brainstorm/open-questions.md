@@ -27,7 +27,7 @@ The decision backlog. Each item lists options, a recommendation and a status. Wh
 | [D-19](#d-19) | Build on Open WebUI? | No | Decided: [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
 | [D-20](#d-20) | A remote service that edits cloud-stored files or published models? | Not in v1; revisit as a git pull-request mode | Decided for v1: [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) |
 | [D-21](#d-21) | Window shell: pywebview or PyTauri? | pywebview | Decided: decision log row 39 |
-| [D-22](#d-22) | Chat building blocks: assistant-ui, CopilotKit (AG-UI) or custom? | Our own page: same checks and speed, 2 packages against 155 | Recommended, waiting for your call: [ADR-0006](../adr/0006-window-shell-and-chat-page.md) (proposed) |
+| [D-22](#d-22) | Chat building blocks: assistant-ui, CopilotKit (AG-UI) or custom? | Our own page: same checks and speed, 2 packages against 155 | Decided: decision log row 43, [ADR-0006](../adr/0006-window-shell-and-chat-page.md) |
 | [D-23](#d-23) | Where do PBIP projects in progress live? | Git; SharePoint/OneDrive for finished .pbix only | Decided: [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) |
 | [D-24](#d-24) | Microsoft's MCP server may send usage data to Microsoft: accept it, or block its outbound traffic? | None yet (R-14): workboard T-17 gathers the facts | Research |
 | [D-25](#d-25) | Should high-risk approvals also need a native Windows confirmation, which page script can't click? | An extra confirmation inside the app, which a setting can turn off | Decided: decision log row 37 |
@@ -198,7 +198,7 @@ Evaluate **assistant-ui** (a React chat runtime with an AG-UI adapter) and **Cop
 
 **The rerun (2026-11-29): both pages passed every check**, the hands-on runs included.
 
-**Recommendation: our own page** ([ADR-0006](../adr/0006-window-shell-and-chat-page.md), proposed). The variables, as measured on Windows:
+**Decided 2026-11-29: our own page** (decision log row 43, [ADR-0006](../adr/0006-window-shell-and-chat-page.md)). The variables, as measured on Windows:
 
 | Variable | assistant-ui | Our own page |
 |---|---|---|

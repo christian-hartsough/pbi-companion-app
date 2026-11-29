@@ -4,7 +4,11 @@
 
 A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-model and report changes, Microsoft's Power BI Modeling MCP server executes them, and the app governs every call.
 
-**Status:** brainstorm / pre-development. There is no application code yet. This repo tracks the design conversation and the decisions that come out of it, and will hold the build once it starts.
+**What this is:** a show-and-tell personal project, built in the open as a demo. Every decision, test and security check is recorded with its reasons, so you can follow how it was built and check the work. It's designed so an enterprise could adopt it later, but that comes second ([decision log row 44](docs/decisions.md)).
+
+**Status:** design and spikes. The model layer, the window shell and the chat page are chosen and tested on Windows ([ADR-0005](docs/adr/0005-model-layer-pydantic-ai.md), [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md)). The first product code, the core, is next (workboard T-12).
+
+*An independent project, not affiliated with or endorsed by Microsoft or Anthropic.*
 
 ## Principles
 
@@ -28,7 +32,7 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 | [`docs/architecture/open-webui-vs-native-desktop-app.md`](docs/architecture/open-webui-vs-native-desktop-app.md) | Open WebUI vs. our app: differences, pros and cons, and interim guidance for people using Open WebUI today. |
 | [`docs/architecture/model-layer-sdks-vs-pydantic-ai.md`](docs/architecture/model-layer-sdks-vs-pydantic-ai.md) | How the app talks to the model: official SDKs vs. Pydantic AI, and the bake-off that decides it. |
 | [`docs/architecture/mcp-tool-surface.md`](docs/architecture/mcp-tool-surface.md) | Microsoft's MCP server as it really is (21 tools, probed on Windows), and the draft classification our guard applies to every operation. |
-| [`spikes/window-shell/`](spikes/window-shell/) | Window-shell spike (T-04): pywebview first, measured against the four pass/fail tests. Steps 1 to 3 passed on Windows: all four tests, so pywebview is the shell (decision log row 39). |
+| [`spikes/window-shell/`](spikes/window-shell/) | Window-shell spike (T-04, done): pywebview passed all four pass/fail tests on Windows (decision log row 39), and step 4 chose our own chat page over assistant-ui (row 43). Summed up in [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md). |
 | [`spikes/packaging/`](spikes/packaging/) | Packaging check (T-18): both model-layer routes as packaged Windows apps, with size, startup and Defender's verdict. |
 | [`spikes/pydantic-ai-limits/`](spikes/pydantic-ai-limits/) | Limit tests: does Pydantic AI carry our deepest controls? 60 of 60 pass offline on Linux, and 46 of 46 on Windows. Live: 3 of 3 on Windows. Microsoft's real server, probed and governed on Windows (T-15). |
 | [`docs/adr/`](docs/adr/) | Architecture decision records, one decision per file. |

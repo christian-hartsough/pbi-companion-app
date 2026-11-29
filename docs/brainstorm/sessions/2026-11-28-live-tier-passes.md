@@ -301,3 +301,12 @@ You asked whether three things were recorded: the CopilotKit logic, the headless
 - **Recommended for D-22: our own page.** It matches assistant-ui on every check and on speed, with about the same code (152 lines against 144), but its script is 89 KB from 2 packages against 1.5 MB from 155. [ADR-0006](../../adr/0006-window-shell-and-chat-page.md) is drafted as Proposed: the shell, the bridge, the page policy, the chat page and the editor.
 - **Not vetted: accessibility.** It can't change the pick, since the approval card is ours on either page. New task T-26 scans and tests it. Adding the scanner (axe-core, dev-only) was refused by this session's permission check, so it waits for your go-ahead.
 - **Next:** your call on D-22. A yes accepts ADR-0006 and closes T-04; then T-12, the core's model layer.
+
+## T-04 closed: our own chat page; the repo becomes a public demo
+
+- **D-22 decided, decision log row 43:** the chat page is our own. [ADR-0006](../../adr/0006-window-shell-and-chat-page.md) is accepted, and T-04 is done.
+- **Decision log row 44:** this is a show-and-tell personal project, and the repo is structured as a public demo. Enterprise use may come later, and comes second.
+  - **R-11** now says everything committed must be fit to publish, including none of an employer's internal details.
+  - **A first sweep** found the POC's internal location in the feature inventory, now removed from the files, though it's still in the history. The inventory itself, and the names Reaper and Jack, come from the POC, whose files live on a work SharePoint. Whether those can be public is your call: task T-27.
+  - **The repo is private today,** so nothing has been exposed.
+- **Next:** T-12, the core's model layer, as the first product code, laid out for a public reader. And your answer on the POC for T-27.

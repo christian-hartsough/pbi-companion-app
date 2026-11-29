@@ -9,7 +9,7 @@
 > **Reaper** is the product (the app/window/repo). **Jack** is the AI agent you chat with inside it.
 > Core principle: **Claude proposes, the Microsoft Power BI Modeling MCP executes, and the app governs.**
 >
-> Source: `/Shared Documents/General/POCs/pbi_local_agent/PBI_Local_Agent/` (Business Analytics SharePoint).
+> Source: the POC's own files. Their location is internal and isn't published (R-11).
 > Compiled from `README.md`, `CHANGELOG.md`, `QUICKSTART.md`, `docs/architecture.md`, `knowledge/app_guide.md`,
 > `app.py`, and the `pbi_agent/` + `pbi_agent/ui/` source modules.
 
