@@ -47,7 +47,9 @@ def powerbi_conversation(tmp_path: Path, *turns: Turn) -> Iterator[tuple[Session
         log = tmp_path / "pbi-actions.jsonl"
         gov = PowerBIGovernance(pinned_connection=PINNED_REAL_CONNECTION)
         model, settings = build_model(BASE_PROFILE, base_url_override=api.base_url)
-        session = Session(build_agent(model, settings, real_pbi_toolset(log), gov), gov)
+        toolset = real_pbi_toolset(log)
+        session = Session(build_agent(model, settings, toolset, gov), gov,
+                          data_root_path=tmp_path / "data", file_key="contoso-desktop", mcp=toolset)
         session.start(wait_s=60)
         try:
             yield session, api, log
@@ -102,6 +104,39 @@ def test_session_over_real_wire_format_under_power_bi_policy_up_to_the_write(tmp
         assert session.gov.audit.all_paired()
         assert [i["seq"] for i in session.outbox.after(0)] == list(range(1, len(session.outbox) + 1))
         assert len(api.message_requests) == 2
+
+
+def test_scripted_session_propose_approve_write_undo(tmp_path):
+    """Delivery plan phase 2 exit: propose → approve → write → undo, with paired audit on disk (T-30)."""
+    turns = (
+        Turn(blocks=[text("I will create it. "), tool_use("toolu_1", "measure_operations", CREATE)],
+             stop_reason="tool_use"),
+        Turn(blocks=[text("Done.")]),
+    )
+    with powerbi_conversation(tmp_path, *turns) as (session, _api, log):
+        assert session.send("Create a measure for sales by region") == {"ok": True}
+        card = waiting_card(session)
+        assert session.respond(card["id"], True, card["metadata"]["args_digest"]) == {"ok": True}
+        assert session.idle.wait(30)
+        assert len(writes(log)) == 1
+        assert session.gov.snapshots, "a durable snapshot must exist before undo"
+        change_id = session.gov.snapshots[0]["change_id"]
+        assert session.gov.snapshots[0]["undoable"] is True
+
+        # Measure exists after create.
+        assert session.undo(change_id) == {"ok": True, "change_id": change_id}
+        assert session.gov.snapshot_store.get(change_id, file_key="contoso-desktop")["status"] == "reverted"
+        assert any(n["change_id"] == change_id for n in session.summary()["reverted"])
+        assert session.gov.audit.all_paired()
+        # Audit JSONL survived on disk for this session.
+        assert session.gov.audit.path is not None and session.gov.audit.path.exists()
+        disk_events = [e for e in session.gov.audit.events if e["event"] in {"decision", "outcome", "undo"}]
+        assert any(e.get("event") == "undo" for e in disk_events)
+        history_events = [i["event"] for i in session.outbox.after(0)
+                          if i["event"].get("type") == "CUSTOM" and i["event"].get("name") == "history_changed"]
+        assert history_events
+        # Undo again is refused (append-only; already reverted).
+        assert session.undo(change_id)["ok"] is False
 
 
 def test_unclassified_operation_is_refused_before_the_real_shape_server(tmp_path):

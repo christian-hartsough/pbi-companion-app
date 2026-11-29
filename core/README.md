@@ -2,7 +2,7 @@
 
 The Python core of the app ([ADR-0002](../docs/adr/0002-ui-architecture-python-core-webview2.md)): everything that matters for safety. The window only displays what the core pushes to it, and it can answer an approval card only through the core.
 
-**Status (2026-11-29): T-29 and T-31 done for the core's side.** The model layer, governance, Microsoft's server policy and launch, the session, endpoint profile, preflight, and a Contoso fake in Microsoft's real request shape are built and tested offline. The window talks to this Session through [`shell/`](../shell/README.md) and [`interface/`](../interface/README.md). The audit log and undo store aren't on disk yet (T-30). [What's missing](#whats-not-here-yet) lists the rest.
+**Status (2026-11-29): T-29, T-30 and T-31 done for the core's side.** The model layer, governance, Microsoft's server policy and launch, the session, endpoint profile, preflight, a Contoso fake in Microsoft's real request shape, and durable audit / snapshot / undo stores are built and tested offline. A scripted session runs propose → approve → write → undo under `PowerBIGovernance`, with paired audit events on disk. The window talks to this Session through [`shell/`](../shell/README.md) and [`interface/`](../interface/README.md). [What's missing](#whats-not-here-yet) lists the rest.
 
 ## How a message flows
 
@@ -30,10 +30,10 @@ Every tool call the model makes passes the checkpoint. It decides whether the mo
 | [`companion/instructions.py`](companion/instructions.py) | The real instructions for the model: modes, what it may not do, how approval works. |
 | [`companion/endpoint.py`](companion/endpoint.py) | The endpoint adapter: one profile becomes one Claude client. The **only** file that imports a provider SDK. Caches the tool list and the instructions on every request. Holds the preflight probes. |
 | [`companion/agent.py`](companion/agent.py) | Wires the model, the governed toolset and the run-level hooks into one agent. The app and the tests both build it here. |
-| [`companion/governance/`](companion/governance/) | The checkpoint: deny-by-default tool visibility, argument guards, mode re-checked when a call runs, the approval ledger, a fail-closed snapshot, a timeout and paired audit events. Imports nothing provider-specific. |
+| [`companion/governance/`](companion/governance/) | The checkpoint: deny-by-default tool visibility, argument guards, mode re-checked when a call runs, the approval ledger, a fail-closed snapshot store (50 per file), undo recipes, a timeout, and paired audit events on disk with redaction. Imports nothing provider-specific. |
 | [`companion/powerbi/policy.py`](companion/powerbi/policy.py) | What each of Microsoft's 233 operations is: a read, data, a write, or blocked. Anything unlisted is refused. |
 | [`companion/powerbi/server.py`](companion/powerbi/server.py) | Starts Microsoft's server: the pinned binary, documented flags only, no secrets in its environment, and only after a person has accepted its license. |
-| [`companion/session.py`](companion/session.py) | The window's conversation with the core: `send` and `respond` in, numbered AG-UI events out. |
+| [`companion/session.py`](companion/session.py) | The window's conversation with the core: `send`, `respond` and `undo` in, numbered AG-UI events out. |
 | [`rig/`](rig/) | The contract-test rig: a fake Claude server, an invented-shape Power BI fake, and Microsoft's request-shape Contoso fake (`fake_real_mcp.py`). Not shipped. |
 | [`tests/`](tests/) | Offline tests, each listed in the [test catalog](../docs/testing/README.md#catalog-the-cores-tests) with what it proves. |
 
@@ -70,7 +70,6 @@ Versions are exact in [`requirements.txt`](requirements.txt). An upgrade is deli
 
 | Missing | Where it's tracked |
 |---|---|
-| A snapshot and undo store, and the audit log on disk | Workboard T-30 |
 | Pinning the settings sources fastmcp reads from the environment | Workboard T-21 |
 | Keeping the server's view of the model current | Workboard T-25 |
 | Impact notices on deletes, and the second prompt for risky changes | Workboard T-22 and T-23 |

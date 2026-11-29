@@ -3,7 +3,8 @@
 A scripted fake Claude server speaks the Anthropic wire format, and the rig's fake Power BI server runs as a
 separate process. So a message goes in, events come out in the outbox, a change waits for approval, and exactly
 what a person approved is what gets written. No window is involved: this is the delivery plan's phase 2 exit
-test, up to the write. The undo half of that test comes with undo.
+test on the invented-shape fake. The full propose → approve → write → undo path under Microsoft's policy is
+`test_scripted_session_propose_approve_write_undo` in test_real_mcp.py (T-30).
 """
 
 from __future__ import annotations
@@ -31,7 +32,9 @@ def conversation(tmp_path: Path, *turns: Turn) -> Iterator[tuple[Session, FakeAn
         log = tmp_path / "pbi-actions.jsonl"
         gov = RigGovernance()
         model, settings = build_model(BASE_PROFILE, base_url_override=api.base_url)
-        session = Session(build_agent(model, settings, pbi_toolset(log), gov), gov)
+        toolset = pbi_toolset(log)
+        session = Session(build_agent(model, settings, toolset, gov), gov,
+                          data_root_path=tmp_path / "data", file_key="invented", mcp=toolset)
         session.start(wait_s=60)
         try:
             yield session, api, log
