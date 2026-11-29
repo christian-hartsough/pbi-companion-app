@@ -245,7 +245,7 @@ async def test_failed_snapshot_blocks_the_write(tmp_path):
 
 
 async def test_mcp_tool_error_reaches_the_model_and_the_turn_continues(tmp_path):
-    # The POC's known limitation: an MCP tool error ended the agent turn.
+    # A known hard problem: an MCP tool error can end the agent's turn (feature list §26).
     async with rig(tmp_path, calls(update("toolu_write", name="Broken")), says("Broken is locked; try later."),
                    mode="auto_approve") as r:
         out = await r.run("Change Broken")
@@ -256,7 +256,7 @@ async def test_mcp_tool_error_reaches_the_model_and_the_turn_continues(tmp_path)
 
 
 async def test_hung_tool_times_out_and_the_turn_continues(tmp_path):
-    # The POC's known limitation: hung calls weren't detected live.
+    # A known hard problem: a hung call isn't noticed while it hangs (feature list §26).
     async with rig(tmp_path, calls(tool_use("toolu_slow", "hang_for_test", {"seconds": 20})),
                    says("That tool is not responding."), tool_timeout_s=0.5) as r:
         out = await r.run("Run the slow thing")

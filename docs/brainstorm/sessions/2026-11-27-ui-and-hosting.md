@@ -4,8 +4,8 @@
 
 ## Questions we worked through
 
-1. **Is Streamlit still the right interface?** No. It is a local web server in a browser tab, its rerun-on-every-click model fights a streaming agent, the hardest pieces (DAX editor, model map) already bypass it, and it is heavy to package.
-2. **Is there anything better than a native desktop app (then called "Option B")?** We surveyed Open WebUI, Chainlit, NiceGUI, Flet, PyTauri, Tauri, Electron, .NET, MCP Apps inside existing hosts, Copilot in Power BI Desktop, and Tabular Editor 3. Nothing beat a Python core with a TypeScript interface in a WebView2 window. Flet was the closest pure-Python challenger, but it can't reuse the editor and model map. PyTauri is a shell option within the native desktop app approach.
+1. **Is Streamlit the right interface?** No. It is a local web server in a browser tab, its rerun-on-every-click model fights a streaming agent, the hardest pieces (DAX editor, model map) would bypass it, and it is heavy to package.
+2. **Is there anything better than a native desktop app (then called "Option B")?** We surveyed Open WebUI, Chainlit, NiceGUI, Flet, PyTauri, Tauri, Electron, .NET, MCP Apps inside existing hosts, Copilot in Power BI Desktop, and Tabular Editor 3. Nothing beat a Python core with a TypeScript interface in a WebView2 window. Flet was the closest pure-Python challenger, but the editor and model map would have to be built in Flutter, without Monaco. PyTauri is a shell option within the native desktop app approach.
 3. **Tabular Editor 3?** Its AI assistant overlaps heavily with our model-side features, but its interface doesn't fit our users. Not adopting it.
 4. **Would OneDrive or SharePoint storage let a server-side tool (like Open WebUI) work?** No. Storage moves the file, not the engine. .pbix files can't be edited on a server, PBIP edits there lose the live engine, and published-model edits hit production and need capacity.
 5. **What about Power BI Desktop and our app on a cloud PC?** Better for safety, on two conditions: one user per machine, and PBIP projects in git rather than synced folders. That became the future Strict tier.
@@ -44,7 +44,7 @@ An open-source, self-hosted chat website, similar to ChatGPT, that a company run
 ## Next session
 
 1. Decide [D-01](../open-questions.md#d-01) and [D-05](../open-questions.md#d-05).
-2. Walk the feature inventory and tag each feature v1 / later / cut.
+2. Walk the feature list and tag each feature v1 / later / cut.
 3. Run the shell spike ([D-21](../open-questions.md#d-21), [D-22](../open-questions.md#d-22)).
 
 ## On the Windows machine: the kit, and what Microsoft's package says

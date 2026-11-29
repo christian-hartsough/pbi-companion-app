@@ -57,7 +57,7 @@ Anthropic SDK clients per host  ◄──── the same ────►  Anthro
 | **6. ChatGPT version later** | We write the whole adapter | Mostly built in |
 | **7. Audit and debugging** | We see the exact request we send | One more layer; check we can still capture the exact request |
 | **8. Dependencies and churn** | Two vendor SDKs | Adds Pydantic AI. It releases often (tested on 2.76.0; the 2.x line renamed several APIs our earlier research described), so we pin it and upgrade on purpose, with the limit suite as the regression test. |
-| **9. Porting the POC** | Rewrite the loop | Rewrite the loop; the governance code ports into a wrapper toolset |
+| **9. Our governance code** | Wraps the loop we write | Plugs in as a wrapper toolset |
 | **Telemetry** | None | None by default; its Logfire tracing is opt-in |
 | **License** | MIT (Anthropic SDK) | MIT |
 
@@ -70,7 +70,7 @@ Anthropic SDK clients per host  ◄──── the same ────►  Anthro
 | Pydantic AI | Release churn and deprecations | Pin the version; upgrade deliberately, with the bake-off tests as a regression suite |
 | Pydantic AI | Its types become our model interface, but ADR-0004 says "an interface we own" | Governance depends only on our own thin types; amend ADR-0004 to say the interface may be Pydantic AI's model layer |
 | Pydantic AI | Brand-new Claude features arrive late | Escape hatch: drop to the SDK client for that call (to confirm in the bake-off) |
-| SDK route | More code for one person to write and maintain | Keep the loop small; reuse the governance from the POC |
+| SDK route | More code for one person to write and maintain | Keep the loop small; the governance code is ours on either route |
 | SDK route | Subtle loop bugs: parallel tool calls, result ordering, partial streams | Contract tests against our fake model |
 | SDK route | The ChatGPT adapter is entirely ours | It's later work (T-13), and ADR-0004's interface keeps it contained |
 

@@ -26,7 +26,7 @@ python tools/check_test_catalog.py
 - **Decisions need a row** in `docs/decisions.md` with a one-line "why".
 - **Vet before recommending** (R-14). No recommendation until every major variable is known and vetted; otherwise say what's missing and how to vet it.
 - **Name things for what they are.** No letter labels outside a single question.
-- **Cite outside claims.** Claims about outside products need a source and a date. Claims about the POC are tagged **[verify in POC]**.
+- **Cite outside claims.** Claims about outside products need a source and a date.
 - **Everything committed must be fit to publish** (R-11): no secrets, real customer data, real model content, or an employer's internal details. Examples use Contoso and `.example` domains.
 - **Claude now, ChatGPT later** ([ADR-0004](docs/adr/0004-claude-first-chatgpt-later.md)). Core code talks to the model only through our own model interface; only adapters import a provider SDK.
 - **This cloud session is Linux.** Power BI Desktop and WebView2 work happens on the Windows machine.
