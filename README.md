@@ -29,7 +29,7 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 | [`docs/feature-list.md`](docs/feature-list.md) | The feature list: what the app aims to do. |
 | [`docs/enterprise/enterprise-readiness-brief.md`](docs/enterprise/enterprise-readiness-brief.md) | The document a security, IT or governance reviewer reads to approve the app. |
 | [`docs/architecture/llm-endpoint.md`](docs/architecture/llm-endpoint.md) | Spec for the plug-in endpoint: hosts, auth, preflight, failure behavior. |
-| [`docs/architecture/open-webui-vs-native-desktop-app.md`](docs/architecture/open-webui-vs-native-desktop-app.md) | Open WebUI vs. our app: differences, pros and cons, and interim guidance for people using Open WebUI today. |
+| [`docs/architecture/open-webui-vs-native-desktop-app.md`](docs/architecture/open-webui-vs-native-desktop-app.md) | Open WebUI vs. our app: why we chose against building on it, with the differences, pros and cons. |
 | [`docs/architecture/model-layer-sdks-vs-pydantic-ai.md`](docs/architecture/model-layer-sdks-vs-pydantic-ai.md) | How the app talks to the model: official SDKs vs. Pydantic AI, and the bake-off that decides it. |
 | [`docs/architecture/mcp-tool-surface.md`](docs/architecture/mcp-tool-surface.md) | Microsoft's MCP server as it really is (21 tools, probed on Windows), and the draft classification our guard applies to every operation. |
 | [`spikes/window-shell/`](spikes/window-shell/) | Window-shell spike (T-04, done): pywebview passed all four pass/fail tests on Windows (decision log row 39), and step 4 chose our own chat page over assistant-ui (row 43). Summed up in [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md). |
