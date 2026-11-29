@@ -10,7 +10,7 @@ endpoint.json
 credentials.dat
 
 # ---------------------------------------------------------------------------
-# Python build and tooling output (the POC stack is Python; see D-04 / D-05).
+# Python build and tooling output (the core is Python; see D-04 / D-05).
 # ---------------------------------------------------------------------------
 __pycache__/
 *.py[cod]
