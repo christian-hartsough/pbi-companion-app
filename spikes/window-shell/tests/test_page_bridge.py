@@ -104,3 +104,15 @@ def test_editor_page_functions_reach_nothing_else(tmp_path):
     assert "App" in vars(step3_editor)
     call(window, "ping")  # positive control: an exposed function answers
     assert window.answers and "value: '1'" in window.answers[-1]
+
+
+def test_chat_page_addresses_have_no_query_or_fragment():
+    import step4_chat
+
+    for ui in step4_chat.UIS:
+        for page in ("normal", "strict"):
+            opts = step4_chat.parse_args(["--ui", ui, "--page", page, "--auto"])
+            address = step4_chat.page_url(opts)
+            assert address.startswith("file://") and "?" not in address and "#" not in address  # B-03
+            assert address.endswith(f"/{ui}-strict.html" if page == "strict" else f"/{ui}.html")
+            assert step4_chat.page_config(opts) == {"auto": True, "page": page}  # sent with run_js

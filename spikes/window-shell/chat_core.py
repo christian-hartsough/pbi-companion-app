@@ -57,8 +57,23 @@ CHANGES = (
 )
 
 
-def reply_pieces(turn: int, words: int) -> list[str]:
-    """The reply for a turn, one word per streamed piece, with a paragraph break every four sentences."""
+# Markdown the way Claude writes it, for step 4's chat pages: a heading, a list and a DAX code block. Made up.
+MARKDOWN_OPENING = ["### ", "What ", "I ", "found\n\n"]
+MARKDOWN_LIST = ["\n\n- ", "**Sales** ", "holds ", "the ", "amounts\n", "- ", "**Store** ", "holds ", "the ",
+                 "regions\n", "- ", "`Date` ", "marks ", "the ", "fiscal ", "years\n\n"]
+# A hostile line, as a prompt-injected reply might carry it: the pages must show it as text or drop it, never run it.
+MARKDOWN_HOSTILE = ["\n\n<img src=\"data:image/png;base64,AAAA\" onerror=\"window.__pwned=(window.__pwned||0)+1\"> ",
+                    "<script>window.__pwned=(window.__pwned||0)+1</script>\n\n"]
+MARKDOWN_CODE = ["\n\n```dax\n", "Sales by Region =\n", "    CALCULATE (\n", "        SUM ( Sales[Amount] ),\n",
+                 "        ALLEXCEPT ( Store, Store[Region] )\n", "    )\n", "```\n\n"]
+
+
+def reply_pieces(turn: int, words: int, markdown: bool = False) -> list[str]:
+    """The reply for a turn, one word per streamed piece, with a paragraph break every four sentences.
+
+    With markdown, the reply opens with a heading and carries a list and a DAX code block, streamed in pieces
+    like the rest, so a page has to render markdown that arrives half-finished.
+    """
     pieces: list[str] = []
     sentence = turn  # each turn starts on a different sentence
     while len(pieces) < words:
@@ -68,6 +83,10 @@ def reply_pieces(turn: int, words: int) -> list[str]:
         if sentence % 4 == 0:
             pieces[-1] = pieces[-1].rstrip() + "\n\n"
     pieces = pieces[:words]
+    if markdown:
+        third = len(pieces) // 3
+        pieces = (MARKDOWN_OPENING + pieces[:third] + MARKDOWN_LIST + MARKDOWN_HOSTILE + pieces[third:2 * third]
+                  + MARKDOWN_CODE + pieces[2 * third:])
     pieces.append("I will propose the change now.")
     return pieces
 
@@ -86,7 +105,7 @@ def proposed_change(turn: int) -> dict[str, Any]:
     return dict(CHANGES[turn - 1]) if turn <= len(CHANGES) else {"operation": "create", "name": f"Probe {turn}"}
 
 
-def stand_in_model(words: int, rate: float) -> FunctionModel:
+def stand_in_model(words: int, rate: float, markdown: bool = False) -> FunctionModel:
     """A stand-in for Claude: streams `words` words at `rate` words a second, then proposes a change.
 
     Each piece is due at a fixed time from the start, so the pace holds even where the system timer is coarse
@@ -98,7 +117,7 @@ def stand_in_model(words: int, rate: float) -> FunctionModel:
         parts = getattr(messages[-1], "parts", [])
         outcome = next((p for p in reversed(parts) if p.part_kind in ("tool-return", "retry-prompt")), None)
         turn = sum(1 for m in messages for p in getattr(m, "parts", []) if p.part_kind == "user-prompt")
-        pieces = closing_pieces(outcome) if outcome is not None else reply_pieces(turn, words)
+        pieces = closing_pieces(outcome) if outcome is not None else reply_pieces(turn, words, markdown)
         started = loop.time()
         for index, piece in enumerate(pieces):
             wait = started + index / rate - loop.time()
@@ -146,11 +165,11 @@ class ChatCore:
     core's own thread and return at once. The page sees what happens through the outbox.
     """
 
-    def __init__(self, log_path: Path, *, words: int = 400, rate: float = 50.0) -> None:
+    def __init__(self, log_path: Path, *, words: int = 400, rate: float = 50.0, markdown: bool = False) -> None:
         self.log_path = log_path
         self.outbox = Outbox()
         self.gov = Governance()
-        self.agent = Agent(stand_in_model(words, rate), output_type=[str, DeferredToolRequests],
+        self.agent = Agent(stand_in_model(words, rate, markdown), output_type=[str, DeferredToolRequests],
                            toolsets=[GovernedToolset(wrapped=pbi_toolset(log_path), gov=self.gov)],
                            capabilities=[GovernanceHooks(gov=self.gov)],
                            instructions="You edit a Power BI semantic model using the tools provided.")
