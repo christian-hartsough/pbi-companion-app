@@ -48,9 +48,9 @@ OUTPUT = HERE / "real-mcp-tools.json"
 # The server's two modes, from Microsoft's README: --readonly blocks writes; read-write is the default.
 MODES = {"readonly": ["--start", "--readonly"], "readwrite": ["--start"]}
 
-# The flags the POC starts the server with. --skip-confirmation isn't in the 1.0.1 README, so the server
+# A flag seen in common launch commands. --skip-confirmation isn't in the 1.0.1 README, so the server
 # may refuse it; the probe records whether it still starts, instead of failing.
-POC_FLAGS = ["--start", "--skip-confirmation"]
+UNDOCUMENTED_FLAGS = ["--start", "--skip-confirmation"]
 
 # A cold start of the server (and a first antivirus scan of its binary) can take a while.
 START_TIMEOUT_S = 120
@@ -188,13 +188,13 @@ def main() -> int:
         print(f"Starting the server in {mode} mode...")
         modes[mode] = run(args)
 
-    print("Starting the server with the POC's flags...")
+    print("Starting the server with the undocumented flag...")
     try:
-        poc = run(POC_FLAGS)
-        poc_flags = {"args": POC_FLAGS, "started": True, "tool_count": poc["tool_count"],
-                     "same_tools_as_readwrite": not any(compare_modes(poc, modes["readwrite"]).values())}
+        extra = run(UNDOCUMENTED_FLAGS)
+        undocumented = {"args": UNDOCUMENTED_FLAGS, "started": True, "tool_count": extra["tool_count"],
+                        "same_tools_as_readwrite": not any(compare_modes(extra, modes["readwrite"]).values())}
     except Exception as error:  # an unknown flag may make the server exit: record it, don't fail
-        poc_flags = {"args": POC_FLAGS, "started": False, "error": f"{type(error).__name__}: {error}"[:500]}
+        undocumented = {"args": UNDOCUMENTED_FLAGS, "started": False, "error": f"{type(error).__name__}: {error}"[:500]}
 
     report = {
         "server": f"{SERVER_PACKAGE}@{SERVER_VERSION}",
@@ -203,7 +203,7 @@ def main() -> int:
         "python": platform.python_version(),
         "modes": modes,
         "readonly_vs_readwrite": compare_modes(modes["readonly"], modes["readwrite"]),
-        "poc_flags": poc_flags,
+        "undocumented_flag": undocumented,
     }
     OUTPUT.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
@@ -225,10 +225,10 @@ def main() -> int:
                 print(f"  {what.replace('_', ' ')}: {', '.join(names)}")
     else:
         print("  nothing: the same tools and arguments, so read-only must be enforced when a tool is called")
-    if poc_flags["started"]:
-        print(f"\nWith the POC's flags ({' '.join(POC_FLAGS)}): started, {poc_flags['tool_count']} tools")
+    if undocumented["started"]:
+        print(f"\nWith the undocumented flag ({' '.join(UNDOCUMENTED_FLAGS)}): started, {undocumented['tool_count']} tools")
     else:
-        print(f"\nWith the POC's flags ({' '.join(POC_FLAGS)}): did not start ({poc_flags['error'][:120]})")
+        print(f"\nWith the undocumented flag ({' '.join(UNDOCUMENTED_FLAGS)}): did not start ({undocumented['error'][:120]})")
     print(f"\nSaved {OUTPUT.name}. It holds Microsoft's tool descriptions only, no model data.")
     return 0
 

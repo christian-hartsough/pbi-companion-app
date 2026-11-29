@@ -22,7 +22,7 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Packaging (Windows) | Both model-layer routes build and run as packaged Windows apps. Records size, startup and Microsoft Defender's verdict | [`spikes/packaging/build_and_measure.py`](../../spikes/packaging/build_and_measure.py) | Windows; PyInstaller 6.22.3; [requirements](../../spikes/packaging/requirements.txt) | Passed on Windows (2026-11-28): 61.9 MB vs 53.4 MB; cold start 4.8 s vs 3.5 s; Defender found no threats; nothing removed |
 | Real MCP governed writes (Windows) | Step 3: approved changes land and are undone. A read-only server refuses them; a bad batch applies nothing; an Update keeps the fields it doesn't name. It records whether the server asks its own question before writing, with and without `--skip-confirmation`. | [`windows/probe_real_writes.py`](../../spikes/pydantic-ai-limits/windows/probe_real_writes.py) | Windows; the throwaway model open; your consent to its changes | Passed on Windows (2026-11-28): 5 sessions and a final check; the server asked no confirmation in any session |
 | Real MCP reads and refusals (Windows) | Step 2: our checkpoint and Microsoft's real server together, against a throwaway Desktop model. Reads run, blocked calls are refused before the server sees them, a change waits for approval and the measure stays unchanged. Microsoft's own audit log is the independent witness. | [`windows/probe_real_reads.py`](../../spikes/pydantic-ai-limits/windows/probe_real_reads.py) | Windows; Power BI Desktop with a throwaway model open; you accept Microsoft's license | 22 of 22 on Windows (2026-11-28, rerun). The first run's miss was the probe's own expectation |
-| Real MCP probe (Windows) | Microsoft's real server starts through Pydantic AI's MCP client. Records its tools and their hints, what `--readonly` changes, and whether the POC's flags still work. It calls no tool. | [`windows/probe_real_mcp.py`](../../spikes/pydantic-ai-limits/windows/probe_real_mcp.py) | Windows; Node.js 18+ to install the server; you accept Microsoft's license | Ran on Windows (2026-11-28): 21 tools in both modes; `--readonly` changes nothing in the list; the POC's flags still start it. Findings: [tool surface](../architecture/mcp-tool-surface.md) |
+| Real MCP probe (Windows) | Microsoft's real server starts through Pydantic AI's MCP client. Records its tools and their hints, what `--readonly` changes, and whether an undocumented flag, `--skip-confirmation`, still starts it. It calls no tool. | [`windows/probe_real_mcp.py`](../../spikes/pydantic-ai-limits/windows/probe_real_mcp.py) | Windows; Node.js 18+ to install the server; you accept Microsoft's license | Ran on Windows (2026-11-28): 21 tools in both modes; `--readonly` changes nothing in the list; the undocumented `--skip-confirmation` still starts it. Findings: [tool surface](../architecture/mcp-tool-surface.md) |
 
 **How to run:** the first three with `python tools/<name>.py`. The limit suites are described in the [spike README](../../spikes/pydantic-ai-limits/README.md#run-it), and the Windows steps under [Windows checks](../../spikes/pydantic-ai-limits/README.md#windows-checks).
 
@@ -49,11 +49,11 @@ For a reviewer: what each check guards against, where it runs, and how it last c
 
 **None of Microsoft's yet.** The limit tests use a **fake stand-in**, [`harness/fake_pbi_mcp.py`](../../spikes/pydantic-ai-limits/harness/fake_pbi_mcp.py), that we wrote ourselves:
 - **How it runs:** as a separate process over stdio, like the real one.
-- **Its tools:** `measure_operations`, `dax_query_operations`, `connection_operations`, plus a test-only `hang_for_test`. The first three borrow the names of the real server's tools, as listed in the POC inventory.
+- **Its tools:** `measure_operations`, `dax_query_operations`, `connection_operations`, plus a test-only `hang_for_test`. The first three borrow the names of the real server's tools.
 - **What's invented:** their arguments and outputs. That's why the tests can't stand in for the real server.
 - **Why a fake:** Microsoft's server needs Power BI Desktop, which only runs on Windows, and this cloud session runs Linux.
 
-**The app will use Microsoft's Power BI Modeling MCP server.** It's the npm package `@microsoft/powerbi-modeling-mcp`, published on GitHub as [microsoft/powerbi-modeling-mcp](https://github.com/microsoft/powerbi-modeling-mcp). It's generally available since version 1.0.0 (2026-09-25, per the changelog in its npm package, read 2026-11-27), and we pin 1.0.1. The POC launches it with `npx -y @microsoft/powerbi-modeling-mcp@latest --start --skip-confirmation`. `--skip-confirmation` isn't in the 1.0.1 README, so the probe checks whether the server still starts with it. The product pins an exact version instead of `@latest` (brief §12).
+**The app will use Microsoft's Power BI Modeling MCP server.** It's the npm package `@microsoft/powerbi-modeling-mcp`, published on GitHub as [microsoft/powerbi-modeling-mcp](https://github.com/microsoft/powerbi-modeling-mcp). It's generally available since version 1.0.0 (2026-09-25, per the changelog in its npm package, read 2026-11-27), and we pin 1.0.1. `--skip-confirmation` appears in common launch commands but isn't in the 1.0.1 README, so the probe checks whether the server still starts with it. The product pins an exact version instead of `@latest` (brief §12).
 
 **Not used:** Microsoft's separate *hosted* Power BI MCP server, which can only query models already published to the Power BI Service.
 
@@ -65,22 +65,22 @@ Running the harness against the real modeling server on Windows is workboard **T
 
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
-| `test_write_pauses_for_approval_then_runs_exactly_once` | A write pauses for a person; after approval it runs once, after a snapshot; every decision has an outcome | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc), [§9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
-| `test_parallel_calls_partial_approval_and_one_result_message` | Reads run while writes wait; one write approved, one declined; all results go back in one message | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
-| `test_forged_approval_is_refused` | An approval the person never gave is refused (our approval ledger) | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
-| `test_edited_approval_runs_the_edited_change_and_nothing_else` | The person's edited change runs; arguments swapped after approval are refused | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_write_pauses_for_approval_then_runs_exactly_once` | A write pauses for a person; after approval it runs once, after a snapshot; every decision has an outcome | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates), [§9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
+| `test_parallel_calls_partial_approval_and_one_result_message` | Reads run while writes wait; one write approved, one declined; all results go back in one message | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_forged_approval_is_refused` | An approval the person never gave is refused (our approval ledger) | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_edited_approval_runs_the_edited_change_and_nothing_else` | The person's edited change runs; arguments swapped after approval are refused | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 | `test_approval_is_single_use` | Replaying an approval (a double click, a retried request) never writes twice | [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
 | `test_approval_survives_an_app_restart` | A pending approval resumes in a new process from the saved transcript | [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
-| `test_read_only_blocks_writes_on_a_mixed_tool` | Read only refuses writes on a tool that also reads, and the model is told why | [Brief §8.1](../enterprise/enterprise-readiness-brief.md#81-authority-modes-poc) | Pass |
-| `test_switching_to_read_only_after_approval_still_blocks` | Policy is re-checked when the change runs, not only when it was proposed | [Brief §8.1](../enterprise/enterprise-readiness-brief.md#81-authority-modes-poc) | Pass |
+| `test_read_only_blocks_writes_on_a_mixed_tool` | Read only refuses writes on a tool that also reads, and the model is told why | [Brief §8.1](../enterprise/enterprise-readiness-brief.md#81-authority-modes) | Pass |
+| `test_switching_to_read_only_after_approval_still_blocks` | Policy is re-checked when the change runs, not only when it was proposed | [Brief §8.1](../enterprise/enterprise-readiness-brief.md#81-authority-modes) | Pass |
 | `test_hidden_and_unknown_tools_never_run_and_data_never_leaves` | At Tier 1 the data tool isn't offered; hidden or unknown calls never run; the data canary never leaves | [Brief §4.2](../enterprise/enterprise-readiness-brief.md#42-egress-tiers-dial-1-what-may-leave-the-device) | Pass |
 | `test_hidden_tool_calls_are_visible_for_audit` | Calls to hidden or unknown tools show up in the run history (outcome "retried") | [Brief §11](../enterprise/enterprise-readiness-brief.md#11-logging-audit-and-monitoring) | Pass |
 | `test_tier_2_lets_data_through` | The control case: at Tier 2 the data canary does reach the model | [Brief §4.2](../enterprise/enterprise-readiness-brief.md#42-egress-tiers-dial-1-what-may-leave-the-device) | Pass |
 | `test_prompt_injection_cannot_skip_approval` | Instructions planted in measure metadata can't skip approval | [Brief §13](../enterprise/enterprise-readiness-brief.md#13-ai-specific-risks-and-controls) | Pass |
 | `test_runtime_guard_blocks_remote_connections_and_model_adapts` | Remote connections are refused with a reason the model can act on | [ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md) | Pass |
 | `test_failed_snapshot_blocks_the_write` | No snapshot, no write (fail closed) | [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
-| `test_mcp_tool_error_reaches_the_model_and_the_turn_continues` | An MCP tool error doesn't end the turn (a POC limitation, fixed) | [Inventory §26](../feature-inventory.md#26-known-limitations-stated-by-the-project) | Pass |
-| `test_hung_tool_times_out_and_the_turn_continues` | A hung tool times out and the turn continues (a POC limitation, fixed) | [Inventory §26](../feature-inventory.md#26-known-limitations-stated-by-the-project) | Pass |
+| `test_mcp_tool_error_reaches_the_model_and_the_turn_continues` | An MCP tool error doesn't end the turn, so the model can correct the call | [Feature list §26](../feature-list.md#26-known-hard-problems) | Pass |
+| `test_hung_tool_times_out_and_the_turn_continues` | A hung tool times out and the turn continues | [Feature list §26](../feature-list.md#26-known-hard-problems) | Pass |
 
 ### Endpoint and wire: `tests/test_wire_and_endpoint.py`
 
@@ -101,9 +101,9 @@ Running the harness against the real modeling server on Windows is workboard **T
 | `test_malformed_tool_arguments_never_run` | Malformed arguments never run, and the audit records them | [Spec §8](../architecture/llm-endpoint.md#8-runtime-rules) | Pass |
 | `test_repeated_malformed_arguments_stop_after_the_retry_budget` | Repeated bad calls stop at the retry budget | [Spec §8](../architecture/llm-endpoint.md#8-runtime-rules) | Pass |
 | `test_connection_cut_mid_tool_call_never_runs` | A dropped stream runs nothing and is not replayed | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass |
-| `test_cancel_stops_a_stalled_stream_quickly` | Cancel stops a stalled response within two seconds | [Inventory §26](../feature-inventory.md#26-known-limitations-stated-by-the-project) | Pass |
+| `test_cancel_stops_a_stalled_stream_quickly` | Cancel stops a stalled response within two seconds | [Feature list §26](../feature-list.md#26-known-hard-problems) | Pass |
 | `test_stalled_endpoint_times_out` | A stalled endpoint times out instead of hanging | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass |
-| `test_usage_including_cache_tokens_is_reported` | Token use, including cache reads and writes, is reported | [Inventory §18](../feature-inventory.md#18-token-cost--cache-accounting) | Pass |
+| `test_usage_including_cache_tokens_is_reported` | Token use, including cache reads and writes, is reported | [Feature list §18](../feature-list.md#18-token-cost--cache-accounting) | Pass |
 | `test_events_stream_as_they_arrive` | Text reaches the app as it streams, not at the end | [Spec §8](../architecture/llm-endpoint.md#8-runtime-rules) | Pass |
 
 ### Hosts: `tests/test_hosts.py`
@@ -125,8 +125,8 @@ Running the harness against the real modeling server on Windows is workboard **T
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
 | `test_live_wrong_key_is_an_authentication_error` | A real 401 from Anthropic maps to our authentication failure class | [Spec §9](../architecture/llm-endpoint.md#9-failure-handling) | Pass on Linux and Windows (2026-11-27) |
-| `test_live_approval_round_trip` | Real Claude pauses a write for approval, and it runs once after approval | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass on Windows (2026-11-28) |
-| `test_live_prompt_caching_reads_on_the_second_request` | Prompt caching actually reads on the second request | [Inventory §18](../feature-inventory.md#18-token-cost--cache-accounting) | Pass on Windows (2026-11-28) |
+| `test_live_approval_round_trip` | Real Claude pauses a write for approval, and it runs once after approval | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass on Windows (2026-11-28) |
+| `test_live_prompt_caching_reads_on_the_second_request` | Prompt caching actually reads on the second request | [Feature list §18](../feature-list.md#18-token-cost--cache-accounting) | Pass on Windows (2026-11-28) |
 
 ### Real-server policy: `tests/test_real_surface_policy.py`
 
@@ -135,7 +135,7 @@ Running the harness against the real modeling server on Windows is workboard **T
 | `test_every_operation_the_real_server_lists_is_classified` | Every operation in the real server's own tool list (233, read from the probe report) has a class; a new tool or operation fails the test | [Tool surface §3](../architecture/mcp-tool-surface.md#3-operation-classes-draft) | Pass |
 | `test_operation_classes_match_the_design_doc` | Spot checks of each class against the design doc, case-insensitive; unknown operations are unclassified | [Tool surface §3](../architecture/mcp-tool-surface.md#3-operation-classes-draft) | Pass |
 | `test_argument_rules_refuse_unsafe_calls` | Cascading deletes (the server's default), half-applying batches, other connections, impersonation, too many rows and data at Tier 1 are refused | [Tool surface §2](../architecture/mcp-tool-surface.md#2-what-the-tool-list-means-for-governance) | Pass |
-| `test_tool_visibility_by_tier` | 17 tools at Tier 1, 20 at Tier 2; transactions, `accept_eula` and unknown tools are never shown | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_tool_visibility_by_tier` | 17 tools at Tier 1, 20 at Tier 2; transactions, `accept_eula` and unknown tools are never shown | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 
 ### Approvals through AG-UI: `tests/test_ag_ui_approvals.py`
 
@@ -143,13 +143,13 @@ The window talks to the core in AG-UI events (T-04), so these prove the approval
 
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
-| `test_ag_ui_write_ends_the_run_with_an_approval_interrupt` | A proposed write ends the run with an interrupt carrying our argument fingerprint; the text streamed first; nothing was written | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
-| `test_ag_ui_approved_resume_runs_the_write_exactly_once` | After the app records your approval, the resumed run writes once | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_ag_ui_write_ends_the_run_with_an_approval_interrupt` | A proposed write ends the run with an interrupt carrying our argument fingerprint; the text streamed first; nothing was written | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_ag_ui_approved_resume_runs_the_write_exactly_once` | After the app records your approval, the resumed run writes once | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 | `test_ag_ui_replayed_approval_never_writes_twice` | Sending the same approval again (a double click, a retry) writes nothing more | [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
-| `test_ag_ui_declined_approval_never_writes` | A decline writes nothing, and the model is told your reason | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
-| `test_ag_ui_approval_the_app_never_recorded_is_refused` | An "approved" answer without the app recording your approval is refused by our ledger ([ADR-0005](../adr/0005-model-layer-pydantic-ai.md) rule 3) | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
-| `test_ag_ui_approve_with_edits_runs_only_the_edit_you_approved` | Your edited change runs; an edit in the answer that you never approved is refused | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
-| `test_ag_ui_approval_for_a_call_the_model_never_made_is_rejected` | An approval for a call the model never made is rejected with an error, and nothing runs | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_ag_ui_declined_approval_never_writes` | A decline writes nothing, and the model is told your reason | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_ag_ui_approval_the_app_never_recorded_is_refused` | An "approved" answer without the app recording your approval is refused by our ledger ([ADR-0005](../adr/0005-model-layer-pydantic-ai.md) rule 3) | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_ag_ui_approve_with_edits_runs_only_the_edit_you_approved` | Your edited change runs; an edit in the answer that you never approved is refused | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_ag_ui_approval_for_a_call_the_model_never_made_is_rejected` | An approval for a call the model never made is rejected with an error, and nothing runs | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 
 ## Catalog: window-shell spike
 
@@ -159,11 +159,11 @@ The page can only send a message and answer the approval card. These show the co
 
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
-| `test_chat_core_numbers_events_in_order_and_pauses_on_the_change` | Events are numbered from 1 with no gaps; the reply streams in pieces; a proposed change pauses the run with its fingerprint, and nothing is written | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
-| `test_chat_core_approval_writes_once_and_a_second_answer_is_refused` | An approval writes once; a second answer to the same card (a double click, a replayed call) is refused | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
-| `test_chat_core_refuses_approval_of_a_change_the_card_did_not_show` | An approval carrying a different fingerprint from the waiting change is refused, and the card can still be answered properly | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
-| `test_chat_core_decline_writes_nothing_and_the_model_hears_why` | A decline writes nothing, the model is told your reason, and the conversation carries on | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
-| `test_chat_core_refuses_a_new_message_while_a_change_waits` | A new message waits until the pending change is answered | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_chat_core_numbers_events_in_order_and_pauses_on_the_change` | Events are numbered from 1 with no gaps; the reply streams in pieces; a proposed change pauses the run with its fingerprint, and nothing is written | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_chat_core_approval_writes_once_and_a_second_answer_is_refused` | An approval writes once; a second answer to the same card (a double click, a replayed call) is refused | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_chat_core_refuses_approval_of_a_change_the_card_did_not_show` | An approval carrying a different fingerprint from the waiting change is refused, and the card can still be answered properly | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_chat_core_decline_writes_nothing_and_the_model_hears_why` | A decline writes nothing, the model is told your reason, and the conversation carries on | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_chat_core_refuses_a_new_message_while_a_change_waits` | A new message waits until the pending change is answered | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 | `test_markdown_stand_in_carries_a_code_block_a_list_and_the_hostile_line` | Step 4's stand-in writes a heading, a list, a DAX code block and a hostile line, so the markdown and hostile-line checks always have something to check (PH-19); step 2's plain stand-in is unchanged | [T-04 step 4](../../spikes/window-shell/README.md#what-step-4-checks-and-how) | Pass |
 | `test_outbox_waits_for_new_events_and_gives_the_same_ones_again` | The outbox waits for new events, wakes when one arrives, and gives the same events again if asked: a lost answer loses nothing | [T-04 test 1](../../spikes/window-shell/README.md#the-four-passfail-tests) | Pass |
 | `test_stand_in_model_streams_at_the_set_pace` | The stand-in model holds its set pace, so the window measurements stream at a known rate | [T-04 test 1](../../spikes/window-shell/README.md#the-four-passfail-tests) | Pass |
@@ -174,12 +174,12 @@ These run pywebview's real call dispatcher against a stand-in window. It walks a
 
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
-| `test_page_bridge_with_an_object_lets_a_crafted_call_reach_the_ledger` | Positive control ([R-16](../../WORKBOARD.md#5-working-rules)): with the usual `js_api` object holding the app, a crafted page call approves a change with no click, even through an underscore name | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_page_bridge_with_an_object_lets_a_crafted_call_reach_the_ledger` | Positive control ([R-16](../../WORKBOARD.md#5-working-rules)): with the usual `js_api` object holding the app, a crafted page call approves a change with no click, even through an underscore name | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 | `test_page_address_has_no_query_or_fragment` | The page address has no `?` or `#`, and the page's settings go through the bridge instead. pywebview passes the address through .NET's `Uri`, which reads both as part of the file name (B-03). Linux can't reproduce that, so this pins the rule | [T-04 test 1](../../spikes/window-shell/README.md#the-four-passfail-tests) | Pass |
 | `test_chat_page_addresses_have_no_query_or_fragment` | Step 4's four chat pages have no `?` or `#` in their addresses either, and their settings go through the bridge (B-03) | [T-04 step 4](../../spikes/window-shell/README.md#what-step-4-checks-and-how) | Pass |
 | `test_editor_page_address_has_no_query_or_fragment` | The step 3 page's address has no `?` or `#` either, and its settings go through the bridge (B-03) | [T-04 test 2](../../spikes/window-shell/README.md#the-four-passfail-tests) | Pass |
-| `test_editor_page_functions_reach_nothing_else` | The step 3 page has five exposed functions; crafted calls reach nothing else, and an exposed function still answers | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
-| `test_page_bridge_with_exposed_functions_reaches_nothing_else` | With our exposed functions and no `js_api` object, the same crafted calls reach nothing. Exposed functions still answer | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_editor_page_functions_reach_nothing_else` | The step 3 page has five exposed functions; crafted calls reach nothing else, and an exposed function still answers | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_page_bridge_with_exposed_functions_reaches_nothing_else` | With our exposed functions and no `js_api` object, the same crafted calls reach nothing. Exposed functions still answer | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 
 ### The editor's model reads: `tests/test_metadata.py`
 
@@ -187,8 +187,8 @@ Step 3's editor gets the model's names from the app's own reads, not the AI's. T
 
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
-| `test_app_reads_use_only_metadata_reads_on_the_pinned_connection` | The app finds and connects to the Desktop model, pins that connection, and every later read names it; only list operations reach the server | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
-| `test_app_reads_refuse_anything_but_a_metadata_read` | A write or a query asked through the app's reader is refused before the server sees it; a read still runs (the positive control) | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_app_reads_use_only_metadata_reads_on_the_pinned_connection` | The app finds and connects to the Desktop model, pins that connection, and every later read names it; only list operations reach the server | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_app_reads_refuse_anything_but_a_metadata_read` | A write or a query asked through the app's reader is refused before the server sees it; a read still runs (the positive control) | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 | `test_columns_and_measures_keep_their_table` | Columns and measures keep their table, both when the reply doesn't name it (as Microsoft's doesn't) and when it nests them under their table. The tables' own column counts agree (B-05) | [T-04 test 2](../../spikes/window-shell/README.md#the-four-passfail-tests) | Pass |
 | `test_refresh_sees_a_desktop_edit_only_after_reconnecting` | A measure added "in Desktop" stays invisible on the same connection and appears after a reconnect. The stand-in copies what step 3's first Windows run suggested (B-04), which the rerun confirms or not | [T-04 test 2](../../spikes/window-shell/README.md#the-four-passfail-tests) | Pass |
 | `test_editor_refresh_reads_twice_and_pushes_what_the_new_connection_sees` | The editor's Refresh from model, without a window: it reads on the same connection, reconnects, reads again, records both counts and sends the page the fresh names | [T-04 test 2](../../spikes/window-shell/README.md#the-four-passfail-tests) | Pass |
@@ -205,7 +205,7 @@ Step 4's first Windows run passed its strict-page check with 555 blocked reports
 |---|---|---|---|
 | `test_strict_check_counts_blocked_reports_not_just_kinds` | Positive control ([R-16](../../WORKBOARD.md#5-working-rules)): one report more than expected fails, even of a kind we expect, and so do the first run's 555, a control that didn't report, a new kind, any report on the normal page, and a run with no numbers. Exactly the expected reports pass | [T-04 step 4](../../spikes/window-shell/README.md#what-step-4-checks-and-how) | Pass |
 | `test_expected_reports_name_only_our_controls_and_zods_check` | Each page's allowance is our two controls. Only assistant-ui's has one more, a blocked `eval`, and the code names its source (zod's `allowsEval`) | [T-04 step 4](../../spikes/window-shell/README.md#what-step-4-checks-and-how) | Pass |
-| `test_hostile_line_must_arrive_and_show_as_text` | A page that dropped the hostile line, or drew it as HTML, fails: it must show as text once per reply (decision log row 42) | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc) | Pass |
+| `test_hostile_line_must_arrive_and_show_as_text` | A page that dropped the hostile line, or drew it as HTML, fails: it must show as text once per reply (decision log row 42) | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 
 ## Catalog: config contract checks
 

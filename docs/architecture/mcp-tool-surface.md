@@ -14,7 +14,7 @@
   - 18 tools are marked destructive.
   - `connection_operations`, `dax_query_operations` and `trace_operations` are marked read-only. Yet the second returns data, and the third records query activity.
 - **`--readonly` doesn't change the tool list.** Both modes have the same 21 tools, with the same arguments and descriptions. It blocks writes when a tool is called, with a clear message (step 3).
-- **The POC's `--skip-confirmation` flag still starts the server,** with the same 21 tools. The 1.0.1 README doesn't list it, and step 3 saw no difference with it. **The product starts the server with documented flags only** (decision log row 29).
+- **The undocumented `--skip-confirmation` flag still starts the server,** with the same 21 tools. The 1.0.1 README doesn't list it, and step 3 saw no difference with it. **The product starts the server with documented flags only** (decision log row 29).
 - **There's no `accept_eula` tool** in the list once the license is accepted through the environment variable.
 - **Its own instructions** (340 characters) tell the AI to connect first, and not to combine this server with Microsoft's hosted one.
   - They also point at Fabric and at files on disk, which v1 blocks.
@@ -54,14 +54,14 @@
 
 ## 3. Operation classes (draft)
 
-**Which tools are offered.** At Tier 1 the model gets 17 tools. The POC allowed 18; `transaction_operations` now stays with the app (decision log row 28). `dax_query_operations`, `trace_operations` and `security_role_operations` are offered only at Tier 2 ([brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc)). Within the offered tools, every operation falls into one class:
+**Which tools are offered.** At Tier 1 the model gets 17 tools; `transaction_operations` stays with the app (decision log row 28). `dax_query_operations`, `trace_operations` and `security_role_operations` are offered only at Tier 2 ([brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates)). Within the offered tools, every operation falls into one class:
 
 | Class | Operations | Rule |
 |---|---|---|
 | **Read: metadata** | Help, Get, List, ExportTMDL, ExportTMSL, and the tool-specific Get and List variants (for example GetSchema, ListTables, GetItems, GetPermissions, GetValidNames, GetColumnGroups); GetConnection, ListConnections, ListLocalInstances | Runs without approval |
 | **Read: data** | `dax_query_operations` Execute and Validate; every `trace_operations` operation except ExportJSON; `model_operations` GetStats, until vetted | Tier 2 only; rows capped |
 | **Write** | Create, Update, Delete, Rename, Move, and every Add, Remove, Update, Rename and Reorder variant; Activate, Deactivate, MarkAsDateTable, CreateFieldParameter, CreateParameter, UpdateParameter; RefreshWithXMLA; `dax_query_operations` ClearCache | Needs approval; refused in read-only mode |
-| **Blocked in v1: files** | `database_operations` ImportFromTmdlFolder, ExportToTmdlFolder, ImportFromBimFile, ExportToBimFile; `connection_operations` ConnectFolder, ConnectBimFile; `trace_operations` ExportJSON | Never reaches the server ([brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates-poc)) |
+| **Blocked in v1: files** | `database_operations` ImportFromTmdlFolder, ExportToTmdlFolder, ImportFromBimFile, ExportToBimFile; `connection_operations` ConnectFolder, ConnectBimFile; `trace_operations` ExportJSON | Never reaches the server ([brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates)) |
 | **Blocked in v1: cloud** | `connection_operations` ConnectFabric; `database_operations` DeployToFabric; RefreshWithAPI, CheckStatusOfRefreshWithAPI, CancelRefreshWithAPI | Never reaches the server ([ADR-0003](../adr/0003-deployment-tiers-and-file-storage.md)) |
 | **Blocked in v1: arguments** | A Delete without `shouldCascadeDelete: false`; `useTransaction: false` or `continueOnError: true`; `impersonation` on queries; a `connectionName` other than the app's; more than 1,000 rows | Refused, with a reason the model can act on |
 | **App only** | `connection_operations` Connect and Disconnect, so the app picks the model and the AI can't point at another one; all of `transaction_operations` | Refused or hidden (decision log row 28) |

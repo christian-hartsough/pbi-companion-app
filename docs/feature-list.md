@@ -1,17 +1,12 @@
 # Feature list
 
-> **Repo note (2026-11-26):** imported verbatim from the POC inventory as the baseline. It describes what the POC
-> does, not decisions for this build. Known deltas:
-> - §21 LLM Providers & Fallback is superseded by [ADR-0001](adr/0001-single-llm-endpoint-no-fallback.md): one plugged-in endpoint, no fallback.
-> - §24 provider variables (`USE_AZURE`, `ANTHROPIC_MODEL`, `OPENAI_*`) are replaced by the endpoint profile ([spec](architecture/llm-endpoint.md)).
-> - Enterprise hardening proposals live in the [Enterprise Readiness Brief](enterprise/enterprise-readiness-brief.md).
-
-**PBI Companion** is the product (the app/window/repo). The agent is the AI you chat with inside it.
-> Core principle: **Claude proposes, the Microsoft Power BI Modeling MCP executes, and the app governs.**
+> **What this is:** the features this app aims for, written down before the build. Everything here is planned, not
+> built; which features ship first is workboard T-03. Later decisions changed a few:
+> - §21 is settled by [ADR-0001](adr/0001-single-llm-endpoint-no-fallback.md) and [ADR-0004](adr/0004-claude-first-chatgpt-later.md): one plugged-in endpoint, no fallback.
+> - §24: the endpoint is set by an endpoint profile ([spec](architecture/llm-endpoint.md)), and policy never comes from a user's environment variables in release builds ([brief §8.3](enterprise/enterprise-readiness-brief.md#83-policy-layering)).
+> - Enterprise hardening lives in the [Enterprise Readiness Brief](enterprise/enterprise-readiness-brief.md).
 >
-> Source: the POC's own files. Their location is internal and isn't published (R-11).
-> Compiled from `README.md`, `CHANGELOG.md`, `QUICKSTART.md`, `docs/architecture.md`, `knowledge/app_guide.md`,
-> `app.py`, and the `companion/` + `companion/ui/` source modules.
+> Core principle: **Claude proposes, Microsoft's Power BI Modeling MCP server executes, and the app governs.**
 
 ---
 
@@ -31,17 +26,17 @@
 13. [Model View (Model Map)](#13-model-view-model-map)
 14. [Relationship Builder & Precheck](#14-relationship-builder--precheck)
 15. [Health View](#15-health-view)
-16. [Mini Messenger](#16-mini-messenger-mini-messenger)
+16. [Mini Messenger](#16-mini-messenger)
 17. [Settings](#17-settings)
 18. [Token, Cost & Cache Accounting](#18-token-cost--cache-accounting)
 19. [Safety & Governance Model](#19-safety--governance-model)
 20. [Policy Files (Admin Customization)](#20-policy-files-admin-customization)
-21. [LLM Providers & Fallback](#21-llm-providers--fallback)
+21. [LLM Endpoint](#21-llm-endpoint)
 22. [Local Data Storage](#22-local-data-storage)
 23. [Support & Diagnostics](#23-support--diagnostics)
-24. [Configuration Variables](#24-configuration-variables)
-25. [Developer / Build / CI Features](#25-developer--build--ci-features)
-26. [Known Limitations (stated by the project)](#26-known-limitations-stated-by-the-project)
+24. [Configuration](#24-configuration)
+25. [Developer, Build & CI](#25-developer-build--ci)
+26. [Known Hard Problems](#26-known-hard-problems)
 
 ---
 
@@ -49,28 +44,27 @@
 
 | Feature | Details |
 |---|---|
-| Platform | **Windows 10/11 only**, Power BI Desktop, **Python 3.12+**. No macOS/Linux build planned. |
+| Platform | **Windows 10/11 only**, with Power BI Desktop. No macOS/Linux build planned. |
 | Model sources | Any `.pbix` or `.pbip` open in Power BI Desktop (live connection; no project folder to configure). |
-| Launcher (`launcher.py`) | Loads per-user credentials (`%USERPROFILE%\.pbi_companion\.env`), prompts for an API key on first run, provisions/reuses the cached Microsoft MCP runtime, starts Streamlit, opens the browser at `http://localhost:8501`. Console window must stay open. |
-| MCP runtime download | One-time download of Microsoft's MCP runtime (~50 MB), then cached. Source-dev fallback: `npx -y @microsoft/powerbi-modeling-mcp@latest --start --skip-confirmation`. |
-| `run_dev.bat` | Double-click launch; resolves Python in 4 steps: gitignored `dev.local.bat` → `COMPANION_PYTHON` → `%LOCALAPPDATA%\miniconda3\envs\pbi_companion\python.exe` → bare `python`. Template: `dev.local.example.bat`. |
-| Packaged EXE | `pip install -e ".[build]"` + `python -m PyInstaller powerbi_agent.spec` → `dist\Power BI Agent.exe`; verify with `--smoke-test`. |
+| Launch | Opens the app's own window ([ADR-0006](adr/0006-window-shell-and-chat-page.md)); asks for an API key on first run; starts Microsoft's MCP server. |
+| MCP server | Ships with the app at a pinned version; nothing is downloaded at run time ([brief §12](enterprise/enterprise-readiness-brief.md#12-software-supply-chain-and-distribution)). |
+| Packaged app | One Windows package, checked by a smoke test before release. |
 | Desktop bridge (optional, needed for History/Undo & Studio screenshots) | Node.js + `npm install -g @microsoft/powerbi-desktop-bridge-cli`. Identifies which file is open (by path), reloads Desktop, takes page screenshots. |
-| No telemetry | Only two outbound request types: the configured LLM provider and the one-time MCP runtime download. No analytics, crash reporting, or update check. |
+| No telemetry | Our own code talks only to the one configured endpoint. No analytics, crash reporting, or update check. |
 
 ## 2. Onboarding & App Shell
 
 - **Welcome dialog** shown once per session with a **Begin** button.
 - **Two-step setup flow** in the agent's voice: *Step 1 – Start agent* (opens the local MCP workspace) → *Step 2 – Connect* to an open Desktop model (with **Refresh models**).
-- **"How this app works"** dialog renders `knowledge/app_guide.md` (same doc the agent reads via its `knowledge_lookup` tool, so UI and agent can't drift) + **Ask the agent about this** button.
-- **Sidebar**: Companion brand, *Agent running* / *Connected* status cards (file name on hover), Disconnect, Restart App, **Recent chats** slots, **TOOLBOX** nav (Chat / Model / Health), How this app works, Settings.
+- **"How this app works"** dialog renders the app guide (the same doc the agent reads through its knowledge lookup tool, so UI and agent can't drift) + **Ask the agent about this** button.
+- **Sidebar**: app name, *Agent running* / *Connected* status cards (file name on hover), Disconnect, Restart App, **Recent chats** slots, **TOOLBOX** nav (Chat / Model / Health), How this app works, Settings.
 - **Collapsed icon rail**: slim vertical bar (like Power BI Desktop's) with status dots, Chat/Model/Health icons and Settings, highlighting the active view.
-- Embedded favicon & offline brand artwork (app brand artwork).
+- Favicon & brand artwork embedded, so nothing loads from the internet.
 
 ## 3. Connection Management
 
 - Discover open Power BI Desktop instances; pick from a dropdown; **Connect**, **Refresh**, **Disconnect**, **Restart App** (closes MCP session and clears agent state).
-- Persistent asyncio event loop and a held-open MCP session per app session.
+- One MCP session held open for the app's session.
 - **Connected-file identity** via the Desktop bridge (path-based, so same-named DEV/PROD files are kept separate); matches the right window when several files are open; "Check again" retry.
 - Model metadata **snapshot cache** shared by Workshop, Health and chat context; invalidated the moment a write lands; staleness detection so views never draw a pre-write snapshot.
 
@@ -79,7 +73,7 @@
 - **Guarded conversation with the live model**; streamed responses with a live "what the agent is doing" status narrator.
 - **Empty-state suggestion chips**: **App Tour**, **Workshop a Calc**, **Model Overview**, **Health Check**.
 - **New chat** button (with per-conversation usage/cost/savings line).
-- **Recent chats**: sidebar shows the **last 3**; each remembers transcript, tagged measure/context and attached skill. Stored in SQLite (`companion.db`), up to **200** retained. Chats record which app runs (session ids) touched them.
+- **Recent chats**: sidebar shows the **last 3**; each remembers transcript, tagged measure/context and attached skill. Stored locally, up to **200** retained. Chats record which app runs (session ids) touched them.
 - **Bounded transcript**: renders in batches of **40** with **Load earlier messages (N hidden)**.
 - **Approve change / Reject change** buttons on every proposed model write — enforced in code, auto-scrolled into view.
 - **Context panel** (left side, toggled by **Context** button): shows exactly what context accompanies each message; remove (×) or **Restore** automatic context items; **"What this costs · ~N tokens"** block-by-block cost of the next turn's packet.
@@ -91,7 +85,7 @@
 - **Per-response usage popover** (`… tok · … saved`) and one-line cache-reuse notes per reply.
 - **Thinking lock**: disarms stale buttons while a blocking agent turn runs (prevents duplicate clicks).
 - Clear, friendly formatting of guardrail blocks vs. unexpected errors; detection of Desktop modal-dialog errors.
-- Rejected tool calls: server reason is handed back to the agent so it can correct the call in the same turn; system prompt tells the agent to call the tool's `Help` operation and rebuild the payload.
+- Rejected tool calls: server reason is handed back to the agent so it can correct the call in the same turn; the system prompt tells the agent to call the tool's `Help` operation and rebuild the payload.
 
 ## 5. Permission Modes
 
@@ -103,7 +97,7 @@
 | **Read only** | Strongest gate: code refuses any model write; no approval prompt appears. Turning it on switches Auto-approve off. Never gateable by policy (it only restricts). |
 | **Studio autonomy** (gateable) | A Studio session pre-approves measure/column writes. |
 
-- Modes can be disallowed or locked by `mode_policy.json`; toggles show "Turned off/Locked on for this deployment by mode policy."
+- Modes can be disallowed or locked by the mode policy (§20); toggles show "Turned off/Locked on for this deployment by mode policy."
 - Mode state is folded into the agent's mode prompt packet, so a forced read-only deployment *tells the model* it's read-only.
 
 ## 6. Calculation Workshop (right-hand dock)
@@ -137,7 +131,7 @@ Full-height, **width-resizable** dock (width persisted) with tabs **Workshop | S
 
 ## 7. DAX Editor
 
-Custom bidirectional Streamlit component (`companion_editor`):
+Built on Monaco ([ADR-0006](adr/0006-window-shell-and-chat-page.md)):
 - **Ranked autocomplete**: variables in the formula → measures referenced/in home table/related tables → columns (home, related, model; hidden ranked lower) → tables → DAX functions (with signatures from shipped DAX function docs).
 - **Inline diagnostics** with source ranges: leading `=` (error), unmatched `(` `)` `[` `]` (error), likely typos (typo), unsafe division, bare `SELECTEDVALUE`, volatile functions in columns (warnings).
 - **Double-click peek cards** for measures/columns (description, dependencies, relationships) and "Not found in the model" cards.
@@ -145,7 +139,7 @@ Custom bidirectional Streamlit component (`companion_editor`):
 
 ## 8. Validation & Style-Guide Checks
 
-Metadata-only checklist (`validation.py`), each **pass / warn / fail**:
+Metadata-only checklist, each **pass / warn / fail**:
 - Expression present · No leading equals sign · Balanced parentheses · Balanced brackets · Balanced string quotes
 - Referenced tables exist · Referenced columns exist · Referenced measures exist (handles virtual-column aliases & same-table columns)
 - Naming standard · Business description (fail if `require_description_on_create`) · Required format string (severity from rule) / Format string set
@@ -163,7 +157,7 @@ Tabs **Preview | Variables** appear in Focus only when Full Model Access is on:
 
 ## 10. Model Skills
 
-Reusable multi-object patterns from `standards/skills.json` (editable; override with `COMPANION_SKILLS_FILE`). **Skills** popover in chat: **Attach / Attached**, **Detach**, **Run skill**. The agent checks fit, customizes to the model, and walks through step by step.
+Reusable multi-object patterns from an editable skills library (§20). **Skills** popover in chat: **Attach / Attached**, **Detach**, **Run skill**. The agent checks fit, customizes to the model, and walks through step by step.
 
 | Skill | Purpose |
 |---|---|
@@ -182,11 +176,11 @@ Report-construction sessions authored into the open **PBIR** (`.pbip`) report.
 - Request flow: inspect context → ask **0–2** clarifying questions → build autonomously (create needed measures/columns first, then pages/visuals) → list everything created/changed.
 - **Reference images**: attach images to a message as design targets (mimic / avoid / preserve guidance).
 - Side-panel cards: **Target** (report/page/action), **References**, **Design direction** (audience, purpose, key message, priority, style, theme, page type, density), **Build plan**, **Applied changes**, **Studio standards**.
-- `studio_report_authoring` tool operations: locate/inspect, list_pages/inventory, reference_topics, read_reference, cli_query, validate, list_files, read_file, edit_files, create_page, screenshot.
+- A Studio authoring tool for the agent, with operations: locate/inspect, list_pages/inventory, reference_topics, read_reference, cli_query, validate, list_files, read_file, edit_files, create_page, screenshot.
 - **Hot-reload** into the open Desktop instance when possible; authoring-status line (ready / blocked with reason).
 - **Screenshot render-review loop**: screenshots via the Desktop bridge are fed back to the agent to compare against the reference.
 - **Undo last Studio change** (LIFO).
-- Uses vendored Microsoft `skills_for_fabric` report-authoring skills (MIT); guided by `standards/studio_standards.jsonc` (layout, typography, containers, visuals, color).
+- Uses vendored Microsoft `skills_for_fabric` report-authoring skills (MIT); guided by the Studio standards (§20: layout, typography, containers, visuals, color).
 - Studio structural token benchmark shown in Savings.
 - Can be removed entirely with `disabled_features: ["studio"]`.
 
@@ -195,7 +189,7 @@ Report-construction sessions authored into the open **PBIR** (`.pbip`) report.
 Workshop **Session History** tab with sub-tabs **Model Change History | Action Log**.
 - **Per file and per session**: rows grouped "This session" / "Session started … UTC"; paged (**‹ Prev / Next ›**, 8 per page).
 - Row: status icon (✅ applied, ⚠️ unconfirmed, ↩️ reverted), description, UTC time, **Details** popover (tool, status, requested payload, pre-change snapshot), **↩ Undo**.
-- Undo safety: **"undo newer first"** when a later change touched the object; **drift check** reads the object first and requires **Undo anyway** if edited outside Companion; **Confirm undo / Cancel**; refuses if the record belongs to another file. Undo never rewrites history — adds a `Reverted:` entry.
+- Undo safety: **"undo newer first"** when a later change touched the object; **drift check** reads the object first and requires **Undo anyway** if edited outside the app; **Confirm undo / Cancel**; refuses if the record belongs to another file. Undo never rewrites history — adds a `Reverted:` entry.
 - Undoable in one click:
 
   | Tool | Undoable operations |
@@ -214,13 +208,13 @@ Workshop **Session History** tab with sub-tabs **Model Change History | Action L
 
 ## 13. Model View (Model Map)
 
-Self-contained, offline canvas (`assets/model_canvas.html`) on one fixed, non-scrolling stage:
+Self-contained, offline canvas on one fixed, non-scrolling stage:
 - Automatic **fact / dimension / bridge / isolated ("NO REL")** classification and tiering.
 - **Map and matrix** views; focus/fade; **search-to-locate**; **minimap**; navigation history (incl. **Alt+← / Alt+→**); pinned views; manual layout; legend.
 - **Click a relationship line** for details.
 - Provenance stamp: "Read from the live model at HH:MM:SS"; **↻ Refresh** hard-rebuilds the map.
 - **+** on a field sends it to the Relationship Builder; drag field pairs onto each other.
-- Built-in **Mini Messenger** messenger that can propose and apply model changes with approval.
+- Built-in mini messenger (§16) that can propose and apply model changes with approval.
 
 ## 14. Relationship Builder & Precheck
 
@@ -242,7 +236,7 @@ Locally computed (no LLM, no data queries) scorecard; auto date/time tables excl
 - Per category: **Fix these with the agent (N)** bulk fix, **Ask for a read**, multi-row select → **Ignore N selected**, restore ignored findings.
 - **Model bloat** sweep: unused measures / calculated columns / calculated tables, split into actionable vs advisory; bands **good** (<1%), **concerning** (<2%), **severe** (≥2%); blocks honestly if definitions or report usage can't be read; states permanent blind spots (RLS, dynamic format strings/KPIs/conditional formatting/bookmarks, other reports).
 - **Exports**: Health Report (.md), per-category findings (.csv), Field usage (.md/.csv), Unused calculations (.csv), Full field usage (.csv); plus remediation checklist and model documentation generators.
-- **Docked fix panel** (resizable, collapsible): asking for a fix applies it **without a second approval** in this view (standards, snapshots and audit still run); warns before result-changing DAX rewrites; **Start over**.
+- **Docked fix panel** (resizable, collapsible): asking the agent for a fix applies it **without a second approval** in this view (standards, snapshots and audit still run); warns before result-changing DAX rewrites; **Start over**.
 
 ## 16. Mini Messenger
 
@@ -255,7 +249,7 @@ AIM-style pop-up (Model view; Health uses a docked panel) with its own bounded t
 
 Dialog with collapsed sections:
 - **Savings**: fallback cost per million tokens ($) + savings panel.
-- **Standards**: edit `company_standards.json` (JSON) and `studio_standards.jsonc` (JSONC, comments preserved) in-app; validated on save; reloads standards and rebuilds the agent.
+- **Standards**: edit the company standards (JSON) and the Studio standards (JSONC, comments preserved) in-app; validated on save; reloads standards and rebuilds the agent.
 - **Safeguards** explanation card.
 - **Tools – N/M Active**: per-MCP-tool toggles with status (Blocked, Required, Disabled, Waiting for connection, Read only, Full Model Access, Enabled – guarded, Enabled) and plain-language hover help; `connection_operations` is always required; disabling tools trims their schema tokens from every call.
 - **Save settings / Cancel**.
@@ -269,102 +263,70 @@ Dialog with collapsed sections:
 
 ## 19. Safety & Governance Model
 
-- **Tool allowlist** (deny-by-default): 18 allowed MCP tools (connection, database, transaction, model, table, column, measure, relationship, partition, user hierarchy, calculation group, perspective, named expression, function, culture, object translation, calendar, query group). **Excluded**: `dax_query_operations`, `trace_operations`, `security_role_operations` (unless Full Model Access).
-- **Runtime guard** (`tool_guard.py`): every tool call inspected; local file/PBIP/TMDL/BIM access blocked; writes rejected unless approved; remote-URL masking in audit redaction.
-- **Single choke point** (`guarded_tools.py`): guard + pre-change snapshot + audit for every call.
-- **Code-enforced approval gate** (`approval.py`): setters refuse disallowed modes; accessors re-check policy.
-- **Standards enforcement**: violating measure writes blocked (`COMPANION_ENFORCE_STANDARDS`); UDF rule findings are advisory only (never block).
+- **Tool allowlist** (deny-by-default): 17 of Microsoft's tools at Tier 1 (connection, database, model, table, column, measure, relationship, partition, user hierarchy, calculation group, perspective, named expression, function, culture, object translation, calendar, query group). Transactions stay with the app (decision log row 28). **Excluded**: `dax_query_operations`, `trace_operations`, `security_role_operations` (unless Full Model Access).
+- **Runtime guard**: every tool call inspected; local file/PBIP/TMDL/BIM access blocked; writes rejected unless approved; remote-URL masking in audit redaction.
+- **Single choke point**: guard + pre-change snapshot + audit for every call.
+- **Code-enforced approval gate**: setters refuse disallowed modes; accessors re-check policy.
+- **Standards enforcement**: violating measure writes blocked; UDF rule findings are advisory only (never block).
 - **Rollback snapshots** before every approved write.
 - **Audit log** with paired decision/outcome events, `call_id`, `duration_ms`, status (`ok`, `failed`, `cache_hit`).
-- **Encrypted API keys** with Windows DPAPI (automatic migration from plaintext `.env`, write-and-read-back verified).
+- **API keys in Windows Credential Manager**, never in files ([decision log row 5](decisions.md)).
 
 ## 20. Policy Files (Admin Customization)
 
 | File | Purpose |
 |---|---|
-| `standards/company_standards.json` | Example template: naming rules, required descriptions/format strings, approved calendar tables, risky-DAX patterns, technical-column patterns, `dax_reuse_rules` (`flag_at_occurrences` 2, `extract_at_occurrences` 3, `min_block_chars`, `max_findings`, UDF authoring rules: length cap, namespaced PascalCase name e.g. `Fn.ActiveSlicers`, PascalCase params, description, single purpose). |
-| `standards/guard_policy.json` | **Tighten-only** overlay: `extend` adds blocked terms/patterns/tools; `narrow` shrinks exemptions. Can never unblock built-ins; malformed file falls back to built-in. |
-| `standards/mode_policy.json` | `allowed_modes` (`auto_approve`, `studio_autonomy`, `full_access`), `force_read_only`, `disabled_features` (e.g. `["studio"]`). Refusals audited as `mode_blocked_by_policy` / `feature_blocked_by_policy`. Example presets: never_full_model_access, approval_always_required, auto_approve_editing_only, no_report_studio, strict_read_only_deployment. |
-| `standards/skills.json` | Model Skills library. |
-| `standards/studio_standards.jsonc` | Report-authoring standards. |
+| Company standards | Example template: naming rules, required descriptions/format strings, approved calendar tables, risky-DAX patterns, technical-column patterns, `dax_reuse_rules` (`flag_at_occurrences` 2, `extract_at_occurrences` 3, `min_block_chars`, `max_findings`, UDF authoring rules: length cap, namespaced PascalCase name e.g. `Fn.ActiveSlicers`, PascalCase params, description, single purpose). |
+| Guard overlay | **Tighten-only**: `extend` adds blocked terms/patterns/tools; `narrow` shrinks exemptions. Can never unblock built-ins; malformed file falls back to built-in. |
+| Mode policy | `allowed_modes` (`auto_approve`, `studio_autonomy`, `full_access`), `force_read_only`, `disabled_features` (e.g. `["studio"]`). Refusals audited as `mode_blocked_by_policy` / `feature_blocked_by_policy`. Example presets: never_full_model_access, approval_always_required, auto_approve_editing_only, no_report_studio, strict_read_only_deployment. |
+| Skills library | Model Skills (§10). |
+| Studio standards | Report-authoring standards. |
 
-All can be pointed at shared copies via env vars (§24).
+Where they live, and who can change them: [brief §8.3](enterprise/enterprise-readiness-brief.md#83-policy-layering).
 
-## 21. LLM Providers & Fallback
+## 21. LLM Endpoint
 
-> **Repo note:** superseded by [ADR-0001](adr/0001-single-llm-endpoint-no-fallback.md). The new build talks to exactly one
-> plugged-in endpoint and never falls back to another provider or model. See the [endpoint spec](architecture/llm-endpoint.md).
-
-- **Anthropic** primary (default `claude-sonnet-4-6`).
-- **Direct OpenAI** fallback (default `gpt-5.6-sol`, Responses API) used **only when Anthropic credits are exhausted** and `OPENAI_API_KEY` is set; the session continues automatically with a notice.
-- **Azure OpenAI** (`USE_AZURE=true`) as primary, disabling Anthropic.
-- Task-scoped tool schemas per mode; app-local tools: `studio_report_authoring`, `knowledge_lookup`, cached model index search.
+- **One plugged-in endpoint, no fallback** ([ADR-0001](adr/0001-single-llm-endpoint-no-fallback.md)): Claude now; a ChatGPT version later, as an alternative endpoint, never a fallback ([ADR-0004](adr/0004-claude-first-chatgpt-later.md)). See the [endpoint spec](architecture/llm-endpoint.md).
+- Task-scoped tool schemas per mode; app-local tools: Studio authoring, knowledge lookup, cached model index search.
 
 ## 22. Local Data Storage
 
-| What | Where |
+| What | Notes |
 |---|---|
-| Chat transcripts (up to 200) | `%LOCALAPPDATA%\PBICompanion\companion.db` (imports old `recent_chats.json`) |
-| Audit log | `%LOCALAPPDATA%\PBICompanion\logs\companion_tool_audit.jsonl` |
-| Action log (rotates ~2 MB, 1 generation) | `%LOCALAPPDATA%\PBICompanion\logs\companion_action_log.jsonl` |
-| Rollback snapshots (50/file) | `%LOCALAPPDATA%\PBICompanion\snapshots\` (one folder per file path hash) |
-| Settings | `%LOCALAPPDATA%\PBICompanion\settings.json` |
-| API keys (DPAPI-encrypted) | `%USERPROFILE%\.pbi_companion\credentials.dat` |
+| Chat transcripts | Up to 200 retained |
+| Audit log | Paired decision and outcome events |
+| Action log | Rotates at about 2 MB, one generation |
+| Rollback snapshots | 50 per file, one folder per file |
+| Settings | |
+| API keys | Windows Credential Manager |
 
-Everything except keys is unencrypted; purge by deleting both folders.
+How each store is protected and how long it's kept: [brief §10](enterprise/enterprise-readiness-brief.md#10-data-at-rest-and-retention).
 
 ## 23. Support & Diagnostics
 
 - **Report a problem** (Session History): builds a zip with both logs (this session), build version, every resolved config/policy path **and whether it exists**; API keys never included; **Include chat transcripts** opt-in (off by default); **Prepare report** → **Download (N KB)**.
 - Shared session id across action and audit logs (shown in Session History).
-- `docs/troubleshooting.md`: diagnosing failures, finding hung calls (decision with no outcome).
-- `scripts/desktop_smoke.py`: read-only real-Desktop smoke test (connect, list tables, read measures, verify paired audit events).
-- Version: `python -c "import companion; print(companion.__version__)"`.
+- A troubleshooting guide: diagnosing failures, finding hung calls (a decision with no outcome).
+- A read-only smoke test against a real Desktop: connect, list tables, read measures, verify paired audit events.
 
-## 24. Configuration Variables
+## 24. Configuration
 
-> **Repo note:** `USE_AZURE`, `ANTHROPIC_MODEL`, `OPENAI_MODEL` and `OPENAI_API_KEY` are replaced by the endpoint profile
-> ([spec](architecture/llm-endpoint.md)). Policy-path variables become developer-only in release builds
-> ([brief §8.3](enterprise/enterprise-readiness-brief.md#83-policy-layering)).
+- **The endpoint** comes from an endpoint profile ([spec](architecture/llm-endpoint.md)), with schemas and examples in [`config/`](../config/).
+- **Policy** comes from the policy files (§20). Release builds never take policy paths from a user's environment variables ([brief §8.3](enterprise/enterprise-readiness-brief.md#83-policy-layering)).
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `USE_AZURE` | `false` | Use Azure OpenAI instead of Anthropic |
-| `ANTHROPIC_MODEL` | `claude-sonnet-4-6` | Claude model id |
-| `OPENAI_MODEL` | `gpt-5.6-sol` | OpenAI fallback model |
-| `OPENAI_API_KEY` | unset | OpenAI fallback key |
-| `COMPANION_REQUIRE_WRITE_APPROVAL` | `true` | Code-enforced approval gate |
-| `COMPANION_ENFORCE_STANDARDS` | `true` | Block violating measure writes |
-| `COMPANION_STANDARDS_FILE` | bundled | Shared standards JSON |
-| `COMPANION_STUDIO_STANDARDS_FILE` | bundled | Shared Studio standards |
-| `COMPANION_SKILLS_FILE` | bundled | Shared Skills JSON (`COMPANION_PLAYBOOK_FILE` still honored) |
-| `COMPANION_GUARD_POLICY_FILE` | bundled | Shared guard overlay |
-| `COMPANION_MODE_POLICY_FILE` | bundled | Shared mode policy |
-| `COMPANION_SNAPSHOT_DIR` | `%LOCALAPPDATA%\PBICompanion\snapshots` | Snapshot store |
-| `COMPANION_AUDIT_LOG` | `...\logs\companion_tool_audit.jsonl` | Audit trail |
-| `COMPANION_AUDIT_ALL_TOOL_CALLS` | `false` | Also audit allowed reads |
-| `COMPANION_ACTION_LOG` | `...\logs\companion_action_log.jsonl` | User-action log |
-| `COMPANION_MAX_ACTION_LOG_BYTES` | `2000000` | Action-log rotation |
-| `COMPANION_USE_CREDENTIAL_STORE` | `true` | DPAPI key encryption |
-| `COMPANION_CREDENTIAL_STORE` | `%USERPROFILE%\.pbi_companion\credentials.dat` | Encrypted key store |
-| `MCP_SERVER_COMMAND` / `COMPANION_MCP_EXECUTABLE` / `COMPANION_MCP_ARGS` | npx fallback | MCP server launch |
+## 25. Developer, Build & CI
 
-## 25. Developer / Build / CI Features
+- An offline test suite that needs no API key, network or Desktop.
+- CI on Windows (workboard T-05), and a release workflow gated on the suite and a smoke test of the packaged app.
+- Pinned dependencies, an SBOM, and an MIT license.
 
-- **900+ unittest tests** across 22 modules: `python -m unittest discover -s tests -t .` (no API key, network or Desktop needed).
-- GitHub Actions CI on Windows (Python 3.12 & 3.13) + `ruff format` gate (`quote-style = "preserve"` is load-bearing).
-- Release workflow on `v*` tags: tag must match `__version__`, suite must pass, EXE must pass `--smoke-test`.
-- Dependabot (LangChain packages grouped); pinned `requirements.txt` (e.g. `mcp==1.28.0`, Streamlit 1.58.0); SBOM (`docs/sbom.cdx.json`).
-- Docs: architecture, threat model, handoff, runbook, admin quickstart, troubleshooting, agent prompts, brand, work queue.
-- MIT license; CONTRIBUTING, CODE_OF_CONDUCT, SECURITY.
+## 26. Known Hard Problems
 
-## 26. Known Limitations (stated by the project)
-
+What the design has to handle. The [test catalog](testing/README.md) shows which ones the spikes already cover.
 - Full Model Access sends model data to the LLM provider by design.
-- Guard governs MCP tool calls, not what the model says; prompt injection via model metadata is not solved; guard is process-local.
-- No transaction boundary around a proposal (one Approve can produce several writes).
-- Hung calls aren't detected live (no timeout/watchdog/cancel) — diagnosable afterwards via audit pairs.
-- An MCP tool error appears to end the agent turn, so the "call Help and retry" instruction can't fire yet.
-- History/Undo require the Desktop bridge and a saved file path.
-- Table create/delete are not auto-undoable; report-visual usage beyond the one open report isn't visible.
-- Synchronous `guarded_function` path guards/audits but never snapshots (currently dead code).
+- The guard governs MCP tool calls, not what the model says. Prompt injection through model metadata isn't solved by the guard, and the guard runs in the app's own process.
+- One approval can produce several writes unless a proposal has a transaction boundary.
+- A hung call needs a timeout, a watchdog and a cancel, or it can only be diagnosed afterwards from the audit pairs.
+- An MCP tool error must not end the agent's turn, or the "call Help and retry" instruction can't fire.
+- History and Undo need the Desktop bridge and a saved file path.
+- Table create and delete aren't undoable in one click, and report-visual usage beyond the one open report isn't visible.

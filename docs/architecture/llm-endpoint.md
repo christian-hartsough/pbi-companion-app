@@ -147,7 +147,7 @@ After the last attempt the turn ends cleanly. The endpoint card shows the class 
 
 ## 10. What keeps working without the endpoint
 
-Section numbers refer to the [feature inventory](../feature-inventory.md).
+Section numbers refer to the [feature list](../feature-list.md).
 
 | Needs the endpoint | Works without it |
 |---|---|
