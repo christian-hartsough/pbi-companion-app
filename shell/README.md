@@ -8,7 +8,7 @@ python -m shell --profile endpoint.json
 python -m shell.editor --source fake --auto
 ```
 
-Build the pages first: `cd interface && npm ci && npm run build`.
+Build the pages first: `cd interface && npm ci && npm run build`. Pages load under ADR-0006 CSP (default `--page strict`). Chat markdown never emits `<a href>`; `navigation.py` injects a click/`window.open` guard on load.
 
 Offline tests (no window):
 

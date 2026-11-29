@@ -7,7 +7,7 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Suite | What it proves | Where | Needs | Latest result |
 |---|---|---|---|---|
 | CI (T-05) | The three repo checks, the core offline suite, the window-shell offline suite, and the shell offline suite on every push and pull request | [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) | GitHub Actions | Extended 2026-11-29 for T-31 shell tests |
-| App shell, offline | The product window's Pusher, expose surface, page addresses (no `?`/`#`), demo Session, and editor metadata reads | [`shell/tests`](../../shell/tests/) | [`shell/requirements.txt`](../../shell/requirements.txt) | 18 of 18 on Linux (2026-11-29) |
+| App shell, offline | The product window's Pusher, expose surface, page addresses (no `?`/`#`), demo Session, editor metadata reads, CSP on product pages, non-navigating markdown links, and the file:// navigation allowlist | [`shell/tests`](../../shell/tests/) | [`shell/requirements.txt`](../../shell/requirements.txt); Node for the markdown safety script | 28 of 28 on Linux (2026-11-29) |
 | Config contract | Endpoint profiles and policies match our schemas; bad configs, including every way to add a fallback, are rejected | [`tools/validate_config.py`](../../tools/validate_config.py) | `jsonschema` | 30 of 30 (2026-11-27) |
 | Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
@@ -38,6 +38,7 @@ For a reviewer: what each check guards against, where it runs, and how it last c
 | The page can approve only the waiting change, as its card showed it | A stale, replayed or forged answer from the window | [Chat core](#the-chat-core-behind-the-step-2-window-teststest_chat_corepy) | Pass |
 | The page can reach only its exposed functions | Script in the page reaching the approval ledger through pywebview's dispatcher (decision log row 36) | [Page bridge](#what-the-page-can-reach-through-the-bridge-teststest_page_bridgepy) and [shell page bridge](#app-shell-page-bridge-shellteststest_page_bridgepy), with the usual pattern as positive control | Pass |
 | Model output never runs as code | A prompt-injected reply carrying script that could press Approve | Step 4's pages: the stand-in writes a hostile line (an `onerror` handler and a `<script>`), and an unsanitized handler is the control. Raw HTML in a reply is shown as text (decision log row 42), and the line must show as text once per reply. The stand-in's content is pinned by `test_markdown_stand_in_carries_a_code_block_a_list_and_the_hostile_line` | Neither page ran it, normal or strict, and both showed it as text, in WebView2 (2026-11-29, rerun) |
+| Model output cannot navigate the WebView off `file://` | A prompt-injected markdown link leaving the app page while `send`/`respond` stay exposed | Product chat: non-navigating markdown + CSP + shell navigation guard ([tests](#navigation-allowlist-and-page-csp-shellteststest_navigationpy-shellteststest_chat_page_policypy)) | Pass offline (2026-11-29); WebView2 confirmation separate |
 | Every blocked report is accounted for | A real injection hiding among reports we expect (B-07) | Step 4's strict pages: reports are counted against our two controls, plus zod's one named check on assistant-ui; [tests](#step-4s-page-policy-and-hostile-line-checks-teststest_measure_step4py) prove one more fails; the headless sanitizer probe saves the evidence for the 555 | Pass on Windows (2026-11-29, rerun): exactly the expected reports on both strict pages |
 | The strict page policy is really in force | A policy that silently does nothing | Steps 3 and 4: the page's own `eval` must be blocked | Proven in WebView2 (step 3, 2026-11-28; step 4, both pages, 2026-11-29) |
 | No listening port | Other machines, users or web pages reaching the app | Every window-shell run, with a deliberate listener as control | None in any Windows run |
@@ -255,6 +256,18 @@ The window talks to the core in AG-UI events (T-04), so these prove the approval
 |---|---|---|---|
 | `test_shell_demo_session_numbers_events_and_pauses_on_a_change` | Offline demo Session streams numbered events, pauses on a write, refuses a second message and a second answer to the same card, then writes once on approve | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 
+### Navigation allowlist and page CSP: `shell/tests/test_navigation.py`, `shell/tests/test_chat_page_policy.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_is_allowed_page_url_accepts_only_file_urls_under_dist` | Only `file://` URLs under `interface/dist` are allowed; `https://` and outsiders are refused | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
+| `test_is_allowed_page_url_rejects_empty_and_non_file` | Empty and non-file strings are refused | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
+| `test_install_navigation_guard_injects_on_loaded` | The shell injects a click/`window.open` guard when the page loads | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
+| `test_product_pages_declare_strict_csp` | Chat and editor `index.html` and `strict.html` all declare ADR-0006 CSP with `connect-src 'none'` | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
+| `test_shell_defaults_to_strict_csp_page` | Shell defaults `--page` to `strict` | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
+| `test_markdown_source_forbids_anchor_tags_and_href` | Product markdown path forbids `<a>` / `href` in source | Prompt-injected link navigation | Pass |
+| `test_marked_link_renderer_emits_no_anchor` | Marked with the product link rule emits no `<a href>` for https/http markdown links (offline Node check) | Prompt-injected link navigation | Pass |
+
 ### App shell page bridge: `shell/tests/test_page_bridge.py`
 
 | Test | What it proves | Requirement | Result |
@@ -367,6 +380,7 @@ Step 4's first Windows run passed its strict-page check with 555 blocked reports
 | 2026-11-29 | Core, offline | Cloud session (Linux) | Same; Python 3.12 | 101 of 101 | T-28: profile load, Credential Manager / env secret resolution, preflight capability card, and real mode instructions. 3 live tests skipped |
 | 2026-11-29 | Core, offline | Cloud session (Linux) | Same; Python 3.12 | 106 of 106 | T-29: Contoso fake in Microsoft's request shape under PowerBIGovernance; session and agent paths. 3 live tests skipped |
 | 2026-11-29 | App shell, offline | Cloud session (Linux) | pywebview 6.2.1 (dispatcher only), same Pydantic AI packages; interface build marked 18.2.0 / DOMPurify 3.4.18 / Monaco 0.57.0 | 18 of 18 | T-31: Pusher, expose surface, page addresses, demo Session, editor metadata. No WebView2 claim |
+| 2026-11-29 | App shell, offline | Cloud session (Linux) | Same; Node marked 18.2.0 for the markdown safety script | 28 of 28 | After WebView navigation hardening: CSP on all product pages, non-navigating markdown links, file:// allowlist + load-time click guard |
 | 2026-11-29 | Window shell, offline | Cloud session (Linux) | Same window-shell packages | 39 of 39 | Reconfirmed while adding CI (T-05) |
 | 2026-11-29 | CI workflow | GitHub Actions | Python 3.13 | Added | T-05: checks.yml runs config/links/catalog, core pytest, window-shell pytest on push and PR |
 | 2026-11-29 | Window shell, step 4 | Windows machine | pywebview 6.2.1, WebView2 158; the step 4 pages as built | 5 of 6 runs passed | Every automatic run on both pages, normal and strict, and our page's hands-on run. assistant-ui's hands-on run recorded only a click on Finish. The strict runs' 555 and 2 blocked reports passed a check that didn't count them (B-07) |

@@ -33,6 +33,7 @@ from fastmcp.client.transports import StdioTransport  # noqa: E402
 from pydantic_ai.mcp import MCPToolset  # noqa: E402
 
 from shell import metadata as md  # noqa: E402
+from shell.navigation import install_navigation_guard  # noqa: E402
 from shell.paths import interface_dist  # noqa: E402
 from shell.pusher import Pusher  # noqa: E402
 from shell.reporter import Reporter  # noqa: E402
@@ -189,7 +190,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--source", choices=["real", "fake"], default="fake")
     parser.add_argument("--file", default="Contoso Sales", help="text in the Desktop model's entry")
     parser.add_argument("--port", type=int, help="Desktop model port, if ListLocalInstances can't find it")
-    parser.add_argument("--page", choices=["normal", "strict"], default="normal")
+    parser.add_argument("--page", choices=["normal", "strict"], default="strict",
+                        help="both product pages ship ADR-0006 CSP; strict is the default")
     parser.add_argument("--auto", action="store_true", help="page runs autocomplete checks by itself")
     parser.add_argument("--timeout", type=float, default=180.0)
     parser.add_argument("--end-hold", type=float, default=2.0)
@@ -269,6 +271,7 @@ def main(argv: list[str] | None = None) -> int:
     window = webview.create_window("PBI Companion — DAX", url=page_url(opts), width=size[0], height=size[1],
                                    text_select=True)
     window.expose(*page_functions(app))
+    install_navigation_guard(window)
     shown: dict[str, float] = {}
     window.events.shown += lambda: shown.setdefault("at", time.perf_counter())
 
