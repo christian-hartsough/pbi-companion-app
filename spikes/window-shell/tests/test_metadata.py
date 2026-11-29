@@ -1,8 +1,8 @@
 """Step 3: the app reads the model's names for the DAX editor itself, with metadata reads only (T-04).
 
-These run metadata.py against fake_real_mcp.py, a stand-in in Microsoft's request and reply shape (Linux can't run
-the real server). Its log shows what actually reached the server. Where the stand-in copies something step 3's
-first Windows run showed about the real server, its docstring says so.
+These run metadata.py against core/rig/fake_real_mcp.py, a stand-in in Microsoft's request and reply shape (Linux
+can't run the real server; promoted from this spike in T-29). Its log shows what actually reached the server.
+Where the stand-in copies something step 3's first Windows run showed about the real server, its docstring says so.
 """
 
 from __future__ import annotations
@@ -20,12 +20,13 @@ from pydantic_ai.mcp import MCPToolset
 import metadata as md
 
 HERE = Path(__file__).resolve().parent.parent
+FAKE_REAL_MCP = HERE.parent.parent / "core" / "rig" / "fake_real_mcp.py"
 
 
 def run_with_server(tmp_path: Path, body, **env: str):
     """Start the stand-in server, hand `body` a reader, and return (body's result, what reached the server)."""
     log = tmp_path / "server.jsonl"
-    transport = StdioTransport(command=sys.executable, args=[str(HERE / "fake_real_mcp.py")],
+    transport = StdioTransport(command=sys.executable, args=[str(FAKE_REAL_MCP)],
                                env={**os.environ, "FAKE_REAL_MCP_LOG": str(log), **env})
 
     async def main():
