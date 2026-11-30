@@ -7,7 +7,7 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Suite | What it proves | Where | Needs | Latest result |
 |---|---|---|---|---|
 | CI (T-05) | The three repo checks, the core offline suite, the window-shell offline suite, and the shell offline suite on every push and pull request | [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) | GitHub Actions | Extended 2026-11-29 for T-31 shell tests |
-| App shell, offline | The product window's Pusher, expose surface, page addresses (no `?`/`#`), demo Session, editor metadata reads, CSP on product pages, non-navigating markdown links, and the file:// navigation allowlist | [`shell/tests`](../../shell/tests/) | [`shell/requirements.txt`](../../shell/requirements.txt); Node for the markdown safety script | 28 of 28 on Linux (2026-11-29) |
+| App shell, offline | The product window's Pusher, expose surface (including `undo`), page addresses (no `?`/`#`), demo Session, durable data root wiring, editor metadata reads, CSP on product pages, non-navigating markdown links, and the file:// navigation allowlist | [`shell/tests`](../../shell/tests/) | [`shell/requirements.txt`](../../shell/requirements.txt); Node for the markdown safety script | 31 of 31 on Linux (2026-11-29) |
 | Config contract | Endpoint profiles and policies match our schemas; bad configs, including every way to add a fallback, are rejected | [`tools/validate_config.py`](../../tools/validate_config.py) | `jsonschema` | 30 of 30 (2026-11-27) |
 | Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
@@ -306,6 +306,7 @@ The window talks to the core in AG-UI events (T-04), so these prove the approval
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
 | `test_shell_demo_session_numbers_events_and_pauses_on_a_change` | Offline demo Session streams numbered events, pauses on a write, refuses a second message and a second answer to the same card, then writes once on approve | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_shell_demo_propose_approve_write_undo_through_expose` | Propose → approve → write → `undo` via the chat expose list; durable snapshot marked reverted; second undo refused | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), Desktop confirmation prep | Pass |
 
 ### Navigation allowlist and page CSP: `shell/tests/test_navigation.py`, `shell/tests/test_chat_page_policy.py`
 
@@ -325,7 +326,9 @@ The window talks to the core in AG-UI events (T-04), so these prove the approval
 |---|---|---|---|
 | `test_shell_page_bridge_with_an_object_lets_a_crafted_call_reach_the_ledger` | Positive control (R-16): a `js_api` object holding the app lets a crafted call approve with no click | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 | `test_shell_chat_page_address_has_no_query_or_fragment` | Product chat `file://` addresses have no `?` or `#`; settings go through the bridge (B-03) | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
-| `test_shell_page_bridge_with_exposed_functions_reaches_nothing_else` | Exposed functions only: crafted paths reach nothing; `ping` still answers | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_shell_page_bridge_with_exposed_functions_reaches_nothing_else` | Chat expose is exactly ready/ping/send/respond/undo/mark/finish; crafted paths reach nothing; `ping` still answers | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_shell_undo_expose_refuses_unknown_change` | After Session start, exposed `undo` refuses an unknown `change_id` with a plain reason (no app object) | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), row 36 | Pass |
+| `test_shell_build_session_wires_durable_data_root` | `build_session` passes `--data-root` / `--file-key` into Session and wires `mcp` for undo | Desktop confirmation prep, row 51 | Pass |
 | `test_shell_editor_page_address_has_no_query_or_fragment` | Product editor addresses have no `?` or `#` (B-03) | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
 | `test_shell_editor_page_functions_reach_nothing_else` | Editor expose surface is exactly ready/ping/mark/refresh/finish; crafted calls reach nothing | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 
@@ -434,6 +437,7 @@ Step 4's first Windows run passed its strict-page check with 555 blocked reports
 | 2026-11-29 | Core, offline | Cloud session (Linux) | Same; Python 3.12 | 136 of 136 | Forward writes also fail-close on non-raising MCP error payloads (same helper as undo). 3 live skipped |
 | 2026-11-29 | App shell, offline | Cloud session (Linux) | pywebview 6.2.1 (dispatcher only), same Pydantic AI packages; interface build marked 18.2.0 / DOMPurify 3.4.18 / Monaco 0.57.0 | 18 of 18 | T-31: Pusher, expose surface, page addresses, demo Session, editor metadata. No WebView2 claim |
 | 2026-11-29 | App shell, offline | Cloud session (Linux) | Same; Node marked 18.2.0 for the markdown safety script | 28 of 28 | After WebView navigation hardening: CSP on all product pages, non-navigating markdown links, file:// allowlist + load-time click guard |
+| 2026-11-29 | App shell, offline | Cloud session (Linux) | Same Pydantic AI packages; pywebview 6.2.1 dispatcher only | 31 of 31 | Shell expose adds `undo`; durable `--data-root` / `--file-key` / `mcp` wiring; invent-shape fake persists measures for drift. No WebView2 claim |
 | 2026-11-29 | Window shell, offline | Cloud session (Linux) | Same window-shell packages | 39 of 39 | Reconfirmed while adding CI (T-05) |
 | 2026-11-29 | CI workflow | GitHub Actions | Python 3.13 | Added | T-05: checks.yml runs config/links/catalog, core pytest, window-shell pytest on push and PR |
 | 2026-11-29 | Window shell, step 4 | Windows machine | pywebview 6.2.1, WebView2 158; the step 4 pages as built | 5 of 6 runs passed | Every automatic run on both pages, normal and strict, and our page's hands-on run. assistant-ui's hands-on run recorded only a click on Finish. The strict runs' 555 and 2 blocked reports passed a check that didn't count them (B-07) |
