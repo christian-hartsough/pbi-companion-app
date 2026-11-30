@@ -46,7 +46,7 @@ def _log(entry: dict[str, Any]) -> None:
 
 
 @server.tool(description="Read or change measures. operation: list, get, create, update or delete.")
-def measure_operations(
+async def measure_operations(
     operation: Literal["list", "get", "create", "update", "delete"],
     name: str | None = None,
     expression: str | None = None,
@@ -60,6 +60,10 @@ def measure_operations(
         # An expected failure the server reports on purpose, so the agent can see why and adapt.
         # (MCP SDK 2.x hides the text of unexpected exceptions from the client: a safe default.)
         raise ToolError("Measure 'Broken' is locked by another editor.")
+    if name == "Slow":
+        # Test-only: a write that hangs so the checkpoint timeout can mark the snapshot failed (B-09).
+        await anyio.sleep(60)
+        return {"ok": True, "operation": operation, "name": name}
     _log({"kind": "write", "operation": operation, "name": name, "expression": expression, "table": table})
     return {"ok": True, "operation": operation, "name": name}
 
