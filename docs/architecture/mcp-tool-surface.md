@@ -121,9 +121,10 @@ Two runs: the first, and a hands-on rerun. The reports keep key names and list l
   - You added a measure in Desktop and clicked Refresh. The app's existing connection still read 16 measures; a new connection, opened 0.17 s later, read 17.
   - A reconnect takes 0.15 to 0.17 s, and re-reading this model's names takes 0.03 to 0.12 s more.
   - In the first run, the stale copy and the largest-group parser together hid the new measure through eight refreshes.
-  - **Why it matters for governance** (workboard T-25):
+  - **Why it matters for governance** (workboard T-25, **decided** decision log row 54):
     - an approval card's "what this will break" list, and the AI's own reads, can miss edits you made in Desktop;
     - a change approved against a stale view can overwrite an edit you made in Desktop since.
+  - **Policy:** the app reconnects before every snapshot, undo, and impact read (`ConnectionHolder.ensure_fresh`). Live Desktop proof of that freshness is still Windows.
 
 ## 7. Still open
 

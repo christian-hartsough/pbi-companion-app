@@ -1,0 +1,247 @@
+"""T-25: reconnect policy on the connection holder (decision log row 54, B-04).
+
+Offline only: Contoso fake in Microsoft's request shape. Proves the policy hooks, not live Desktop.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastmcp.client.transports import StdioTransport
+from pydantic_ai.mcp import MCPToolset
+
+from companion.powerbi.connection import (
+    DEFAULT_RECONNECT_REASONS,
+    ConnectionHolder,
+    connection_names,
+    connection_string_for_hint,
+    mcp_call,
+)
+from companion.powerbi.policy import PowerBIGovernance
+from rig.fake_real_mcp import AUTOCONNECT_NAME, PORT
+
+pytestmark = pytest.mark.anyio
+
+FAKE = Path(__file__).resolve().parents[1] / "rig" / "fake_real_mcp.py"
+CONTOSO_STRING = f"Data Source=localhost:{PORT}"
+
+
+def _toolset(log: Path, *, desktop: Path | None = None, autoconnect: bool = True) -> MCPToolset:
+    env = {**os.environ, "FAKE_REAL_MCP_LOG": str(log)}
+    if autoconnect:
+        env["FAKE_REAL_MCP_AUTOCONNECT"] = "1"
+    if desktop is not None:
+        env["FAKE_REAL_MCP_DESKTOP_FILE"] = str(desktop)
+    return MCPToolset(StdioTransport(command=sys.executable, args=[str(FAKE)], env=env))
+
+
+async def _measure_names(mcp: MCPToolset, table: str = "Sales") -> set[str]:
+    result = await mcp.direct_call_tool(
+        "measure_operations",
+        {"request": {"operation": "List", "filter": {"tableNames": [table]}}},
+    )
+    data = (result or {}).get("data") if isinstance(result, dict) else None
+    names: set[str] = set()
+    if isinstance(data, list):
+        for group in data:
+            if isinstance(group, dict) and "measures" in group:
+                for item in group["measures"] or []:
+                    if isinstance(item, dict) and item.get("name"):
+                        names.add(str(item["name"]))
+            elif isinstance(group, dict) and group.get("name"):
+                names.add(str(group["name"]))
+    return names
+
+
+def test_default_policy_covers_snapshot_undo_impact_only():
+    assert DEFAULT_RECONNECT_REASONS == frozenset({"snapshot", "undo", "impact"})
+    holder = ConnectionHolder(call=mcp_call(object()))  # call unused: policy only
+    assert holder.requires_reconnect("snapshot")
+    assert holder.requires_reconnect("undo")
+    assert holder.requires_reconnect("impact")
+    assert not holder.requires_reconnect("ai_turn")
+    assert not holder.requires_reconnect("approval_card")
+    assert not holder.requires_reconnect("desktop_signal")
+
+
+def test_connection_string_for_hint_picks_matching_window():
+    instances = [
+        {"parentWindowTitle": "Other - Power BI Desktop", "connectionString": "Data Source=localhost:1"},
+        {"parentWindowTitle": "Contoso Sales - Power BI Desktop", "port": 51234},
+    ]
+    string, seen = connection_string_for_hint(instances, "Contoso Sales")
+    assert string == "Data Source=localhost:51234" and seen == 2
+    by_port, _ = connection_string_for_hint([], "x", port=9)
+    assert by_port == "Data Source=localhost:9"
+
+
+async def test_ensure_fresh_skips_reasons_outside_the_policy(tmp_path):
+    log = tmp_path / "pbi.jsonl"
+    mcp = _toolset(log)
+    async with mcp:
+        holder = ConnectionHolder(call=mcp_call(mcp), connection_string=CONTOSO_STRING,
+                                  pinned=AUTOCONNECT_NAME, file_hint="Contoso Sales")
+        skipped = await holder.ensure_fresh("ai_turn")
+        assert skipped["reconnected"] is False and skipped["skipped"] is True
+        assert any(e.get("event") == "ensure_fresh_skipped" for e in holder.log)
+        # Positive control: no Disconnect reached the fake for the skipped reason.
+        if log.exists():
+            seen = [json.loads(line) for line in log.read_text().splitlines() if line.strip()]
+            assert not any(e.get("operation") == "Disconnect" for e in seen)
+        else:
+            assert holder.log  # holder recorded the skip even with an empty server log
+
+
+async def test_ensure_fresh_reconnects_for_snapshot_and_sees_desktop_edit(tmp_path):
+    desktop = tmp_path / "desktop.json"
+    log = tmp_path / "pbi.jsonl"
+    mcp = _toolset(log, desktop=desktop)
+    gov = PowerBIGovernance(pinned_connection=AUTOCONNECT_NAME)
+    async with mcp:
+        holder = ConnectionHolder(
+            call=mcp_call(mcp),
+            connection_string=CONTOSO_STRING,
+            pinned=AUTOCONNECT_NAME,
+            file_hint="Contoso Sales",
+            on_pinned=lambda name: setattr(gov, "pinned_connection", name),
+        )
+        gov.connection_holder = holder
+        before = await _measure_names(mcp)
+        desktop.write_text(json.dumps({"Sales": ["Desktop Only"]}), encoding="utf-8")
+        same = await _measure_names(mcp)
+        assert "Desktop Only" not in same and len(same) == len(before)
+
+        fresh = await holder.ensure_fresh("snapshot")
+        assert fresh["reconnected"] is True and fresh["pinned"]
+        assert gov.pinned_connection == holder.pinned
+        assert holder.pinned != AUTOCONNECT_NAME  # Connect assigned a new name
+        after = await _measure_names(mcp)
+        assert "Desktop Only" in after
+
+        ops = [json.loads(line).get("operation") for line in log.read_text().splitlines() if line.strip()]
+        # After the initial Lists: Disconnect → Connect → ListConnections (and the List that reads measures).
+        assert "Disconnect" in ops and ops.count("Connect") >= 1
+
+
+async def test_ensure_fresh_impact_and_undo_reasons_reconnect(tmp_path):
+    log = tmp_path / "pbi.jsonl"
+    mcp = _toolset(log)
+    async with mcp:
+        holder = ConnectionHolder(call=mcp_call(mcp), connection_string=CONTOSO_STRING,
+                                  pinned=AUTOCONNECT_NAME, file_hint="Contoso Sales")
+        for reason in ("undo", "impact"):
+            result = await holder.ensure_fresh(reason)
+            assert result["reconnected"] is True
+            assert result["reason"] == reason
+        assert [e["reason"] for e in holder.log if e.get("event") == "ensure_fresh"] == ["undo", "impact"]
+
+
+async def test_checkpoint_snapshot_path_calls_ensure_fresh(tmp_path):
+    """GovernedToolset reconnects before the pre-change snapshot when a holder is attached."""
+    from companion.agent import make_agent
+    from companion.endpoint import build_model
+    from companion.governance import GovernanceHooks, GovernedToolset
+    from rig.fake_anthropic import FakeAnthropic, Turn, text, tool_use
+    from rig.scenario import BASE_PROFILE
+
+    create_args = {
+        "request": {
+            "operation": "Create",
+            "definitions": [{
+                "name": "T25 Probe",
+                "tableName": "Sales",
+                "expression": "1",
+            }],
+        },
+    }
+    turns = (
+        Turn(blocks=[tool_use("toolu_t25", "measure_operations", create_args)], stop_reason="tool_use"),
+        Turn(blocks=[text("Created.")]),
+    )
+    log = tmp_path / "pbi.jsonl"
+    mcp = _toolset(log)
+    gov = PowerBIGovernance(mode="auto_approve", pinned_connection=AUTOCONNECT_NAME)
+    async with mcp:
+        holder = ConnectionHolder(call=mcp_call(mcp), connection_string=CONTOSO_STRING,
+                                  pinned=AUTOCONNECT_NAME, file_hint="Contoso Sales",
+                                  on_pinned=lambda n: setattr(gov, "pinned_connection", n))
+        gov.connection_holder = holder
+        gov.configure_store(tmp_path / "data", file_key="contoso")
+        wrapped = GovernedToolset(wrapped=mcp, gov=gov)
+        with FakeAnthropic(*turns) as api:
+            model, settings = build_model(BASE_PROFILE, base_url_override=api.base_url)
+            agent = make_agent(model, wrapped, settings, hooks=GovernanceHooks(gov=gov),
+                               mode="auto_approve")
+            async with agent:
+                result = await agent.run("create a probe measure")
+            assert result.output
+        assert any(e.get("event") == "ensure_fresh" and e.get("reason") == "snapshot" for e in holder.log)
+        assert gov.snapshots and gov.snapshots[0]["tool"] == "measure_operations"
+
+
+async def test_session_undo_path_calls_ensure_fresh(tmp_path):
+    from companion.agent import build_agent
+    from companion.endpoint import build_model
+    from companion.session import Session
+    from rig.fake_anthropic import FakeAnthropic, Turn, text, tool_use
+    from rig.scenario import BASE_PROFILE
+
+    create = {
+        "request": {
+            "operation": "Create",
+            "definitions": [{
+                "name": "Undo Fresh",
+                "tableName": "Sales",
+                "expression": "2",
+            }],
+        },
+    }
+    turns = (
+        Turn(blocks=[text("Creating. "), tool_use("toolu_1", "measure_operations", create)],
+             stop_reason="tool_use"),
+        Turn(blocks=[text("Done.")]),
+    )
+    log = tmp_path / "pbi.jsonl"
+    with FakeAnthropic(*turns) as api:
+        gov = PowerBIGovernance(pinned_connection=AUTOCONNECT_NAME)
+        model, settings = build_model(BASE_PROFILE, base_url_override=api.base_url)
+        toolset = _toolset(log)
+        holder = ConnectionHolder(
+            call=mcp_call(toolset),
+            connection_string=CONTOSO_STRING,
+            pinned=AUTOCONNECT_NAME,
+            file_hint="Contoso Sales",
+            on_pinned=lambda n: setattr(gov, "pinned_connection", n),
+        )
+        gov.connection_holder = holder
+        session = Session(build_agent(model, settings, toolset, gov), gov,
+                          data_root_path=tmp_path / "data", file_key="contoso", mcp=toolset,
+                          connection_holder=holder)
+        session.start(wait_s=60)
+        try:
+            assert session.send("Create Undo Fresh") == {"ok": True}
+            # Wait for approval card.
+            import time
+            deadline = time.time() + 30
+            while time.time() < deadline and session.waiting is None:
+                time.sleep(0.02)
+            assert session.waiting is not None
+            card = session.waiting
+            assert session.respond(card["interrupt_id"], True, card["digest"]) == {"ok": True}
+            assert session.idle.wait(30)
+            change_id = session.gov.snapshots[0]["change_id"]
+            holder.log.clear()  # isolate undo-path reconnects
+            assert session.undo(change_id) == {"ok": True, "change_id": change_id}
+            assert any(e.get("event") == "ensure_fresh" and e.get("reason") == "undo" for e in holder.log)
+        finally:
+            session.close()
+
+
+def test_connection_names_helper():
+    assert connection_names({"data": [{"connectionName": "A"}, {"connectionName": "B"}]}) == ["A", "B"]
+    assert connection_names([{"connectionName": "Only"}]) == ["Only"]

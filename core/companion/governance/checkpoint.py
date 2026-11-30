@@ -108,6 +108,8 @@ class Governance(ABC):
     # Test-only before-state override. Production call_tool never reads or writes this field;
     # concurrent writes pass before as a local parameter into take_snapshot (B-08).
     injected_before: list[dict[str, Any]] | None = None
+    # App-managed Desktop connection (row 28). When set, T-25 reconnects before snapshot (row 54).
+    connection_holder: Any | None = None
 
     def configure_store(self, root: Path | str, *, file_key: str | None = None) -> SnapshotStore:
         """Attach a durable snapshot store under the app data root."""
@@ -253,6 +255,9 @@ class GovernedToolset(WrapperToolset[Any]):
                     outcome("refused", problem)
                     raise ToolFailed(f"Change not applied: {problem}.")
             try:
+                # T-25: fresh model copy before the pre-change read / snapshot (row 54).
+                if gov.connection_holder is not None:
+                    await gov.connection_holder.ensure_fresh("snapshot")
                 # Per-call before-state (never a shared Governance field — B-08).
                 before: list[dict[str, Any]] | None = None
                 if gov.injected_before is not None:
