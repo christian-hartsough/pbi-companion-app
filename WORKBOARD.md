@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 0, closing blockers ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-11-29 (T-30 Bugbot B-08–B-11)
+- **Last updated:** 2026-11-29 (T-33 product MCP wiring)
 
 ## How to use this board
 
@@ -29,7 +29,6 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 | ID | Task | Pri | Status | Needs | Links |
 |---|---|---|---|---|---|
-| T-30 | Core: a snapshot and undo store (decision log rows 26 to 28 and 31), and the audit log on disk with redaction levels. The checkpoint already takes a fail-closed snapshot and records paired events, in memory | P1 | Done | | [Brief §9 to §11](docs/enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) |
 | T-27 | Ready the repo to go public as a demo (decision log row 44). A landing README for public readers: what it is, what's worth a look, its status and how to run it. The files no longer refer to any earlier work (decision log row 45), but older commits still do, so choose how it goes public: a fresh public repo from a clean snapshot, or this one with its history rewritten. Screenshots once the app runs | P1 | Todo | Your choice of how it goes public | [Row 44](docs/decisions.md) |
 | T-03 | Tag every feature in the feature list as v1, later or cut | P1 | Todo | | [Feature list](docs/feature-list.md) |
 | T-26 | Accessibility of the interface: keyboard and screen reader use of the chat page, the approval cards and the DAX editor. First an automated scan in the headless check (axe-core 4.14.0, dev-only, MPL-2.0), then a pass with Windows Narrator. Not part of the D-22 comparison: the approval card is our own component on either page | P2 | Todo | Your go-ahead to add axe-core as a dev-only dependency | [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md) |
@@ -76,6 +75,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-29 | **T-25:** reconnect policy decided and wired — before every snapshot, undo, and impact read (`ConnectionHolder` in core). Offline tests prove the hooks; live Desktop freshness still Windows | [connection.py](core/companion/powerbi/connection.py), decision log row 54 |
 | 2026-11-29 | **T-30 Bugbot high (B-08–B-11):** per-call before-state, pending/failed/applied write lifecycle, undo reverse/mark/audit contract, protected 50-cap eviction. 136 offline tests | [Session note](docs/brainstorm/sessions/2026-11-29-t30-bugbot-high.md), decision log row 52 |
 | 2026-11-29 | **T-32:** chat shell exposes `undo`; `build_session` wires durable `data_root` / `file_key` and `mcp` for reverse writes. 31 shell offline tests. History UI still phase 4; real MCP binary still Windows-only | [Session note](docs/brainstorm/sessions/2026-11-29-shell-undo-expose.md), decision log row 53 |
+| 2026-11-29 | **T-33:** product chat Session selects Contoso fake or Microsoft's pinned MCP (`--pbi real`); soft Connect-on-start (miss keeps MCP up; send retries; Connect errors refuse cleanly); editor uses the same core launcher. 39 shell / 153 core offline tests. Starting the binary and Desktop proof remain Windows-only | [Session note](docs/brainstorm/sessions/2026-11-29-t33-product-mcp-wiring.md), decision log row 55 |
 
 ## 2. Decisions waiting
 
@@ -178,6 +178,7 @@ When `core/` changed, also `cd core && python -m pytest`.
 
 ## 6. Session notes
 
+- [2026-11-29: T-33 product MCP wiring](docs/brainstorm/sessions/2026-11-29-t33-product-mcp-wiring.md)
 - [2026-11-29: T-25 reconnect policy](docs/brainstorm/sessions/2026-11-29-t25-reconnect-policy.md)
 - [2026-11-29: T-29 real-shape MCP fake in the rig](docs/brainstorm/sessions/2026-11-29-t29-real-mcp-rig.md)
 - [2026-11-29: CI gates and Cursor practices](docs/brainstorm/sessions/2026-11-29-ci-and-cursor-practices.md)

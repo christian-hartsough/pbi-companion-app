@@ -73,5 +73,6 @@ Versions are exact in [`requirements.txt`](requirements.txt). An upgrade is deli
 |---|---|
 | Pinning the settings sources fastmcp reads from the environment | Workboard T-21 |
 | ~~Keeping the server's view of the model current~~ **Done (T-25 / row 54):** reconnect before snapshot, undo, impact | Live Desktop proof still Windows |
+| ~~Product Session wiring for Microsoft's pinned server~~ **Done (T-33 / row 55)** in [`shell/`](../shell/README.md) (`--pbi real`); Session Connects when unpinned | Starting the binary + Desktop proof still Windows |
 | Impact notices on deletes, and the second prompt for risky changes | Workboard T-22 and T-23 |
 | DPAPI-encrypted secret files (`dpapi:`), and a live image-input probe on the capability card | Later; `dpapi:` refuses clearly today |
