@@ -86,13 +86,16 @@ def test_shell_page_bridge_with_exposed_functions_reaches_nothing_else(app):
     assert window.answers and "value: '1'" in window.answers[-1]
 
 
-def test_shell_undo_expose_refuses_unknown_change_without_starting(app):
-    """Undo is on the expose list; a missing/unstarted session returns a plain refusal (no app object)."""
-    functions = {f.__name__: f for f in page_functions(app)}
-    result = functions["undo"]("no-such-change")
-    assert isinstance(result, dict)
-    assert result["ok"] is False
-    assert isinstance(result.get("reason"), str) and result["reason"]
+def test_shell_undo_expose_refuses_unknown_change(app):
+    """Exposed undo returns a plain refusal for an unknown change_id (started session; no app object)."""
+    app.session.start(wait_s=60)
+    try:
+        functions = {f.__name__: f for f in page_functions(app)}
+        result = functions["undo"]("no-such-change")
+        assert isinstance(result, dict)
+        assert result == {"ok": False, "reason": "change not found for this file"}
+    finally:
+        app.session.close()
 
 
 def test_shell_build_session_wires_durable_data_root(tmp_path: Path):
