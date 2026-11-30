@@ -484,3 +484,46 @@ def test_session_skips_connect_on_start_when_already_pinned(tmp_path):
             assert not any(e.get("event") == "connect" for e in holder.log)
         finally:
             session.close()
+
+
+def test_session_connect_miss_keeps_mcp_alive_and_retries_on_send(tmp_path):
+    """Bugbot: Connect miss must not tear down MCP; send retries after Desktop becomes findable."""
+    from companion.agent import build_agent
+    from companion.endpoint import build_model
+    from companion.session import Session
+    from rig.fake_anthropic import FakeAnthropic, Turn, text
+    from rig.scenario import BASE_PROFILE
+
+    log = tmp_path / "pbi.jsonl"
+    # No connection_string + unmatched hint → ListLocalInstances finds nothing.
+    with FakeAnthropic(Turn(blocks=[text("Hello.")])) as api:
+        gov = PowerBIGovernance(pinned_connection=None)
+        model, settings = build_model(BASE_PROFILE, base_url_override=api.base_url)
+        toolset = _toolset(log, autoconnect=False)
+        holder = ConnectionHolder(
+            call=mcp_call(toolset),
+            connection_string=None,
+            pinned=None,
+            file_hint="Missing Model",
+            on_pinned=lambda n: setattr(gov, "pinned_connection", n),
+        )
+        gov.connection_holder = holder
+        session = Session(build_agent(model, settings, toolset, gov), gov,
+                          data_root_path=tmp_path / "data", file_key="contoso", mcp=toolset,
+                          connection_holder=holder)
+        session.start(wait_s=60)
+        try:
+            assert session._start_error is None  # MCP stayed up
+            assert holder.pinned is None
+            assert session._connect_error and "Missing Model" in session._connect_error
+            refused = session.send("hi")
+            assert refused["ok"] is False and "Missing Model" in refused["reason"]
+            # Desktop "opened": point at Contoso and retry — Connect must succeed without restart.
+            holder.file_hint = "Contoso Sales"
+            holder.connection_string = CONTOSO_STRING
+            assert session.send("hi") == {"ok": True}
+            assert holder.pinned is not None
+            assert session._connect_error is None
+            assert session.idle.wait(30)
+        finally:
+            session.close()

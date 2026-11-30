@@ -121,6 +121,7 @@ class Session:
         self._started = threading.Event()
         self._stop: asyncio.Event | None = None
         self._start_error: BaseException | None = None
+        self._connect_error: str | None = None  # soft Connect miss; MCP stays up for retry (Bugbot)
         self._reverted: list[dict[str, Any]] = []  # append-only history notes for undos
 
         root = Path(data_root_path) if data_root_path is not None else None
@@ -173,19 +174,43 @@ class Session:
         try:
             async with self.agent:  # starts the MCP server once, for the whole conversation
                 # App-managed Connect (row 28): when the holder has no pin yet (real Microsoft server),
-                # connect before the window can send. Contoso fake pre-pins / autoconnects, so it skips.
+                # try once before the window can send. Contoso fake pre-pins / autoconnects, so it skips.
+                # A miss must not tear down the MCP child — Desktop may open later; send retries Connect.
                 if self.connection_holder is not None and self.connection_holder.pinned is None:
-                    found = await self.connection_holder.connect()
-                    if not found.get("pinned"):
-                        raise RuntimeError(
-                            f"no open Power BI Desktop model matched "
-                            f"{self.connection_holder.file_hint!r}; open the model and retry")
+                    await self._ensure_desktop_connection()
                 self.start_s = round(time.perf_counter() - started, 2)
                 self._started.set()
                 await self._stop.wait()
         except BaseException as error:  # reported to whoever waits on start
             self._start_error = error
             self._started.set()
+
+    async def _ensure_desktop_connection(self) -> str | None:
+        """Connect when the holder has no pin. Returns a refusal reason, or None when pinned.
+
+        Soft on miss: leave the MCP server running so the person can open Desktop and try again.
+        """
+        holder = self.connection_holder
+        if holder is None or holder.pinned is not None:
+            self._connect_error = None
+            return None
+        found = await holder.connect()
+        if found.get("pinned"):
+            self._connect_error = None
+            return None
+        reason = (f"no open Power BI Desktop model matched {holder.file_hint!r}; "
+                  "open the model and try again")
+        self._connect_error = reason
+        self.outbox.put({"type": "RUN_ERROR", "message": reason[:300],
+                         "timestamp": int(time.time() * 1000)})
+        return reason
+
+    def _require_desktop_connection(self) -> str | None:
+        """Sync wrapper: retry Connect if still unpinned. Refusal reason or None."""
+        if self.connection_holder is None or self.connection_holder.pinned is not None:
+            return None
+        future = asyncio.run_coroutine_threadsafe(self._ensure_desktop_connection(), self._loop)
+        return future.result(30)
 
     # What the window can ask for -------------------------------------------------------------------------------
 
@@ -198,6 +223,8 @@ class Session:
             return self._refuse("send", str(error)[:200])
         if not started:
             return self._refuse("send", "the core is still starting")
+        if reason := self._require_desktop_connection():
+            return self._refuse("send", reason)
         with self._lock:
             if self.busy:
                 return self._refuse("send", "a reply is still running")

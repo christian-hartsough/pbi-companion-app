@@ -1,7 +1,8 @@
 # 2026-11-29: Product MCP wiring into chat Session (T-33)
 
-- **Outcome:** Chat `--profile` can use Microsoft's pinned MCP server (`--pbi real`) with app-managed Connect via `ConnectionHolder`. Contoso fake remains the default for offline/CI (`--pbi fake`, `--demo`). Decision log row 55. **39 shell / 151 core offline tests** on Linux. **No Desktop / WebView2 / real-binary claim.**
+- **Outcome:** Chat `--profile` can use Microsoft's pinned MCP server (`--pbi real`) with app-managed Connect via `ConnectionHolder`. Contoso fake remains the default for offline/CI (`--pbi fake`, `--demo`). Decision log row 55. **39 shell / 152 core offline tests** on Linux. **No Desktop / WebView2 / real-binary claim.**
 - **Workboard:** T-33 (Desktop confirmation prep after T-25 / T-32).
+- **Bugbot:** Connect miss no longer kills the Session/MCP child; `send` retries Connect after Desktop opens.
 
 ## What landed
 
@@ -9,9 +10,9 @@
 |---|---|
 | `shell/pbi_backend.py` | Selects Contoso fake vs `companion.powerbi.server` toolset + holder |
 | `shell/chat.py` | `--pbi`, `--file`, `--port`, `--mcp-node-modules`; `build_session` uses the backend |
-| `companion/session.py` | Connects when `holder.pinned is None` after the MCP child starts (row 28) |
+| `companion/session.py` | Soft Connect when unpinned; miss keeps MCP up; `send` retries (row 28) |
 | `shell/editor.py` | Real source uses the same core launcher (no spike `probe_real_mcp` import) |
-| Offline tests | Wiring switch, license refusal, Connect-on-start / skip-when-pinned |
+| Offline tests | Wiring switch, license refusal, Connect-on-start / skip-when-pinned / miss-and-retry |
 
 ## How to run on Windows (not proven here)
 
