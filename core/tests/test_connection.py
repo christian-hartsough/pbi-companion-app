@@ -417,3 +417,155 @@ async def test_checkpoint_rebinds_connection_name_after_reconnect(tmp_path):
         creates = [e for e in seen if e.get("tool") == "measure_operations"
                    and str(e.get("operation") or "").lower() == "create"]
         assert creates and creates[0].get("connectionName") == holder.pinned
+
+
+def test_session_connects_on_start_when_holder_has_no_pin(tmp_path):
+    """Product real-MCP path: Session Connects once the child process is up (row 28). Offline Contoso."""
+    from companion.agent import build_agent
+    from companion.endpoint import build_model
+    from companion.session import Session
+    from rig.fake_anthropic import FakeAnthropic
+    from rig.scenario import BASE_PROFILE
+
+    log = tmp_path / "pbi.jsonl"
+    with FakeAnthropic() as api:
+        gov = PowerBIGovernance(pinned_connection=None)
+        model, settings = build_model(BASE_PROFILE, base_url_override=api.base_url)
+        toolset = _toolset(log, autoconnect=False)
+        holder = ConnectionHolder(
+            call=mcp_call(toolset),
+            connection_string=CONTOSO_STRING,
+            pinned=None,
+            file_hint="Contoso Sales",
+            on_pinned=lambda n: setattr(gov, "pinned_connection", n),
+        )
+        gov.connection_holder = holder
+        session = Session(build_agent(model, settings, toolset, gov), gov,
+                          data_root_path=tmp_path / "data", file_key="contoso", mcp=toolset,
+                          connection_holder=holder)
+        session.start(wait_s=60)
+        try:
+            assert holder.pinned is not None
+            assert gov.pinned_connection == holder.pinned
+            assert any(e.get("event") == "connect" for e in holder.log)
+            seen = [json.loads(line) for line in log.read_text().splitlines() if line.strip()]
+            assert any(str(e.get("operation") or "").lower() == "connect" for e in seen)
+        finally:
+            session.close()
+
+
+def test_session_skips_connect_on_start_when_already_pinned(tmp_path):
+    """Contoso fake / pre-pinned path: no second Connect at Session start."""
+    from companion.agent import build_agent
+    from companion.endpoint import build_model
+    from companion.session import Session
+    from rig.fake_anthropic import FakeAnthropic
+    from rig.scenario import BASE_PROFILE
+
+    log = tmp_path / "pbi.jsonl"
+    with FakeAnthropic() as api:
+        gov = PowerBIGovernance(pinned_connection=AUTOCONNECT_NAME)
+        model, settings = build_model(BASE_PROFILE, base_url_override=api.base_url)
+        toolset = _toolset(log, autoconnect=True)
+        holder = ConnectionHolder(
+            call=mcp_call(toolset),
+            connection_string=CONTOSO_STRING,
+            pinned=AUTOCONNECT_NAME,
+            file_hint="Contoso Sales",
+            on_pinned=lambda n: setattr(gov, "pinned_connection", n),
+        )
+        gov.connection_holder = holder
+        session = Session(build_agent(model, settings, toolset, gov), gov,
+                          data_root_path=tmp_path / "data", file_key="contoso", mcp=toolset,
+                          connection_holder=holder)
+        session.start(wait_s=60)
+        try:
+            assert holder.pinned == AUTOCONNECT_NAME
+            assert not any(e.get("event") == "connect" for e in holder.log)
+        finally:
+            session.close()
+
+
+def test_session_connect_miss_keeps_mcp_alive_and_retries_on_send(tmp_path):
+    """Bugbot: Connect miss must not tear down MCP; send retries after Desktop becomes findable."""
+    from companion.agent import build_agent
+    from companion.endpoint import build_model
+    from companion.session import Session
+    from rig.fake_anthropic import FakeAnthropic, Turn, text
+    from rig.scenario import BASE_PROFILE
+
+    log = tmp_path / "pbi.jsonl"
+    # No connection_string + unmatched hint → ListLocalInstances finds nothing.
+    with FakeAnthropic(Turn(blocks=[text("Hello.")])) as api:
+        gov = PowerBIGovernance(pinned_connection=None)
+        model, settings = build_model(BASE_PROFILE, base_url_override=api.base_url)
+        toolset = _toolset(log, autoconnect=False)
+        holder = ConnectionHolder(
+            call=mcp_call(toolset),
+            connection_string=None,
+            pinned=None,
+            file_hint="Missing Model",
+            on_pinned=lambda n: setattr(gov, "pinned_connection", n),
+        )
+        gov.connection_holder = holder
+        session = Session(build_agent(model, settings, toolset, gov), gov,
+                          data_root_path=tmp_path / "data", file_key="contoso", mcp=toolset,
+                          connection_holder=holder)
+        session.start(wait_s=60)
+        try:
+            assert session._start_error is None  # MCP stayed up
+            assert holder.pinned is None
+            assert session._connect_error and "Missing Model" in session._connect_error
+            # Connect miss must not emit RUN_ERROR (page would clear composer busy — Bugbot).
+            assert not any(i["event"].get("type") == "RUN_ERROR" for i in session.outbox.after(0))
+            refused = session.send("hi")
+            assert refused["ok"] is False and "Missing Model" in refused["reason"]
+            assert not any(i["event"].get("type") == "RUN_ERROR" for i in session.outbox.after(0))
+            # Desktop "opened": point at Contoso and retry — Connect must succeed without restart.
+            holder.file_hint = "Contoso Sales"
+            holder.connection_string = CONTOSO_STRING
+            assert session.send("hi") == {"ok": True}
+            assert holder.pinned is not None
+            assert session._connect_error is None
+            assert session.idle.wait(30)
+        finally:
+            session.close()
+
+
+def test_session_send_refuses_when_connect_raises(tmp_path):
+    """Bugbot: Connect exceptions must become a plain send refusal, not escape to the page."""
+    from companion.agent import build_agent
+    from companion.endpoint import build_model
+    from companion.session import Session
+    from rig.fake_anthropic import FakeAnthropic
+    from rig.scenario import BASE_PROFILE
+
+    log = tmp_path / "pbi.jsonl"
+    with FakeAnthropic() as api:
+        gov = PowerBIGovernance(pinned_connection=None)
+        model, settings = build_model(BASE_PROFILE, base_url_override=api.base_url)
+        toolset = _toolset(log, autoconnect=False)
+
+        async def boom(tool: str, args: dict[str, Any]) -> Any:
+            raise RuntimeError("MCP connect blew up")
+
+        holder = ConnectionHolder(
+            call=boom,
+            connection_string=CONTOSO_STRING,
+            pinned=None,
+            file_hint="Contoso Sales",
+            on_pinned=lambda n: setattr(gov, "pinned_connection", n),
+        )
+        gov.connection_holder = holder
+        session = Session(build_agent(model, settings, toolset, gov), gov,
+                          data_root_path=tmp_path / "data", file_key="contoso", mcp=toolset,
+                          connection_holder=holder)
+        session.start(wait_s=60)
+        try:
+            assert session._start_error is None
+            refused = session.send("hi")
+            assert refused["ok"] is False
+            assert "could not connect" in refused["reason"]
+            assert "MCP connect blew up" in refused["reason"]
+        finally:
+            session.close()

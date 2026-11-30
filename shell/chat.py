@@ -92,10 +92,20 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="PBI Companion chat window (T-31).")
     parser.add_argument("--demo", action="store_true", help="offline stand-in Claude + Contoso fake (no key)")
     parser.add_argument("--profile", type=Path, help="endpoint profile JSON/JSONC (real Claude; needs a key)")
+    parser.add_argument("--pbi", choices=["fake", "real"], default="fake",
+                        help="Power BI backend with --profile: Contoso fake (default, offline/CI) or "
+                             "Microsoft's pinned MCP server (Windows; needs license + Desktop)")
+    parser.add_argument("--file", default="Contoso Sales",
+                        help="text in the Desktop window title for Connect (with --pbi real)")
+    parser.add_argument("--port", type=int, default=None,
+                        help="Desktop Analysis Services port; skips ListLocalInstances when set")
+    parser.add_argument("--mcp-node-modules", type=Path, default=None,
+                        help="node_modules that holds the pinned @microsoft/powerbi-modeling-mcp platform "
+                             "package (default: $PBI_MCP_NODE_MODULES or .mcp-server/node_modules)")
     parser.add_argument("--data-root", type=Path,
                         help="durable audit/snapshot root (default: %%LOCALAPPDATA%%/PBICompanion)")
     parser.add_argument("--file-key", default="default",
-                        help="binds snapshots to one Desktop model; default until Connect wiring sets it")
+                        help="binds snapshots to one Desktop model; with --pbi real, defaults to a slug of --file")
     parser.add_argument("--page", choices=["normal", "strict"], default="strict",
                         help="both product pages ship ADR-0006 CSP; strict is the default")
     parser.add_argument("--auto", action="store_true", help="page runs a two-turn conversation by itself")
@@ -120,42 +130,37 @@ def page_config(opts: argparse.Namespace) -> dict[str, Any]:
 
 def build_session(opts: argparse.Namespace) -> Any:
     from companion.governance.audit import data_root
+    from shell.pbi_backend import build_pbi_backend
 
     log_dir = Path(tempfile.mkdtemp(prefix="companion-shell-"))
     log_path = log_dir / "pbi-actions.jsonl"
     root = data_root(opts.data_root)
+    file_hint = str(getattr(opts, "file", None) or "Contoso Sales")
     file_key = str(opts.file_key or "default")
     if opts.demo or opts.profile is None:
+        # Offline demo always uses the invent-shape Contoso fake (no Microsoft binary).
         return DemoSession(log_path, words=opts.words, rate=opts.rate, markdown=True,
                            data_root_path=root, file_key=file_key)
-    # Real Claude from the profile (T-28). Power BI stays on the Contoso fake until a Windows session
-    # wires Microsoft's server binary; Connect remains app-managed (decision log row 28).
+    # Real Claude from the profile (T-28). Power BI: Contoso fake by default; --pbi real starts the
+    # pinned Microsoft server and Connect (rows 22, 28, 29). Never start that binary in the cloud.
     from companion.agent import build_agent
     from companion.endpoint import build_model
-    from companion.powerbi.policy import PowerBIGovernance
     from companion.profile import load_profile
     from companion.session import Session
-    from rig.scenario import real_pbi_toolset
 
     profile = load_profile(opts.profile)
-    from companion.powerbi.connection import ConnectionHolder, mcp_call
-    from rig.fake_real_mcp import AUTOCONNECT_NAME, PORT
-
-    gov = PowerBIGovernance(pinned_connection=AUTOCONNECT_NAME)
     model, settings = build_model(profile, resolve_secrets=True)
-    toolset = real_pbi_toolset(log_path)
-    # T-25: one holder for Contoso fake (and later the real server). Reconnect before snapshot/undo/impact.
-    holder = ConnectionHolder(
-        call=mcp_call(toolset),
-        connection_string=f"Data Source=localhost:{PORT}",
-        pinned=AUTOCONNECT_NAME,
-        file_hint=str(getattr(opts, "file", None) or "Contoso Sales"),
-        on_pinned=lambda name: setattr(gov, "pinned_connection", name),
+    backend = build_pbi_backend(
+        getattr(opts, "pbi", "fake"),
+        log_path=log_path,
+        file_hint=file_hint,
+        port=getattr(opts, "port", None),
+        file_key=file_key,
+        node_modules=getattr(opts, "mcp_node_modules", None),
     )
-    gov.connection_holder = holder
-    return Session(build_agent(model, settings, toolset, gov), gov,
-                   data_root_path=root, file_key=file_key, mcp=toolset,
-                   connection_holder=holder)
+    return Session(build_agent(model, settings, backend.toolset, backend.gov), backend.gov,
+                   data_root_path=root, file_key=backend.file_key, mcp=backend.toolset,
+                   connection_holder=backend.holder)
 
 
 def drive(app: ChatApp, window: Any, opts: argparse.Namespace, result: dict[str, Any],

@@ -39,15 +39,16 @@ from shell.pusher import Pusher  # noqa: E402
 from shell.reporter import Reporter  # noqa: E402
 from companion.session import Outbox  # noqa: E402
 
-REAL_SERVER_ARGS = ["--start", "--readonly"]
-
-
-def server_transport(source: str) -> StdioTransport:
+def server_transport(source: str, *, node_modules: Path | None = None) -> StdioTransport:
+    """Fake Contoso (offline) or Microsoft's pinned binary via companion.powerbi.server (product path)."""
     if source == "real":
-        from probe_real_mcp import find_server_binary, server_environment  # type: ignore  # Windows probe helpers
+        from companion.powerbi.server import find_server_binary, server_environment, server_transport as mcp_transport
+        from shell.pbi_backend import resolve_node_modules
+
         env = server_environment()
         env["PBI_MODELING_MCP_AUDIT_LOG_PATH"] = tempfile.mkdtemp(prefix="pbi-mcp-audit-")
-        return StdioTransport(command=str(find_server_binary()), args=REAL_SERVER_ARGS, env=env, keep_alive=False)
+        binary = find_server_binary(resolve_node_modules(node_modules))
+        return mcp_transport(binary, read_only=True, env=env)
     fake = CORE / "rig" / "fake_real_mcp.py"
     return StdioTransport(command=sys.executable, args=[str(fake)], env=dict(os.environ))
 
@@ -55,8 +56,10 @@ def server_transport(source: str) -> StdioTransport:
 class EditorCore:
     """Model reader on its own thread: start, connect, read, push; again on refresh."""
 
-    def __init__(self, source: str, file_hint: str, port: int | None = None) -> None:
+    def __init__(self, source: str, file_hint: str, port: int | None = None,
+                 node_modules: Path | None = None) -> None:
         self.source, self.file_hint, self.port = source, file_hint, port
+        self.node_modules = node_modules
         self.outbox = Outbox()
         self.summary: dict[str, Any] = {"source": source, "reads": [], "refreshes": []}
         self.reader: md.AppReader | None = None
@@ -93,7 +96,7 @@ class EditorCore:
         self._wake = asyncio.Event()
         started = time.perf_counter()
         try:
-            toolset = MCPToolset(server_transport(self.source))
+            toolset = MCPToolset(server_transport(self.source, node_modules=self.node_modules))
             async with toolset:
                 self.summary["server_start_s"] = round(time.perf_counter() - started, 2)
                 self.reader = md.AppReader(call=lambda tool, args: toolset.direct_call_tool(tool, args))
@@ -146,7 +149,8 @@ class EditorCore:
 class EditorApp:
     def __init__(self, opts: argparse.Namespace) -> None:
         self.opts = opts
-        self.core = EditorCore(opts.source, opts.file, opts.port)
+        self.core = EditorCore(opts.source, opts.file, opts.port,
+                               node_modules=getattr(opts, "mcp_node_modules", None))
         self.reporter = Reporter(opts.report)
         self.ready_event, self.finished = threading.Event(), threading.Event()
         self.ready_at: float | None = None
@@ -190,6 +194,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--source", choices=["real", "fake"], default="fake")
     parser.add_argument("--file", default="Contoso Sales", help="text in the Desktop model's entry")
     parser.add_argument("--port", type=int, help="Desktop model port, if ListLocalInstances can't find it")
+    parser.add_argument("--mcp-node-modules", type=Path, default=None,
+                        help="node_modules with the pinned platform package (same as chat --mcp-node-modules)")
     parser.add_argument("--page", choices=["normal", "strict"], default="strict",
                         help="both product pages ship ADR-0006 CSP; strict is the default")
     parser.add_argument("--auto", action="store_true", help="page runs autocomplete checks by itself")
