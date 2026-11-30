@@ -1,12 +1,23 @@
-"""T-30 slice B: durable snapshot store, eviction, fail-closed writes."""
+"""T-30 slice B: durable snapshot store, eviction, fail-closed writes.
+
+Also B-08 / B-09 / B-11 high-severity Bugbot follow-ups: per-call before-state,
+pending→applied/failed lifecycle, and protected eviction.
+"""
 
 from __future__ import annotations
+
+import asyncio
+import inspect
 
 import pytest
 from pydantic_ai import DeferredToolResults
 
+import companion.governance.checkpoint as checkpoint_mod
+from companion.governance.checkpoint import GovernedToolset
 from companion.governance.snapshots import MAX_SNAPSHOTS_PER_FILE, SnapshotStore
+from companion.governance.undo import newer_blocking, undo
 from rig.fake_anthropic import Turn, text, tool_use
+from rig.fake_policy import RigGovernance
 from rig.scenario import rig
 
 pytestmark = pytest.mark.anyio
@@ -46,6 +57,57 @@ def test_snapshot_eviction_at_fifty_per_file(tmp_path):
     assert store.get(ids[-1], file_key="f") is not None
 
 
+def test_eviction_prefers_informational_undo_over_undoable_history(tmp_path):
+    """Informational undo snapshots must not starve user-undoable records (B-11)."""
+    store = SnapshotStore(root=tmp_path, file_key="f", max_per_file=3)
+    first = store.take(
+        tool="measure_operations", operation="update",
+        args={"operation": "update", "name": "A"},
+        targets=[{"kind": "measure", "table": "Sales", "name": "A"}],
+        undoable=True, status="applied",
+    )
+    info = store.take(
+        tool="measure_operations", operation="undo",
+        args={"operation": "update", "name": "Z"},
+        targets=[{"kind": "measure", "table": "Sales", "name": "Z"}],
+        undoable=False, status="applied",
+        reason="snapshot of an undo",
+    )
+    store.take(
+        tool="measure_operations", operation="update",
+        args={"operation": "update", "name": "B"},
+        targets=[{"kind": "measure", "table": "Sales", "name": "B"}],
+        undoable=True, status="applied",
+    )
+    # Fourth forces eviction: informational undo goes before the older undoable.
+    store.take(
+        tool="measure_operations", operation="update",
+        args={"operation": "update", "name": "C"},
+        targets=[{"kind": "measure", "table": "Sales", "name": "C"}],
+        undoable=True, status="applied",
+    )
+    assert store.get(info["change_id"], file_key="f") is None
+    assert store.get(first["change_id"], file_key="f") is not None
+
+
+def test_eviction_never_removes_protected_change_id(tmp_path):
+    store = SnapshotStore(root=tmp_path, file_key="f", max_per_file=2)
+    a = store.take(tool="measure_operations", operation="update",
+                   args={"operation": "update", "name": "A"},
+                   targets=[{"kind": "measure", "table": "Sales", "name": "A"}])
+    b = store.take(tool="measure_operations", operation="update",
+                   args={"operation": "update", "name": "B"},
+                   targets=[{"kind": "measure", "table": "Sales", "name": "B"}])
+    store.protect(a["change_id"], b["change_id"])
+    store.take(tool="measure_operations", operation="update",
+               args={"operation": "update", "name": "C"},
+               targets=[{"kind": "measure", "table": "Sales", "name": "C"}],
+               protect={a["change_id"], b["change_id"]})
+    # Both protected records survive even though we are over the cap.
+    assert store.get(a["change_id"], file_key="f") is not None
+    assert store.get(b["change_id"], file_key="f") is not None
+
+
 async def test_failed_durable_snapshot_blocks_the_write(tmp_path):
     """Fail-closed still holds when a durable snapshot store is attached (T-30)."""
     turn = Turn(blocks=[tool_use("toolu_write", "measure_operations",
@@ -74,6 +136,7 @@ async def test_successful_write_leaves_a_durable_snapshot(tmp_path):
         loaded = r.gov.snapshot_store.get(change_id, file_key="contoso")
         assert loaded is not None
         assert loaded["undoable"] is True
+        assert loaded["status"] == "applied"  # pending only until the write succeeds (B-09)
         assert loaded["reverse_plan"]["args"]["operation"] == "update"
         assert loaded["before"][0]["expression"] == "SUM(Sales[Amount])"
 
@@ -89,3 +152,172 @@ async def test_approval_path_still_snapshots_once(tmp_path):
         approval = DeferredToolResults(approvals={"toolu_write": r.gov.ledger.approve("toolu_write")})
         await r.run(message_history=first.messages, deferred_tool_results=approval)
         assert len(r.gov.snapshots) == 1
+        assert r.gov.snapshots[0]["status"] == "applied"
+
+
+async def test_tool_error_marks_snapshot_failed(tmp_path):
+    """A raised MCP ToolError marks the pending snapshot failed (B-09)."""
+    turn = Turn(blocks=[tool_use("toolu_bad", "measure_operations",
+                                 {"operation": "update", "name": "Broken", "expression": "2"})],
+                stop_reason="tool_use")
+    async with rig(tmp_path, turn, Turn(blocks=[text("locked")]), mode="auto_approve") as r:
+        r.gov.configure_store(tmp_path / "data", file_key="contoso")
+        r.gov.injected_before = [{"kind": "measure", "table": "Sales", "name": "Broken",
+                                  "expression": "1"}]
+        await r.run("Change Broken")
+        assert r.gov.audit.status_of("toolu_bad") == "failed"
+        assert r.gov.snapshots[0]["status"] == "failed"
+        refused = undo(
+            r.gov.snapshots[0],
+            changes=r.gov.snapshots,
+            reader=type("R", (), {"get_measure": staticmethod(lambda t, n: {"expression": "1"})})(),
+            executor=type("E", (), {"apply": staticmethod(lambda *a, **k: (_ for _ in ()).throw(AssertionError()))})(),
+            file_key="contoso",
+        )
+        assert refused["ok"] is False
+        assert "never landed" in refused["reason"]
+
+
+def test_failed_overlapping_write_does_not_block_earlier_undo(tmp_path):
+    """A later failed write on the same target must not block undoing the earlier success (B-09)."""
+    store = SnapshotStore(root=tmp_path, file_key="f")
+    targets = [{"kind": "measure", "table": "Sales", "name": "Total Sales"}]
+    first = store.take(
+        tool="measure_operations", operation="update",
+        args={"operation": "update", "name": "Total Sales", "table": "Sales", "expression": "1"},
+        targets=targets, status="applied",
+        before=[{"kind": "measure", "table": "Sales", "name": "Total Sales", "expression": "0"}],
+        reverse_plan={"tool": "measure_operations",
+                      "args": {"operation": "update", "name": "Total Sales", "table": "Sales",
+                               "expression": "0"}},
+    )
+    failed = store.take(
+        tool="measure_operations", operation="update",
+        args={"operation": "update", "name": "Total Sales", "table": "Sales", "expression": "2"},
+        targets=targets, status="failed",
+        before=[{"kind": "measure", "table": "Sales", "name": "Total Sales", "expression": "1"}],
+        reverse_plan={"tool": "measure_operations",
+                      "args": {"operation": "update", "name": "Total Sales", "table": "Sales",
+                               "expression": "1"}},
+    )
+    assert newer_blocking(store.list("f"), first["change_id"]) is None
+    assert undo(failed, changes=store.list("f"),
+                reader=type("R", (), {"get_measure": staticmethod(lambda *a: {"expression": "1"})})(),
+                executor=type("E", (), {"apply": staticmethod(lambda *a, **k: None)})(),
+                file_key="f")["ok"] is False
+
+
+async def test_timed_out_write_marked_failed(tmp_path):
+    turn = Turn(blocks=[tool_use("toolu_slow", "measure_operations",
+                                 {"operation": "update", "name": "Slow", "expression": "1"})],
+                stop_reason="tool_use")
+    async with rig(tmp_path, turn, Turn(blocks=[text("timed out")]), mode="auto_approve",
+                   tool_timeout_s=0.3) as r:
+        r.gov.configure_store(tmp_path / "data", file_key="contoso")
+        r.gov.injected_before = [{"kind": "measure", "table": "Sales", "name": "Slow", "expression": "0"}]
+        await r.run("Change Slow")
+        assert r.gov.audit.status_of("toolu_slow") == "timeout"
+        assert r.gov.snapshots[0]["status"] == "failed"
+        assert r.writes() == []
+
+
+async def test_error_payload_write_marked_failed_not_applied(tmp_path):
+    """A non-raising MCP error payload must not leave the snapshot applied (Bugbot / B-09)."""
+    gov = RigGovernance(mode="auto_approve")
+    gov.configure_store(tmp_path / "data", file_key="contoso")
+
+    class _Ctx:
+        tool_call_id = "toolu_payload"
+        tool_call_approved = True
+
+    class _Wrapped:
+        async def call_tool(self, name, tool_args, ctx, tool):
+            return {"success": False, "message": "Update rejected by the model"}
+
+        async def get_tools(self, ctx):
+            return {}
+
+        async def direct_call_tool(self, name, args):
+            return {}
+
+    toolset = GovernedToolset(wrapped=_Wrapped(), gov=gov)
+    with pytest.raises(Exception) as raised:
+        await toolset.call_tool(
+            "measure_operations",
+            {"operation": "update", "name": "Total Sales", "table": "Sales", "expression": "1"},
+            _Ctx(),
+            tool=None,  # type: ignore[arg-type]
+        )
+    assert "Update rejected" in str(raised.value)
+    assert len(gov.snapshots) == 1
+    assert gov.snapshots[0]["status"] == "failed"
+    assert gov.audit.status_of("toolu_payload") == "failed"
+    assert newer_blocking(
+        [{"change_id": "earlier", "created_at": 1, "targets": gov.snapshots[0]["targets"],
+          "status": "applied"},
+         {**gov.snapshots[0], "created_at": 2}],
+        "earlier",
+    ) is None
+
+
+async def test_concurrent_writes_keep_separate_before_state(tmp_path):
+    """Overlapping writes must not cross-contaminate before blobs via a shared slot (B-08)."""
+    gov = RigGovernance(mode="auto_approve")
+    gov.configure_store(tmp_path / "data", file_key="contoso")
+    barrier = asyncio.Event()
+    entered = asyncio.Event()
+
+    async def gated_fetch(mcp, tool_name, args):
+        name = args.get("name") or ""
+        if name == "Alpha":
+            entered.set()
+            await barrier.wait()
+            return [{"kind": "measure", "table": "Sales", "name": "Alpha", "expression": "before-Alpha"}]
+        await entered.wait()
+        # Release the first call only after we have started the second fetch (interleave).
+        barrier.set()
+        return [{"kind": "measure", "table": "Sales", "name": "Beta", "expression": "before-Beta"}]
+
+    class _Ctx:
+        tool_call_id = "t"
+        tool_call_approved = True
+
+    class _Wrapped:
+        async def call_tool(self, name, tool_args, ctx, tool):
+            return {"ok": True}
+
+        async def get_tools(self, ctx):
+            return {}
+
+        async def direct_call_tool(self, name, args):
+            return {}
+
+    # Production path must not assign the shared injected_before field.
+    source = inspect.getsource(GovernedToolset.call_tool)
+    assert "gov.injected_before =" not in source
+
+    monkey = pytest.MonkeyPatch()
+    monkey.setattr(checkpoint_mod, "fetch_before_via_mcp", gated_fetch)
+    try:
+        toolset = GovernedToolset(wrapped=_Wrapped(), gov=gov)
+
+        async def one(call_id: str, name: str, expression: str):
+            ctx = _Ctx()
+            ctx.tool_call_id = call_id
+            return await toolset.call_tool(
+                "measure_operations",
+                {"operation": "update", "name": name, "table": "Sales", "expression": expression},
+                ctx,
+                tool=None,  # type: ignore[arg-type]
+            )
+
+        await asyncio.gather(one("c-a", "Alpha", "1"), one("c-b", "Beta", "2"))
+    finally:
+        monkey.undo()
+
+    by_name = {s["targets"][0]["name"]: s for s in gov.snapshots}
+    assert by_name["Alpha"]["before"][0]["expression"] == "before-Alpha"
+    assert by_name["Beta"]["before"][0]["expression"] == "before-Beta"
+    assert by_name["Alpha"]["status"] == "applied"
+    assert by_name["Beta"]["status"] == "applied"
+    assert gov.injected_before is None

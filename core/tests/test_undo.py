@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import time
 
+import pytest
+
 from companion.governance.snapshots import SnapshotStore
 from companion.governance.undo import (
     build_reverse_plan,
@@ -202,3 +204,146 @@ def test_refused_undo_does_not_write_an_undo_snapshot(tmp_path):
     refused = undo(first, changes=store.list("f"), reader=model, executor=model, file_key="f")
     assert refused["ok"] is False
     assert len(store.list("f")) == before_count  # validation-only; no extra durable row
+
+
+def test_pending_blocker_has_clear_reason(tmp_path):
+    store = SnapshotStore(root=tmp_path, file_key="f")
+    args = {"operation": "update", "name": "Total Sales", "table": "Sales", "expression": "1"}
+    targets = [{"kind": "measure", "table": "Sales", "name": "Total Sales"}]
+    first = store.take(tool="measure_operations", operation="update", args=args, targets=targets,
+                       reverse_plan={"tool": "measure_operations", "args": dict(args)},
+                       before=[{"kind": "measure", "table": "Sales", "name": "Total Sales", "expression": "0"}],
+                       status="applied")
+    time.sleep(0.01)
+    pending = store.take(tool="measure_operations", operation="update",
+                         args={**args, "expression": "2"}, targets=targets,
+                         reverse_plan={"tool": "measure_operations", "args": dict(args)},
+                         before=[{"kind": "measure", "table": "Sales", "name": "Total Sales", "expression": "1"}],
+                         status="pending")
+    model = MemoryMeasures({("Sales", "Total Sales"): {"expression": "1"}})
+    refused = undo(first, changes=store.list("f"), reader=model, executor=model, file_key="f")
+    assert refused["ok"] is False
+    assert "still pending" in refused["reason"]
+    assert pending["change_id"] in refused["reason"]
+
+
+@pytest.mark.anyio
+async def test_session_undo_error_payload_does_not_mark_reverted(tmp_path):
+    """Non-raising MCP error payloads must not mark the change reverted (B-10)."""
+    from companion.governance.audit import AuditLog
+    from companion.session import Session
+    from rig.fake_policy import RigGovernance
+
+    gov = RigGovernance(mode="auto_approve")
+    gov.audit = AuditLog(root=tmp_path / "data", session_id="s1")
+    store = gov.configure_store(tmp_path / "data", file_key="f")
+    args = {"operation": "update", "name": "Total Sales", "table": "Sales", "expression": "1"}
+    before = [{"kind": "measure", "table": "Sales", "name": "Total Sales", "expression": "0"}]
+    change = store.take(
+        tool="measure_operations", operation="update", args=args, before=before,
+        reverse_plan={"tool": "measure_operations",
+                      "args": {"operation": "update", "name": "Total Sales", "table": "Sales",
+                               "expression": "0"}},
+        targets=[{"kind": "measure", "table": "Sales", "name": "Total Sales"}],
+        status="applied",
+    )
+    gov.snapshots.append(change)
+    gov.reader = MemoryMeasures({("Sales", "Total Sales"): {"expression": "1"}})
+
+    class _Mcp:
+        async def direct_call_tool(self, tool, args):
+            return {"error": "server said no", "ok": False}
+
+    session = Session(agent=None, gov=gov, data_root_path=tmp_path / "data",  # type: ignore[arg-type]
+                      file_key="f", mcp=_Mcp(), session_id="s1")
+    # Bypass start/busy gates: call the coroutine directly.
+    result = await session._undo(change["change_id"], force_drift=False)
+    assert result["ok"] is False
+    assert "reverse write failed" in result["reason"]
+    assert store.get(change["change_id"], file_key="f")["status"] == "applied"
+    assert session.summary()["audit_paired"] is True
+
+
+@pytest.mark.anyio
+async def test_session_undo_mark_failure_after_reverse_is_diverged(tmp_path):
+    """Reverse success + mark failure must not claim ok and must keep audit paired (B-10)."""
+    from companion.governance.audit import AuditLog
+    from companion.session import Session
+    from rig.fake_policy import RigGovernance
+
+    gov = RigGovernance(mode="auto_approve")
+    gov.audit = AuditLog(root=tmp_path / "data", session_id="s2")
+    store = gov.configure_store(tmp_path / "data", file_key="f")
+    args = {"operation": "update", "name": "Total Sales", "table": "Sales", "expression": "1"}
+    before = [{"kind": "measure", "table": "Sales", "name": "Total Sales", "expression": "0"}]
+    change = store.take(
+        tool="measure_operations", operation="update", args=args, before=before,
+        reverse_plan={"tool": "measure_operations",
+                      "args": {"operation": "update", "name": "Total Sales", "table": "Sales",
+                               "expression": "0"}},
+        targets=[{"kind": "measure", "table": "Sales", "name": "Total Sales"}],
+        status="applied",
+    )
+    gov.snapshots.append(change)
+    gov.reader = MemoryMeasures({("Sales", "Total Sales"): {"expression": "1"}})
+
+    class _Mcp:
+        async def direct_call_tool(self, tool, args):
+            return {"ok": True}
+
+    session = Session(agent=None, gov=gov, data_root_path=tmp_path / "data",  # type: ignore[arg-type]
+                      file_key="f", mcp=_Mcp(), session_id="s2")
+
+    def boom(*a, **k):
+        raise KeyError("change vanished")
+
+    store.mark = boom  # type: ignore[method-assign]
+    result = await session._undo(change["change_id"], force_drift=False)
+    assert result["ok"] is False
+    assert "may already be reverted" in result["reason"]
+    assert session.summary()["audit_paired"] is True
+    assert any(e.get("event") == "undo" and e.get("status") == "diverged" for e in gov.audit.events)
+
+
+@pytest.mark.anyio
+async def test_undo_at_cap_keeps_target_reverted(tmp_path):
+    """Completing undo at the 50-cap must leave the target reverted, not silently missing (B-11)."""
+    from companion.governance.audit import AuditLog
+    from companion.governance.snapshots import MAX_SNAPSHOTS_PER_FILE
+    from companion.session import Session
+    from rig.fake_policy import RigGovernance
+
+    gov = RigGovernance(mode="auto_approve")
+    gov.audit = AuditLog(root=tmp_path / "data", session_id="s3")
+    store = gov.configure_store(tmp_path / "data", file_key="f")
+    store.max_per_file = MAX_SNAPSHOTS_PER_FILE
+    # Fill to capacity with undoable applied changes.
+    ids = []
+    for i in range(MAX_SNAPSHOTS_PER_FILE):
+        rec = store.take(
+            tool="measure_operations", operation="update",
+            args={"operation": "update", "name": f"M{i}", "table": "Sales", "expression": "1"},
+            before=[{"kind": "measure", "table": "Sales", "name": f"M{i}", "expression": "0"}],
+            reverse_plan={"tool": "measure_operations",
+                          "args": {"operation": "update", "name": f"M{i}", "table": "Sales",
+                                   "expression": "0"}},
+            targets=[{"kind": "measure", "table": "Sales", "name": f"M{i}"}],
+            status="applied",
+        )
+        ids.append(rec["change_id"])
+    newest = ids[-1]
+    loaded = store.require(newest, file_key="f")
+    gov.snapshots.append(loaded)
+    gov.reader = MemoryMeasures({("Sales", f"M{MAX_SNAPSHOTS_PER_FILE - 1}"): {"expression": "1"}})
+
+    class _Mcp:
+        async def direct_call_tool(self, tool, args):
+            return {"ok": True}
+
+    session = Session(agent=None, gov=gov, data_root_path=tmp_path / "data",  # type: ignore[arg-type]
+                      file_key="f", mcp=_Mcp(), session_id="s3")
+    result = await session._undo(newest, force_drift=False)
+    assert result == {"ok": True, "change_id": newest}
+    assert store.get(newest, file_key="f")["status"] == "reverted"
+    # Oldest undoable history must not be sacrificed solely for the informational undo snapshot.
+    assert store.get(ids[0], file_key="f") is not None
