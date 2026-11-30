@@ -47,7 +47,7 @@ For a reviewer: what each check guards against, where it runs, and how it last c
 | The server runs pinned, with documented flags, no secrets and a person's license | An update, an undocumented flag, or the Claude key reaching Microsoft's server; the app accepting its license for you | [Starting Microsoft's server](#starting-microsofts-server-teststest_powerbi_serverpy), with refusals and positive controls | Pass |
 | One endpoint, no fallback | Requests going anywhere but the configured endpoint | [Endpoint and wire](#endpoint-and-wire-teststest_wire_and_endpointpy) (watcher fixed in B-02), [preflight](#preflight-teststest_preflightpy), and the config contract checks | Pass |
 | Secrets never in the profile file | A key living in endpoint.json | [Profile and secrets](#profile-and-secrets-teststest_profile_and_secretspy) | Pass |
-| The server's view of the model is current | Approval cards and AI reads missing edits made in Desktop | Found in step 3 and confirmed: it answers from a copy taken at connect (B-04) | **Open:** workboard T-25 |
+| The server's view of the model is current | Approval cards and AI reads missing edits made in Desktop | Reconnect before snapshot / undo / impact (row 54); offline hooks in [connection tests](#connection-holder-t-25-teststest_connectionpy). Live Desktop freshness still Windows | **Decided + wired (T-25); proof Windows** |
 | WebView2's own network traffic | The window engine sending data the brief doesn't mention | Seen in steps 2 and 3 | **Open:** workboard T-24, parked for the enterprise phase |
 
 ## Which Power BI MCP server do the tests use?
@@ -264,6 +264,26 @@ The window's whole conversation with the core, over Anthropic's wire format: a s
 | `test_a_decline_writes_nothing_and_the_model_hears_why` | A decline writes nothing, and your reason reaches the model in the next request | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 | `test_a_refused_request_is_reported_and_the_conversation_stays_usable` | An empty message is turned away with its reason, recorded for the report, and the next message still runs | [Decision log row 38](../decisions.md) | Pass |
 | `test_the_outbox_gives_the_same_events_again_for_the_same_cursor` | Reading the outbox removes nothing: a lost answer loses nothing, and a cursor past the end gives nothing without waiting | [Decision log row 38](../decisions.md) | Pass |
+
+### Connection holder (T-25): `tests/test_connection.py`
+
+Reconnect policy (decision log row 54): before every snapshot, undo, and impact read. Contoso fake only; live Desktop proof is Windows.
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_default_policy_covers_snapshot_undo_impact_only` | Policy reasons are exactly snapshot, undo, impact — not AI turn / approval card / Desktop signal | [Decision log row 54](../decisions.md), [B-04](../../WORKBOARD.md#3-bugs-and-fixes) | Pass |
+| `test_connection_string_for_hint_picks_matching_window` | Instance picker matches window title hint or an explicit port | [Decision log row 28](../decisions.md) | Pass |
+| `test_ensure_fresh_skips_reasons_outside_the_policy` | `ensure_fresh("ai_turn")` does not Disconnect | [Decision log row 54](../decisions.md) | Pass |
+| `test_ensure_fresh_reconnects_for_snapshot_and_sees_desktop_edit` | After a Desktop-file edit, same connection is stale; `ensure_fresh("snapshot")` reconnects and sees the new measure | [B-04](../../WORKBOARD.md#3-bugs-and-fixes), [Tool surface §6](../architecture/mcp-tool-surface.md#6-what-the-editors-reads-showed-t-04-step-3-2026-11-28-on-windows) | Pass |
+| `test_ensure_fresh_impact_and_undo_reasons_reconnect` | `undo` and `impact` reasons reconnect | [Decision log row 54](../decisions.md) | Pass |
+| `test_checkpoint_snapshot_path_calls_ensure_fresh` | GovernedToolset calls `ensure_fresh("snapshot")` before a pre-change snapshot | [Decision log row 54](../decisions.md), [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
+| `test_session_undo_path_calls_ensure_fresh` | `Session.undo` calls `ensure_fresh("undo")` before drift reads | [Decision log row 54](../decisions.md), [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
+| `test_connection_names_helper` | ListConnections replies yield connection names | [Decision log row 28](../decisions.md) | Pass |
+| `test_bind_args_rewrites_stale_connection_name` | After reconnect, `bind_args` replaces a stale `connectionName` with the new pin | [Decision log row 28](../decisions.md), [row 54](../decisions.md) | Pass |
+| `test_reconnect_fails_closed_when_connect_cannot_pin` | Failed Connect after Disconnect raises `ReconnectFailed` (no false success) | [Decision log row 54](../decisions.md) | Pass |
+| `test_ensure_fresh_propagates_reconnect_failure` | `ensure_fresh` surfaces `ReconnectFailed` | [Decision log row 54](../decisions.md) | Pass |
+| `test_session_undo_refuses_when_reconnect_fails` | Undo refuses when reconnect drops the pin | [Decision log row 54](../decisions.md) | Pass |
+| `test_checkpoint_rebinds_connection_name_after_reconnect` | Snapshot/write after reconnect use the new pin, not the approved-but-stale name | [Decision log row 28](../decisions.md), [row 54](../decisions.md) | Pass |
 
 ### Microsoft's request shape: `tests/test_real_mcp.py`
 

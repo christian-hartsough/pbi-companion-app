@@ -33,6 +33,7 @@ Every tool call the model makes passes the checkpoint. It decides whether the mo
 | [`companion/governance/`](companion/governance/) | The checkpoint: deny-by-default tool visibility, argument guards, mode re-checked when a call runs, the approval ledger, a fail-closed snapshot store (50 per file), undo recipes, a timeout, and paired audit events on disk with redaction. Before-state for each write is per call, never shared across concurrent writes. Imports nothing provider-specific. |
 | [`companion/powerbi/policy.py`](companion/powerbi/policy.py) | What each of Microsoft's 233 operations is: a read, data, a write, or blocked. Anything unlisted is refused. |
 | [`companion/powerbi/server.py`](companion/powerbi/server.py) | Starts Microsoft's server: the pinned binary, documented flags only, no secrets in its environment, and only after a person has accepted its license. |
+| [`companion/powerbi/connection.py`](companion/powerbi/connection.py) | App-managed Connect / Disconnect and the T-25 reconnect policy (`ensure_fresh` before snapshot, undo, impact). |
 | [`companion/session.py`](companion/session.py) | The window's conversation with the core: `send`, `respond` and `undo` in, numbered AG-UI events out. |
 | [`rig/`](rig/) | The contract-test rig: a fake Claude server, an invented-shape Power BI fake, and Microsoft's request-shape Contoso fake (`fake_real_mcp.py`). Not shipped. |
 | [`tests/`](tests/) | Offline tests, each listed in the [test catalog](../docs/testing/README.md#catalog-the-cores-tests) with what it proves. |
@@ -71,6 +72,6 @@ Versions are exact in [`requirements.txt`](requirements.txt). An upgrade is deli
 | Missing | Where it's tracked |
 |---|---|
 | Pinning the settings sources fastmcp reads from the environment | Workboard T-21 |
-| Keeping the server's view of the model current | Workboard T-25 |
+| ~~Keeping the server's view of the model current~~ **Done (T-25 / row 54):** reconnect before snapshot, undo, impact | Live Desktop proof still Windows |
 | Impact notices on deletes, and the second prompt for risky changes | Workboard T-22 and T-23 |
 | DPAPI-encrypted secret files (`dpapi:`), and a live image-input probe on the capability card | Later; `dpapi:` refuses clearly today |
