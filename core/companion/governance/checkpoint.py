@@ -33,6 +33,25 @@ from .undo import SnapshotReader, build_reverse_plan, classify_write, measure_ta
 Mode = Literal["read_only", "standard", "auto_approve"]
 
 
+def mcp_result_failed(result: Any) -> str | None:
+    """Map a non-raising MCP error payload to a failure reason, or None if the call looks ok.
+
+    Used on both the forward write path (B-09) and undo reverse (B-10): Microsoft / Contoso
+    replies can return `success=false` or `{error: ...}` without raising.
+    """
+    if not isinstance(result, dict):
+        return None
+    if result.get("isError") is True or result.get("is_error") is True:
+        return str(result.get("error") or result.get("message") or "MCP tool reported an error")[:200]
+    if "error" in result and result.get("ok") is not True:
+        err = result.get("error")
+        if err:
+            return str(err)[:200]
+    if result.get("success") is False:
+        return str(result.get("message") or result.get("error") or "MCP tool reported success=false")[:200]
+    return None
+
+
 async def fetch_before_via_mcp(mcp: Any, tool_name: str, args: dict[str, Any]) -> list[dict[str, Any]]:
     """Read current measure state through the MCP toolset (app-side, not model-visible)."""
     if tool_name != "measure_operations":
@@ -86,7 +105,8 @@ class Governance(ABC):
     snapshot_store: SnapshotStore | None = None
     file_key: str = "default"
     reader: SnapshotReader | None = None  # injected; tests and Session supply one
-    # Optional injected before-state for slice-B style tests that skip a live reader.
+    # Test-only before-state override. Production call_tool never reads or writes this field;
+    # concurrent writes pass before as a local parameter into take_snapshot (B-08).
     injected_before: list[dict[str, Any]] | None = None
 
     def configure_store(self, root: Path | str, *, file_key: str | None = None) -> SnapshotStore:
@@ -112,19 +132,27 @@ class Governance(ABC):
     def guard(self, tool_name: str, args: dict[str, Any]) -> str | None:
         """Runtime guard: argument-level checks. Returns a refusal reason, or None."""
 
-    def take_snapshot(self, tool_name: str, args: dict[str, Any], *, call_id: str = "") -> dict[str, Any]:
-        """Record what is about to change. Fail closed if the store (or test switch) is unavailable."""
+    def take_snapshot(self, tool_name: str, args: dict[str, Any], *, call_id: str = "",
+                      before: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+        """Record what is about to change. Fail closed if the store (or test switch) is unavailable.
+
+        `before` is per-call. When omitted, a test may set `injected_before`; otherwise the reader runs.
+        Undoable writes start as `pending` until the MCP write succeeds (then `applied`) or fails (`failed`).
+        """
         if self.snapshot_fails:
             raise RuntimeError("snapshot store unavailable")
         recipe = classify_write(tool_name, args)
-        if self.injected_before is not None:
-            before = list(self.injected_before)
+        if before is not None:
+            before_state = list(before)
+        elif self.injected_before is not None:
+            before_state = list(self.injected_before)
         else:
-            before = read_before(self.reader, tool_name, args)
-        reverse = build_reverse_plan(tool_name, args, before) if recipe.undoable else {}
+            before_state = read_before(self.reader, tool_name, args)
+        reverse = build_reverse_plan(tool_name, args, before_state) if recipe.undoable else {}
         undoable = recipe.undoable and bool(reverse.get("args"))
         reason = recipe.reason if not undoable else ""
-        status = "applied" if undoable else "no_auto_undo"
+        # pending = snapshot taken, write not yet known to have succeeded (B-09).
+        status = "pending" if undoable else "no_auto_undo"
         record: dict[str, Any]
         if self.snapshot_store is not None:
             record = self.snapshot_store.take(
@@ -132,7 +160,7 @@ class Governance(ABC):
                 operation=self.operation_of(args),
                 args=args,
                 call_id=call_id,
-                before=before,
+                before=before_state,
                 reverse_plan=reverse,
                 targets=list(recipe.targets) if recipe.targets else [],
                 undoable=undoable,
@@ -148,8 +176,9 @@ class Governance(ABC):
                 "file_key": self.file_key,
                 "call_id": call_id,
                 "tool": tool_name,
+                "operation": self.operation_of(args),
                 "args": dict(args),
-                "before": before,
+                "before": before_state,
                 "reverse_plan": reverse,
                 "targets": list(recipe.targets) if recipe.targets else [],
                 "undoable": undoable,
@@ -160,6 +189,17 @@ class Governance(ABC):
             }
         self.snapshots.append(record)
         return record
+
+    def mark_snapshot(self, change_id: str, *, status: str) -> None:
+        """Update a durable (or in-memory) snapshot status after the write outcome is known."""
+        if self.snapshot_store is not None:
+            try:
+                self.snapshot_store.mark(change_id, status=status, file_key=self.file_key)
+            except KeyError:
+                pass  # evicted or never persisted; still mirror below
+        for item in self.snapshots:
+            if item.get("change_id") == change_id:
+                item["status"] = status
 
 
 @dataclass
@@ -202,6 +242,7 @@ class GovernedToolset(WrapperToolset[Any]):
             raise ToolFailed(f"Not done: {refusal}.")
 
         # 2. Writes: a person approves (standard mode), then a snapshot is taken (all modes).
+        pending_change_id: str | None = None
         if gov.is_write(name, tool_args):
             if gov.mode == "standard":
                 if not ctx.tool_call_approved:
@@ -212,31 +253,46 @@ class GovernedToolset(WrapperToolset[Any]):
                     outcome("refused", problem)
                     raise ToolFailed(f"Change not applied: {problem}.")
             try:
-                # Prefer an injected before blob; else a SnapshotReader; else a live MCP Get.
-                if gov.injected_before is None and gov.reader is None:
+                # Per-call before-state (never a shared Governance field — B-08).
+                before: list[dict[str, Any]] | None = None
+                if gov.injected_before is not None:
+                    before = list(gov.injected_before)
+                elif gov.reader is None:
                     try:
-                        gov.injected_before = await fetch_before_via_mcp(self.wrapped, name, tool_args)
+                        before = await fetch_before_via_mcp(self.wrapped, name, tool_args)
                     except Exception as exc:
                         recipe = classify_write(name, tool_args)
                         if recipe.undoable:
                             raise RuntimeError(f"pre-change read failed: {exc}") from exc
-                        gov.injected_before = []
-                gov.take_snapshot(name, tool_args, call_id=call_id)
+                        before = []
+                record = gov.take_snapshot(name, tool_args, call_id=call_id, before=before)
+                if record.get("status") == "pending":
+                    pending_change_id = record["change_id"]
             except Exception as exc:  # fail closed: no snapshot, no write
                 outcome("refused", f"snapshot failed: {exc}")
                 raise ToolFailed("Change not applied: the pre-change snapshot failed.") from exc
-            finally:
-                gov.injected_before = None
 
         # 3. Execute with a timeout, and record the outcome either way.
         try:
             result = await asyncio.wait_for(super().call_tool(name, tool_args, ctx, tool), timeout=gov.tool_timeout_s)
         except TimeoutError as exc:
+            if pending_change_id is not None:
+                gov.mark_snapshot(pending_change_id, status="failed")
             outcome("timeout", f"no answer within {gov.tool_timeout_s}s")
             raise ToolFailed(f"The tool did not answer within {gov.tool_timeout_s} seconds.") from exc
         except Exception as exc:
+            if pending_change_id is not None:
+                gov.mark_snapshot(pending_change_id, status="failed")
             outcome("failed", str(exc)[:200])
             raise
+        # Non-raising error payloads are still failures (same contract as undo reverse — B-09).
+        if reason := mcp_result_failed(result):
+            if pending_change_id is not None:
+                gov.mark_snapshot(pending_change_id, status="failed")
+            outcome("failed", reason)
+            raise ToolFailed(f"Change not applied: {reason}")
+        if pending_change_id is not None:
+            gov.mark_snapshot(pending_change_id, status="applied")
         outcome("ok")
         return result
 

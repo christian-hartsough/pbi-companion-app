@@ -32,6 +32,7 @@ from pydantic_ai import Agent
 from pydantic_ai.ui.ag_ui import AGUIAdapter
 
 from .governance import AuditLog, Governance, undo as apply_undo
+from .governance.checkpoint import mcp_result_failed
 from .governance.undo import SnapshotReader
 
 
@@ -348,7 +349,7 @@ class Session:
         reader: SnapshotReader = self.gov.reader or _MemoryMeasureReader(fetched)
         executor = _PendingExecutor()
 
-        # Validate first — do not write an undo snapshot until the reverse is allowed to run.
+        # Validate first — do not reverse or write an undo snapshot until allowed.
         result = apply_undo(change, changes=changes, reader=reader, executor=executor,
                             force_drift=force_drift, file_key=self.file_key)
         if not result.get("ok"):
@@ -363,7 +364,59 @@ class Session:
             self._undo_outcome(call_id, status="refused", reason="no MCP toolset wired for undo", started=started)
             return self._refuse("undo", "no MCP toolset wired for undo")
 
-        # Snapshot-of-the-undo only after validation (fail closed); refused undos must not fill the cap.
+        # Measure recipes today are a single reverse MCP call; keep that invariant (B-10).
+        if len(executor.calls) > 1:
+            self._undo_outcome(call_id, status="refused",
+                               reason="multi-step reverse is not supported", started=started)
+            return self._refuse("undo", "multi-step reverse is not supported")
+
+        # Fail closed before reverse if taking an undo snapshot would evict this target (B-11).
+        if store is not None:
+            victims = store.would_evict(self.file_key, protect={change_id}, adding=1)
+            if change_id in victims:
+                self._undo_outcome(call_id, status="refused",
+                                   reason="snapshot store at capacity", started=started)
+                return self._refuse("undo", "snapshot store at capacity")
+            store.protect(change_id)
+
+        reverse_ok = False
+        try:
+            for tool, args in executor.calls:
+                mcp_result = await self.mcp.direct_call_tool(tool, args)
+                if reason := mcp_result_failed(mcp_result):
+                    self._undo_outcome(call_id, status="failed", reason=reason, started=started)
+                    return self._refuse("undo", f"reverse write failed: {reason}")
+            reverse_ok = True
+        except Exception as exc:
+            self._undo_outcome(call_id, status="failed", reason=str(exc)[:200], started=started)
+            return self._refuse("undo", f"reverse write failed: {exc}"[:200])
+        finally:
+            if store is not None and not reverse_ok:
+                store.unprotect(change_id)
+
+        # Mark reverted only after every reverse call was observed successful (B-10).
+        try:
+            if store is not None:
+                store.mark(change_id, status="reverted", file_key=self.file_key)
+            for item in self.gov.snapshots:
+                if item.get("change_id") == change_id:
+                    item["status"] = "reverted"
+        except Exception as exc:
+            self.gov.audit.add(event="undo", call_id=call_id, tool="undo", operation="undo",
+                               status="diverged", change_id=change_id,
+                               reason="store update failed after reverse")
+            self._undo_outcome(call_id, status="failed",
+                               reason="store update failed after reverse", started=started)
+            return self._refuse(
+                "undo",
+                "the model may already be reverted; refresh History or contact support "
+                f"(store update failed: {exc})"[:200],
+            )
+        finally:
+            if store is not None:
+                store.unprotect(change_id)
+
+        # Informational undo-of-undo snapshot only after the original is safely reverted (B-11).
         try:
             if self.gov.snapshot_fails:
                 raise RuntimeError("snapshot store unavailable")
@@ -382,22 +435,9 @@ class Session:
                     status="applied",
                     file_key=self.file_key,
                 )
-        except Exception as exc:
-            self._undo_outcome(call_id, status="refused", reason=f"snapshot failed: {exc}", started=started)
-            return self._refuse("undo", "the pre-undo snapshot failed")
-
-        try:
-            for tool, args in executor.calls:
-                await self.mcp.direct_call_tool(tool, args)
-        except Exception as exc:
-            self._undo_outcome(call_id, status="failed", reason=str(exc)[:200], started=started)
-            return self._refuse("undo", f"reverse write failed: {exc}"[:200])
-
-        if store is not None:
-            store.mark(change_id, status="reverted", file_key=self.file_key)
-        for item in self.gov.snapshots:
-            if item.get("change_id") == change_id:
-                item["status"] = "reverted"
+        except Exception:
+            # Original is already reverted; a missing informational row must not fail the undo.
+            pass
 
         note = {"kind": "reverted", "change_id": change_id, "at": time.time(),
                 "description": f"Reverted: {change.get('tool')} {change.get('operation')}"}

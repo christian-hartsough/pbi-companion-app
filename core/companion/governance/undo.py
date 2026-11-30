@@ -214,8 +214,17 @@ def check_drift(reader: SnapshotReader, expected: list[dict[str, Any]]) -> str |
     return None
 
 
+# Failed writes never landed; reverted ones are already undone. Neither blocks (B-09).
+_NON_BLOCKING_STATUSES = frozenset({"failed", "reverted"})
+# Only these may be one-click undone.
+_UNDOABLE_STATUSES = frozenset({"applied", "confirmed", "unconfirmed", None})
+
+
 def newer_blocking(changes: list[dict[str, Any]], change_id: str) -> dict[str, Any] | None:
-    """If a later applied change overlaps this one's targets, return that later change."""
+    """If a later on-model (or still-pending) change overlaps this one's targets, return that later change.
+
+    `failed` records do not block. A stuck `pending` does block (clear reason at the undo gate).
+    """
     target = next((c for c in changes if c.get("change_id") == change_id), None)
     if target is None:
         return None
@@ -224,12 +233,12 @@ def newer_blocking(changes: list[dict[str, Any]], change_id: str) -> dict[str, A
     for other in changes:
         if other.get("change_id") == change_id:
             continue
-        if other.get("status") == "reverted":
-            continue
         if other.get("kind") == "status":
             continue
         # Snapshots taken for an undo write are not model edits that block older undos.
         if other.get("operation") == "undo":
+            continue
+        if other.get("status") in _NON_BLOCKING_STATUSES:
             continue
         if (other.get("created_at") or 0) <= created:
             continue
@@ -247,11 +256,19 @@ def undo(change: dict[str, Any], *, changes: list[dict[str, Any]], reader: Snaps
         return {"ok": False, "reason": "this change was already reverted"}
     if not change.get("undoable", True):
         return {"ok": False, "reason": change.get("reason") or "this change has no one-click undo"}
-    if change.get("status") not in {"applied", "confirmed", "unconfirmed", None}:
-        return {"ok": False, "reason": f"change status {change.get('status')!r} cannot be undone"}
+    status = change.get("status")
+    if status == "failed":
+        return {"ok": False, "reason": "this write failed and never landed; nothing to undo"}
+    if status == "pending":
+        return {"ok": False, "reason": "this change is still pending; wait for the write to finish"}
+    if status not in _UNDOABLE_STATUSES:
+        return {"ok": False, "reason": f"change status {status!r} cannot be undone"}
 
     blocker = newer_blocking(changes, change["change_id"])
     if blocker is not None:
+        if blocker.get("status") == "pending":
+            return {"ok": False,
+                    "reason": f"previous change still pending: {blocker['change_id']}"}
         return {"ok": False, "reason": f"undo newer first: {blocker['change_id']} overlaps"}
 
     expected = expected_after_write(change["tool"], change.get("args") or {}, change.get("before") or [])

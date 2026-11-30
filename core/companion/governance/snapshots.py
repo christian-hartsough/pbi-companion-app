@@ -1,7 +1,13 @@
 """Durable pre-change snapshots for undo (feature list §12, brief §9).
 
 One folder per `file_key` under `snapshots/`. Each change is a JSON file plus an ordered index
-line. Cap is 50 per file; the oldest applied (not reverted) records are evicted first.
+line. Cap is 50 per file.
+
+Eviction rules (B-11):
+- Never delete a `change_id` listed in `protect` (in-flight undo target).
+- Prefer evicting informational undo snapshots (`operation == "undo"`, `undoable=False`) before
+  any user-undoable applied-family record, so undo-of-undo rows do not starve History.
+- Among the chosen class, oldest `created_at` goes first. Reverted records are already inactive.
 """
 
 from __future__ import annotations
@@ -15,7 +21,6 @@ from pathlib import Path
 from typing import Any
 
 MAX_SNAPSHOTS_PER_FILE = 50
-
 
 def file_key_from_connection(*, server_name: str = "", database_name: str = "",
                              connection_string: str = "") -> str:
@@ -35,10 +40,18 @@ class SnapshotStore:
     file_key: str = "default"
     max_per_file: int = MAX_SNAPSHOTS_PER_FILE
     _memory: list[dict[str, Any]] = field(default_factory=list, repr=False)
+    _protect: set[str] = field(default_factory=set, repr=False)
 
     def __post_init__(self) -> None:
         self.root = Path(self.root)
         self.root.mkdir(parents=True, exist_ok=True)
+
+    def protect(self, *change_ids: str) -> None:
+        """Pin change ids so `_evict` cannot delete them (in-flight undo)."""
+        self._protect.update(cid for cid in change_ids if cid)
+
+    def unprotect(self, *change_ids: str) -> None:
+        self._protect.difference_update(cid for cid in change_ids if cid)
 
     def _dir(self, file_key: str | None = None) -> Path:
         key = file_key or self.file_key
@@ -56,7 +69,7 @@ class SnapshotStore:
              before: list[dict[str, Any]] | None = None, reverse_plan: dict[str, Any] | None = None,
              targets: list[dict[str, Any]] | None = None, undoable: bool = True,
              reason: str = "", status: str = "applied", file_key: str | None = None,
-             args_digest: str = "") -> dict[str, Any]:
+             args_digest: str = "", protect: set[str] | frozenset[str] | None = None) -> dict[str, Any]:
         """Persist one pre-change record and return it. Evicts when over the per-file cap."""
         key = file_key or self.file_key
         change_id = str(uuid.uuid4())
@@ -73,7 +86,8 @@ class SnapshotStore:
             "undoable": undoable,
             "reason": reason,
             "created_at": time.time(),
-            "status": status,  # applied | confirmed | unconfirmed | reverted | no_auto_undo
+            # pending | applied | confirmed | unconfirmed | failed | reverted | no_auto_undo
+            "status": status,
             "args": dict(args),
         }
         path = self._record_path(change_id, key)
@@ -90,7 +104,10 @@ class SnapshotStore:
             }, default=str) + "\n")
             handle.flush()
         self._memory.append(record)
-        self._evict(key)
+        pinned = set(self._protect)
+        if protect:
+            pinned.update(protect)
+        self._evict(key, protect=pinned)
         return record
 
     def get(self, change_id: str, *, file_key: str | None = None) -> dict[str, Any] | None:
@@ -171,17 +188,56 @@ class SnapshotStore:
                     item.update(extra)
         return record
 
-    def _evict(self, file_key: str) -> None:
+    def would_evict(self, file_key: str | None = None, *,
+                    protect: set[str] | frozenset[str] | None = None,
+                    adding: int = 1) -> list[str]:
+        """Change ids that would be removed if `adding` more active records were inserted now."""
+        key = file_key or self.file_key
+        pinned = set(self._protect)
+        if protect:
+            pinned.update(protect)
+        active = self._active_records(key)
+        overflow = len(active) + adding - self.max_per_file
+        if overflow <= 0:
+            return []
+        victims = self._eviction_candidates(active, protect=pinned)
+        return [v["change_id"] for v in victims[:overflow]]
+
+    def _active_records(self, file_key: str) -> list[dict[str, Any]]:
         records = [r for r in self.list(file_key) if r.get("kind") != "status"]
-        # Dedupe by change_id keeping the latest view.
         by_id: dict[str, dict[str, Any]] = {}
         for row in records:
             by_id[row["change_id"]] = row
-        active = [r for r in by_id.values() if r.get("status") != "reverted"]
+        # Reverted records are inactive for the cap; everything else (including failed) counts.
+        return [r for r in by_id.values() if r.get("status") != "reverted"]
+
+    @staticmethod
+    def _is_informational_undo(record: dict[str, Any]) -> bool:
+        return record.get("operation") == "undo" and not record.get("undoable", True)
+
+    def _eviction_candidates(self, active: list[dict[str, Any]], *,
+                             protect: set[str]) -> list[dict[str, Any]]:
+        """Oldest informational undo snapshots first, then oldest other unprotected records."""
+        eligible = [r for r in active if r.get("change_id") not in protect]
+        informational = [r for r in eligible if self._is_informational_undo(r)]
+        others = [r for r in eligible if not self._is_informational_undo(r)]
+        informational.sort(key=lambda r: r.get("created_at") or 0)
+        others.sort(key=lambda r: r.get("created_at") or 0)
+        return informational + others
+
+    def _evict(self, file_key: str, *, protect: set[str] | None = None) -> None:
+        pinned = set(self._protect)
+        if protect:
+            pinned.update(protect)
+        active = self._active_records(file_key)
         active.sort(key=lambda r: r.get("created_at") or 0)
         while len(active) > self.max_per_file:
-            oldest = active.pop(0)
-            path = self._record_path(oldest["change_id"], file_key)
+            candidates = self._eviction_candidates(active, protect=pinned)
+            if not candidates:
+                break  # only protected records remain; refuse to delete them
+            victim = candidates[0]
+            active = [r for r in active if r.get("change_id") != victim["change_id"]]
+            path = self._record_path(victim["change_id"], file_key)
             if path.exists():
                 path.unlink()
-            self._memory = [m for m in self._memory if m.get("change_id") != oldest["change_id"]]
+            self._memory = [m for m in self._memory if m.get("change_id") != victim["change_id"]]

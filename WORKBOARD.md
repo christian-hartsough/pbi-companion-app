@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 0, closing blockers ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-11-29
+- **Last updated:** 2026-11-29 (T-30 Bugbot B-08–B-11)
 
 ## How to use this board
 
@@ -73,6 +73,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-29 | **T-29:** the Contoso fake in Microsoft's real request shape moved into `core/rig/`; a scripted session runs end to end under `PowerBIGovernance` (106 offline tests) | [core README](core/README.md), decision log row 48 |
 | 2026-11-29 | **T-31:** app shell. Chat and DAX editor in `interface/`; pywebview entry, Pusher and expose in `shell/`; window-first startup. 18 shell offline tests. Spike kept as evidence | [shell](shell/README.md), [interface](interface/README.md), decision log row 49 |
 | 2026-11-29 | **T-30:** audit JSONL on disk with metadata redaction, durable snapshots (50 per file), and `Session.undo` (newer-first, drift, file binding). Phase 2 exit: propose → approve → write → undo. 124 offline tests | [core README](core/README.md), decision log row 51 |
+| 2026-11-29 | **T-30 Bugbot high (B-08–B-11):** per-call before-state, pending/failed/applied write lifecycle, undo reverse/mark/audit contract, protected 50-cap eviction. 136 offline tests | [Session note](docs/brainstorm/sessions/2026-11-29-t30-bugbot-high.md), decision log row 52 |
 
 ## 2. Decisions waiting
 
@@ -92,6 +93,10 @@ Every bug records its root cause, not just the fix. If it could happen again, it
 
 | ID | Found | Symptom | Root cause | Fix | Status |
 |---|---|---|---|---|---|
+| B-08 | 2026-11-29 | Concurrent writes could capture another call's before-state | `Governance.injected_before` was a shared mutable slot set and cleared around `take_snapshot` | Per-call `before` parameter into `take_snapshot`; production `call_tool` never writes the shared field | Done (this PR) |
+| B-09 | 2026-11-29 | Timed-out or failed writes stayed `applied` and blocked undoing earlier overlaps | Snapshots were stored as `applied` before the MCP write; failure only audited | Undoable writes start `pending`; success → `applied`, failure/timeout → `failed`; `newer_blocking` skips `failed` | Done (this PR) |
+| B-10 | 2026-11-29 | Undo could leave model, store, and audit disagreeing | Reverse MCP and `mark(reverted)` were not one success contract; non-raising error payloads could still mark reverted | Mark `reverted` only after observed successful reverse; error payloads fail closed; mark failure → `diverged` audit, refuse | Done (this PR) |
+| B-11 | 2026-11-29 | Undo at the 50-cap could evict the change being reverted | Undo-of-undo `store.take` ran before reverse/`mark`, counting toward the cap | Defer informational undo snapshot until after `reverted`; protect in-flight ids; evict informational undos first | Done (this PR) |
 | B-01 | 2026-11-27 | `validate_config.py` printed whole documents in some rejection messages | Validator messages for `not` rules echo the full instance | Messages shortened to one line | Done |
 | B-07 | 2026-11-29 | Step 4's first Windows run passed its strict-page check with 555 blocked inline-handler reports on our page, where our control makes one, and with one blocked `eval` more than our control on assistant-ui | `nothing_else_blocked` checked that each kind of report was one our controls make, never how many, so any number of a known kind passed. Traced in headless Chromium: the browser reports an inline handler when it parses one, even into a document that never runs it, and our page's sanitizer parsed the reply on every frame it drew. The handler never ran. The extra `eval` is zod 4's feature check (`allowsEval`), which falls back when blocked | The check counts: on the strict page, exactly one report from each control, plus zod's one check on assistant-ui, named with its source; on the normal page, none. Tests prove one more fails. Our page shows raw HTML as text (decision log row 42), so its sanitizer has no handler left to parse. The headless check's sanitizer probe saves the evidence | Fixed and confirmed on Windows: our page's strict run made exactly one blocked-handler report, and assistant-ui's exactly the expected ones |
 | B-06 | 2026-11-29 | `tools/check_links.py` would have approved a link that is broken on GitHub, for any heading with a file name such as `test_tool_governance.py` | It built anchors with underscores removed, treating them as emphasis marks. GitHub keeps them: github-slugger 2.0.0, which mirrors GitHub's anchors, gives `teststest_tool_governancepy` | Underscores stay in anchors. No existing heading used them for emphasis, and every link still resolves. Found while linking the new security checks index | Done |
