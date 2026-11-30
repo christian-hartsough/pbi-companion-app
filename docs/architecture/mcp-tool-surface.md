@@ -111,11 +111,12 @@ Run with [`windows/probe_real_writes.py`](../../spikes/pydantic-ai-limits/window
 
 The DAX editor's app-side reads ran against the throwaway model, with `--readonly`, metadata reads only.
 Two runs: the first, and a hands-on rerun. The reports keep key names and list lengths only, never values.
-- **Replies** are `{"operation", "message", "data"}`. In `data`:
+- **Replies** for List / Connect-family calls are `{"operation", "message", "data"}`. In `data`:
   - **ListLocalInstances:** `connectionString`, `parentProcessName`, `parentWindowTitle`, `port`, `processId`, `startTime`.
   - **ListConnections:** `connectionName`, `connectedAt`, `databaseName`, `serverName`, `sessionId`, `hasTrace`, `hasTransaction`, `isCloudConnection`, `isOffline`.
   - **Tables:** `name`, `columnCount`, `measureCount`, `partitionCount`, `storageMode`. The rerun's first item had `measureCount`, and the first run's didn't.
-  - **Columns and measures:** grouped by table, `[{"tableName", "columns": [...]}]` and `[{"tableName", "measures": [...]}]`. Column items carry `name`, `dataType`, `formatString`, `summarizeBy` and two indexing settings; measure items carry `name`, sometimes `formatString`.
+  - **Columns and measures (List):** grouped by table, `[{"tableName", "columns": [...]}]` and `[{"tableName", "measures": [...]}]`. Column items carry `name`, `dataType`, `formatString`, `summarizeBy` and two indexing settings; measure items carry `name`, sometimes `formatString`.
+- **Measure Get (server 1.0.1)** does not use top-level `data`. It returns `results: [{data: {tableName, name, expression, formatString, ...}}]` (and IsError when the measure is missing). Pre-change snapshot and undo drift reads must parse `results[].data`, not only Contoso-style `data: [...]`.
 - **The first parser kept only the largest group** (workboard B-05): 8 of 44 columns and 15 of 16 measures, with no table names. The app now lists each table on its own (`filter.tableNames`). All 44 columns arrived, matching the tables' own column counts.
 - **Confirmed: the server answers from its own copy of the model, taken when it connected** (workboard B-04).
   - You added a measure in Desktop and clicked Refresh. The app's existing connection still read 16 measures; a new connection, opened 0.17 s later, read 17.

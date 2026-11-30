@@ -52,12 +52,44 @@ def mcp_result_failed(result: Any) -> str | None:
     return None
 
 
+def measure_dicts_from_get_reply(result: Any) -> list[dict[str, Any]]:
+    """Measure objects from a measure_operations Get reply.
+
+    Microsoft's server (1.0.1) returns Get as `results: [{data: {name, expression, ...}}]` with no
+    top-level `data`. The Contoso fake and List replies use top-level `data: [{...}]`. Reading only
+    `data` makes a successful real Get look empty and fail-closes Approve as measure-not-found.
+    """
+    if not isinstance(result, dict):
+        return []
+    items: list[dict[str, Any]] = []
+    results = result.get("results")
+    if isinstance(results, list):
+        for entry in results:
+            if not isinstance(entry, dict):
+                continue
+            payload = entry.get("data")
+            if isinstance(payload, dict) and (payload.get("name") is not None
+                                              or payload.get("expression") is not None):
+                items.append(payload)
+        if items:
+            return items
+    data = result.get("data")
+    if isinstance(data, list):
+        for item in data:
+            if isinstance(item, dict) and (item.get("name") is not None
+                                           or item.get("expression") is not None):
+                items.append(item)
+    elif isinstance(data, dict) and (data.get("name") is not None or data.get("expression") is not None):
+        items.append(data)
+    return items
+
+
 async def fetch_before_via_mcp(mcp: Any, tool_name: str, args: dict[str, Any]) -> list[dict[str, Any]]:
     """Read current measure state through the MCP toolset (app-side, not model-visible).
 
     After `ensure_fresh("snapshot")` the write args are rebound to the new pin. The pre-change Get
     must use that same `connectionName`: omitting it lets the server fall back to an implicit /
-    stale session and return empty success (`data: []`), which fail-closes as measure-not-found.
+    stale session and return empty success, which fail-closes as measure-not-found.
     """
     if tool_name != "measure_operations":
         return []
@@ -77,8 +109,8 @@ async def fetch_before_via_mcp(mcp: Any, tool_name: str, args: dict[str, Any]) -
             if pinned:
                 get_request["connectionName"] = pinned
             result = await mcp.direct_call_tool("measure_operations", {"request": get_request})
-            items = (result or {}).get("data") if isinstance(result, dict) else None
-            if isinstance(items, list) and items:
+            items = measure_dicts_from_get_reply(result)
+            if items:
                 item = items[0]
                 before.append({"kind": "measure", "table": table, "name": name,
                                "expression": item.get("expression"), "formatString": item.get("formatString")})
