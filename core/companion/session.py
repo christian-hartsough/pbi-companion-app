@@ -346,9 +346,14 @@ class Session:
             self._undo_outcome(call_id, status="refused", reason="change not found", started=started)
             return self._refuse("undo", "change not found for this file")
 
-        # T-25: fresh model copy before drift reads (row 54).
+        # T-25: fresh model copy before drift reads (row 54). Fail closed if reconnect drops the pin.
         if self.connection_holder is not None:
-            await self.connection_holder.ensure_fresh("undo")
+            try:
+                await self.connection_holder.ensure_fresh("undo")
+            except Exception as exc:
+                self._undo_outcome(call_id, status="refused",
+                                   reason=f"reconnect failed: {exc}"[:200], started=started)
+                return self._refuse("undo", "reconnect failed before undo; model view is not current")
 
         # Prefetch measure state so drift checks stay sync-safe on this running loop.
         fetched: dict[tuple[str, str], dict[str, Any] | None] = {}

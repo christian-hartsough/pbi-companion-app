@@ -18,6 +18,7 @@ from pydantic_ai.mcp import MCPToolset
 from companion.powerbi.connection import (
     DEFAULT_RECONNECT_REASONS,
     ConnectionHolder,
+    ReconnectFailed,
     connection_names,
     connection_string_for_hint,
     mcp_call,
@@ -245,3 +246,174 @@ async def test_session_undo_path_calls_ensure_fresh(tmp_path):
 def test_connection_names_helper():
     assert connection_names({"data": [{"connectionName": "A"}, {"connectionName": "B"}]}) == ["A", "B"]
     assert connection_names([{"connectionName": "Only"}]) == ["Only"]
+
+
+def test_bind_args_rewrites_stale_connection_name():
+    holder = ConnectionHolder(call=mcp_call(object()), pinned="fresh-pin")
+    args = {"request": {"operation": "Create", "connectionName": "stale-pin",
+                        "definitions": [{"name": "X", "tableName": "Sales", "expression": "1"}]}}
+    bound = holder.bind_args(args)
+    assert bound["request"]["connectionName"] == "fresh-pin"
+    assert args["request"]["connectionName"] == "stale-pin"  # original untouched
+    # Also pins when the call left the name out (app-owned connection).
+    omitted = holder.bind_args({"request": {"operation": "Update", "definitions": []}})
+    assert omitted["request"]["connectionName"] == "fresh-pin"
+
+
+async def test_reconnect_fails_closed_when_connect_cannot_pin(tmp_path):
+    """Disconnect clears the pin; a failed Connect must raise, not claim success (Bugbot)."""
+    calls: list[tuple[str, str]] = []
+
+    async def broken_call(tool: str, args: dict[str, Any]) -> Any:
+        op = str((args.get("request") or {}).get("operation") or "")
+        calls.append((tool, op))
+        if op == "Disconnect":
+            return {"operation": "Disconnect", "message": "ok", "data": None}
+        if op == "Connect":
+            return {"operation": "Connect", "message": "failed", "data": None}
+        if op == "ListConnections":
+            return {"operation": "ListConnections", "message": "0", "data": []}
+        return {"operation": op, "message": "ok", "data": []}
+
+    holder = ConnectionHolder(call=broken_call, connection_string=CONTOSO_STRING,
+                              pinned="old-pin", file_hint="Contoso Sales")
+    with pytest.raises(ReconnectFailed, match="no connection after Connect"):
+        await holder.reconnect()
+    assert holder.pinned is None  # previous session is gone; callers must refuse
+    assert ("connection_operations", "Disconnect") in calls
+    assert ("connection_operations", "Connect") in calls
+
+
+async def test_ensure_fresh_propagates_reconnect_failure():
+    async def broken_call(tool: str, args: dict[str, Any]) -> Any:
+        op = str((args.get("request") or {}).get("operation") or "")
+        if op == "Disconnect":
+            return {"operation": "Disconnect", "data": None}
+        if op == "Connect":
+            return {"operation": "Connect", "data": None}
+        if op == "ListConnections":
+            return {"operation": "ListConnections", "data": []}
+        return {"data": []}
+
+    holder = ConnectionHolder(call=broken_call, connection_string=CONTOSO_STRING, pinned="old")
+    with pytest.raises(ReconnectFailed):
+        await holder.ensure_fresh("snapshot")
+
+
+async def test_session_undo_refuses_when_reconnect_fails(tmp_path):
+    from companion.agent import build_agent
+    from companion.endpoint import build_model
+    from companion.session import Session
+    from rig.fake_anthropic import FakeAnthropic, Turn, text, tool_use
+    from rig.scenario import BASE_PROFILE
+
+    create = {
+        "request": {
+            "operation": "Create",
+            "definitions": [{"name": "Will Undo", "tableName": "Sales", "expression": "3"}],
+        },
+    }
+    turns = (
+        Turn(blocks=[text("Creating. "), tool_use("toolu_1", "measure_operations", create)],
+             stop_reason="tool_use"),
+        Turn(blocks=[text("Done.")]),
+    )
+    log = tmp_path / "pbi.jsonl"
+    with FakeAnthropic(*turns) as api:
+        gov = PowerBIGovernance(pinned_connection=AUTOCONNECT_NAME)
+        model, settings = build_model(BASE_PROFILE, base_url_override=api.base_url)
+        toolset = _toolset(log)
+        # Holder that reconnects successfully for the snapshot path, then breaks for undo.
+        live = ConnectionHolder(
+            call=mcp_call(toolset),
+            connection_string=CONTOSO_STRING,
+            pinned=AUTOCONNECT_NAME,
+            file_hint="Contoso Sales",
+            on_pinned=lambda n: setattr(gov, "pinned_connection", n),
+        )
+        gov.connection_holder = live
+        session = Session(build_agent(model, settings, toolset, gov), gov,
+                          data_root_path=tmp_path / "data", file_key="contoso", mcp=toolset,
+                          connection_holder=live)
+        session.start(wait_s=60)
+        try:
+            assert session.send("Create Will Undo") == {"ok": True}
+            import time
+            deadline = time.time() + 30
+            while time.time() < deadline and session.waiting is None:
+                time.sleep(0.02)
+            assert session.waiting is not None
+            card = session.waiting
+            assert session.respond(card["interrupt_id"], True, card["digest"]) == {"ok": True}
+            assert session.idle.wait(30)
+            change_id = session.gov.snapshots[0]["change_id"]
+
+            async def broken_call(tool: str, args: dict[str, Any]) -> Any:
+                op = str((args.get("request") or {}).get("operation") or "")
+                if op == "Disconnect":
+                    return {"operation": "Disconnect", "data": None}
+                if op == "Connect":
+                    return {"operation": "Connect", "data": None}
+                if op == "ListConnections":
+                    return {"operation": "ListConnections", "data": []}
+                return {"data": []}
+
+            live.call = broken_call
+            refused = session.undo(change_id)
+            assert refused["ok"] is False
+            assert "reconnect failed" in refused["reason"]
+        finally:
+            session.close()
+
+
+async def test_checkpoint_rebinds_connection_name_after_reconnect(tmp_path):
+    """After ensure_fresh, the write args must carry the new pin, not the stale one (Bugbot)."""
+    from companion.agent import make_agent
+    from companion.endpoint import build_model
+    from companion.governance import GovernanceHooks, GovernedToolset
+    from rig.fake_anthropic import FakeAnthropic, Turn, text, tool_use
+    from rig.scenario import BASE_PROFILE
+
+    # Approved-shaped call still names the autoconnect pin; after reconnect that name is dead.
+    create_args = {
+        "request": {
+            "operation": "Create",
+            "connectionName": AUTOCONNECT_NAME,
+            "definitions": [{
+                "name": "Rebound",
+                "tableName": "Sales",
+                "expression": "1",
+            }],
+        },
+    }
+    turns = (
+        Turn(blocks=[tool_use("toolu_rebind", "measure_operations", create_args)], stop_reason="tool_use"),
+        Turn(blocks=[text("Created.")]),
+    )
+    log = tmp_path / "pbi.jsonl"
+    mcp = _toolset(log)
+    gov = PowerBIGovernance(mode="auto_approve", pinned_connection=AUTOCONNECT_NAME)
+    async with mcp:
+        holder = ConnectionHolder(call=mcp_call(mcp), connection_string=CONTOSO_STRING,
+                                  pinned=AUTOCONNECT_NAME, file_hint="Contoso Sales",
+                                  on_pinned=lambda n: setattr(gov, "pinned_connection", n))
+        gov.connection_holder = holder
+        gov.configure_store(tmp_path / "data", file_key="contoso")
+        wrapped = GovernedToolset(wrapped=mcp, gov=gov)
+        with FakeAnthropic(*turns) as api:
+            model, settings = build_model(BASE_PROFILE, base_url_override=api.base_url)
+            agent = make_agent(model, wrapped, settings, hooks=GovernanceHooks(gov=gov),
+                               mode="auto_approve")
+            async with agent:
+                result = await agent.run("create Rebound")
+            assert result.output
+        assert holder.pinned != AUTOCONNECT_NAME
+        # The durable snapshot (and thus the write) must record the new pin, not the stale name.
+        snap_args = gov.snapshots[0]["args"]
+        assert snap_args["request"]["connectionName"] == holder.pinned
+        assert snap_args["request"]["connectionName"] != AUTOCONNECT_NAME
+        # Server log: Create must have used the fresh connection name.
+        seen = [json.loads(line) for line in log.read_text().splitlines() if line.strip()]
+        creates = [e for e in seen if e.get("tool") == "measure_operations"
+                   and str(e.get("operation") or "").lower() == "create"]
+        assert creates and creates[0].get("connectionName") == holder.pinned

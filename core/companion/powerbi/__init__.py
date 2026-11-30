@@ -3,6 +3,7 @@
 from .connection import (
     DEFAULT_RECONNECT_REASONS,
     ConnectionHolder,
+    ReconnectFailed,
     ReconnectReason,
     connection_names,
     connection_string_for_hint,
@@ -26,6 +27,7 @@ __all__ = [
     "EULA_URL",
     "LICENSE_VARIABLE",
     "PowerBIGovernance",
+    "ReconnectFailed",
     "ReconnectReason",
     "SERVER_PACKAGE",
     "SERVER_VERSION",

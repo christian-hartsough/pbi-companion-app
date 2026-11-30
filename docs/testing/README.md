@@ -279,6 +279,11 @@ Reconnect policy (decision log row 54): before every snapshot, undo, and impact 
 | `test_checkpoint_snapshot_path_calls_ensure_fresh` | GovernedToolset calls `ensure_fresh("snapshot")` before a pre-change snapshot | [Decision log row 54](../decisions.md), [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
 | `test_session_undo_path_calls_ensure_fresh` | `Session.undo` calls `ensure_fresh("undo")` before drift reads | [Decision log row 54](../decisions.md), [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
 | `test_connection_names_helper` | ListConnections replies yield connection names | [Decision log row 28](../decisions.md) | Pass |
+| `test_bind_args_rewrites_stale_connection_name` | After reconnect, `bind_args` replaces a stale `connectionName` with the new pin | [Decision log row 28](../decisions.md), [row 54](../decisions.md) | Pass |
+| `test_reconnect_fails_closed_when_connect_cannot_pin` | Failed Connect after Disconnect raises `ReconnectFailed` (no false success) | [Decision log row 54](../decisions.md) | Pass |
+| `test_ensure_fresh_propagates_reconnect_failure` | `ensure_fresh` surfaces `ReconnectFailed` | [Decision log row 54](../decisions.md) | Pass |
+| `test_session_undo_refuses_when_reconnect_fails` | Undo refuses when reconnect drops the pin | [Decision log row 54](../decisions.md) | Pass |
+| `test_checkpoint_rebinds_connection_name_after_reconnect` | Snapshot/write after reconnect use the new pin, not the approved-but-stale name | [Decision log row 28](../decisions.md), [row 54](../decisions.md) | Pass |
 
 ### Microsoft's request shape: `tests/test_real_mcp.py`
 

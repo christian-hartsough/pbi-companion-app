@@ -256,8 +256,10 @@ class GovernedToolset(WrapperToolset[Any]):
                     raise ToolFailed(f"Change not applied: {problem}.")
             try:
                 # T-25: fresh model copy before the pre-change read / snapshot (row 54).
+                # Rebind connectionName after reconnect so the write hits the new pin, not a dead one.
                 if gov.connection_holder is not None:
                     await gov.connection_holder.ensure_fresh("snapshot")
+                    tool_args = gov.connection_holder.bind_args(tool_args)
                 # Per-call before-state (never a shared Governance field — B-08).
                 before: list[dict[str, Any]] | None = None
                 if gov.injected_before is not None:

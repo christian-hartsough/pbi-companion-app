@@ -23,6 +23,10 @@ Call = Callable[[str, dict[str, Any]], Awaitable[Any]]
 OnPinned = Callable[[str | None], None]
 
 
+class ReconnectFailed(RuntimeError):
+    """Disconnect succeeded but Connect did not leave a usable pinned connection."""
+
+
 def _text_of(value: Any) -> str:
     if value is None:
         return ""
@@ -144,20 +148,55 @@ class ConnectionHolder:
         self.log.append({"event": "disconnect", "at": time.time()})
 
     async def reconnect(self) -> dict[str, Any]:
-        """Close the held connection and open a new one so the server takes a fresh model copy (B-04)."""
+        """Close the held connection and open a new one so the server takes a fresh model copy (B-04).
+
+        Fail closed: if Connect does not pin a name, raise `ReconnectFailed`. The previous pin is already
+        gone after Disconnect (the server dropped that session); callers must refuse the read/write.
+        """
+        previous = self.pinned
         started = time.perf_counter()
         await self.disconnect()
         found = await self.connect()
         found["reconnect_s"] = round(time.perf_counter() - started, 3)
         self.log.append({"event": "reconnect", "pinned": self.pinned, "reconnect_s": found["reconnect_s"],
                          "at": time.time()})
+        if not self.pinned:
+            raise ReconnectFailed(
+                f"reconnect failed: no connection after Connect for {self.file_hint!r} "
+                f"(previous pin was {previous!r})")
+        found["pinned"] = True
+        found["connection_name"] = self.pinned
         return found
 
     def requires_reconnect(self, reason: str) -> bool:
         return reason in self.reasons
 
+    def bind_args(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Copy of `args` with `request.connectionName` bound to the held pin (row 28).
+
+        After a reconnect the previous connection name is dead. Writes approved against the old pin must
+        not keep targeting it; the connection is app-managed, so rewriting the name is safe.
+        """
+        if not isinstance(args, dict):
+            return args
+        out = dict(args)
+        request = out.get("request")
+        if not isinstance(request, dict):
+            return out
+        request = dict(request)
+        if self.pinned:
+            # Always pin after reconnect so the call hits the fresh session, not a stale name.
+            request["connectionName"] = self.pinned
+        else:
+            request.pop("connectionName", None)
+        out["request"] = request
+        return out
+
     async def ensure_fresh(self, reason: ReconnectReason | str) -> dict[str, Any]:
-        """Reconnect when `reason` is in the policy; otherwise record a skip and return without reconnecting."""
+        """Reconnect when `reason` is in the policy; otherwise record a skip and return without reconnecting.
+
+        Raises `ReconnectFailed` when a required reconnect does not leave a pinned connection.
+        """
         if not self.requires_reconnect(reason):
             entry = {"event": "ensure_fresh_skipped", "reason": reason, "at": time.time()}
             self.log.append(entry)
