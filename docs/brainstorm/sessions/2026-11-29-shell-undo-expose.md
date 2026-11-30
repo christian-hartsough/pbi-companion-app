@@ -18,4 +18,4 @@
 - Product path still uses Contoso fake for Power BI until a Windows session wires Microsoft's binary.
 - WebView2, Credential Manager, live Claude, real Desktop undo/drift — Windows only.
 - History / Undo UI remains phase 4; this expose is the thin confirmation surface.
-- T-25 reconnect policy still open.
+- T-25 reconnect policy decided and wired offline (row 54); live freshness proof still Windows.
