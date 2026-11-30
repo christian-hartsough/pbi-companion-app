@@ -13,7 +13,11 @@ import pytest
 from pydantic_ai import DeferredToolResults
 
 import companion.governance.checkpoint as checkpoint_mod
-from companion.governance.checkpoint import GovernedToolset, fetch_before_via_mcp
+from companion.governance.checkpoint import (
+    GovernedToolset,
+    fetch_before_via_mcp,
+    measure_dicts_from_get_reply,
+)
 from companion.governance.snapshots import MAX_SNAPSHOTS_PER_FILE, SnapshotStore
 from companion.governance.undo import newer_blocking, undo
 from rig.fake_anthropic import Turn, text, tool_use
@@ -21,6 +25,41 @@ from rig.fake_policy import RigGovernance
 from rig.scenario import rig
 
 pytestmark = pytest.mark.anyio
+
+
+def test_measure_dicts_from_get_reply_microsoft_results_shape():
+    """Real server Get nests the measure under results[].data (no top-level data)."""
+    reply = {
+        "message": "Processed 1 measure(s): 1 succeeded, 0 failed",
+        "operation": "Get",
+        "results": [{
+            "message": "Successfully retrieved measure 'Test Value 2'",
+            "data": {
+                "tableName": "Fact",
+                "name": "Test Value 2",
+                "expression": "5",
+                "formatString": "0",
+            },
+        }],
+    }
+    items = measure_dicts_from_get_reply(reply)
+    assert len(items) == 1
+    assert items[0]["name"] == "Test Value 2"
+    assert items[0]["expression"] == "5"
+
+
+def test_measure_dicts_from_get_reply_contoso_data_shape():
+    """Contoso fake Get still uses top-level data: [measure]."""
+    items = measure_dicts_from_get_reply({
+        "operation": "Get",
+        "data": [{"name": "Total Sales", "tableName": "Sales", "expression": "SUM(X)", "formatString": "0"}],
+    })
+    assert items[0]["expression"] == "SUM(X)"
+
+
+def test_measure_dicts_from_get_reply_empty_when_only_message():
+    assert measure_dicts_from_get_reply({"message": "ok", "results": []}) == []
+    assert measure_dicts_from_get_reply({"data": []}) == []
 
 
 async def test_fetch_before_via_mcp_passes_connection_name_into_get():
@@ -60,6 +99,46 @@ async def test_fetch_before_via_mcp_passes_connection_name_into_get():
     assert get_req["operation"] == "Get"
     assert get_req["connectionName"] == "fresh-pin-after-reconnect"
     assert get_req["references"] == [{"tableName": "Fact", "name": "Test Value 2"}]
+
+
+async def test_fetch_before_via_mcp_reads_microsoft_results_shape():
+    """Approve path must not treat a successful Microsoft Get as measure-not-found."""
+
+    class _Mcp:
+        async def direct_call_tool(self, tool: str, args: dict):
+            return {
+                "operation": "Get",
+                "message": "Processed 1 measure(s): 1 succeeded, 0 failed",
+                "results": [{"data": {
+                    "tableName": "Fact",
+                    "name": "Test Value 2",
+                    "expression": "5",
+                    "formatString": "0",
+                }}],
+            }
+
+    before = await fetch_before_via_mcp(
+        _Mcp(),
+        "measure_operations",
+        {
+            "request": {
+                "operation": "Update",
+                "connectionName": "PBIDesktop-Throwaway-1",
+                "definitions": [{
+                    "tableName": "Fact",
+                    "name": "Test Value 2",
+                    "expression": "6",
+                }],
+            },
+        },
+    )
+    assert before == [{
+        "kind": "measure",
+        "table": "Fact",
+        "name": "Test Value 2",
+        "expression": "5",
+        "formatString": "0",
+    }]
 
 
 async def test_fetch_before_via_mcp_omits_connection_name_when_write_had_none():

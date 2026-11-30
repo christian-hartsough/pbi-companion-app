@@ -32,7 +32,7 @@ from pydantic_ai import Agent
 from pydantic_ai.ui.ag_ui import AGUIAdapter
 
 from .governance import AuditLog, Governance, undo as apply_undo
-from .governance.checkpoint import mcp_result_failed
+from .governance.checkpoint import mcp_result_failed, measure_dicts_from_get_reply
 from .governance.undo import SnapshotReader
 
 
@@ -351,12 +351,12 @@ class Session:
             if pinned:
                 get_request["connectionName"] = pinned
             result = await self.mcp.direct_call_tool("measure_operations", {"request": get_request})
-            items = (result or {}).get("data") if isinstance(result, dict) else None
-            if isinstance(items, list) and items:
+            items = measure_dicts_from_get_reply(result)
+            if items:
                 item = items[0]
                 return {"table": table, "name": name, "expression": item.get("expression"),
                         "formatString": item.get("formatString")}
-            if isinstance(result, dict) and "data" in result:
+            if isinstance(result, dict) and ("data" in result or "results" in result):
                 return None
         except Exception:
             pass
