@@ -234,6 +234,9 @@ T-30: durable pre-change records, 50-per-file eviction, fail-closed writes.
 | `test_concurrent_writes_keep_separate_before_state` | Overlapping concurrent writes keep their own before blobs (no shared slot) | [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability), B-08 | Pass |
 | `test_fetch_before_via_mcp_passes_connection_name_into_get` | Pre-change Get copies `connectionName` from rebound write args | [Decision log row 28](../decisions.md), [row 54](../decisions.md) | Pass |
 | `test_fetch_before_via_mcp_omits_connection_name_when_write_had_none` | Get stays omit-name when write args had no pin (no false inject) | [Decision log row 28](../decisions.md) | Pass |
+| `test_measure_dicts_from_get_reply_microsoft_results_shape` | Real Get nests measures under `results[].data` | [Tool surface](../architecture/mcp-tool-surface.md) | Pass |
+| `test_measure_dicts_from_get_reply_contoso_data_shape` | Contoso fake Get still uses top-level `data` | [Tool surface](../architecture/mcp-tool-surface.md) | Pass |
+| `test_fetch_before_via_mcp_reads_microsoft_results_shape` | Pre-change snapshot reads Microsoft Get `results[].data` (not empty) | [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability) | Pass |
 
 ### Undo: `tests/test_undo.py`
 
