@@ -342,9 +342,15 @@ class Session:
                 return self.gov.reader.get_measure(table, name)
             return None
         try:
-            result = await self.mcp.direct_call_tool("measure_operations", {
-                "request": {"operation": "Get", "references": [{"tableName": table, "name": name}]},
-            })
+            # Same pin as post-reconnect writes: omit-name Get can return empty after ensure_fresh.
+            get_request: dict[str, Any] = {
+                "operation": "Get",
+                "references": [{"tableName": table, "name": name}],
+            }
+            pinned = getattr(self.connection_holder, "pinned", None) if self.connection_holder else None
+            if pinned:
+                get_request["connectionName"] = pinned
+            result = await self.mcp.direct_call_tool("measure_operations", {"request": get_request})
             items = (result or {}).get("data") if isinstance(result, dict) else None
             if isinstance(items, list) and items:
                 item = items[0]
