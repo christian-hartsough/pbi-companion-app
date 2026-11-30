@@ -93,13 +93,18 @@ class Session:
     def __init__(self, agent: Agent[None, Any], gov: Governance, *, thread_id: str = "chat",
                  data_root_path: Path | str | None = None, file_key: str = "default",
                  session_id: str | None = None, mcp: Any = None,
-                 redaction: str = "metadata") -> None:
+                 redaction: str = "metadata", connection_holder: Any = None) -> None:
         self.agent = agent
         self.gov = gov
         self.thread_id = thread_id
         self.session_id = session_id or str(uuid.uuid4())
         self.file_key = file_key
         self.mcp = mcp  # raw MCPToolset for app-authored Get / undo writes
+        # T-25: one holder for Connect / reconnect (row 28 + row 54). Prefer explicit arg, else gov's.
+        self.connection_holder = connection_holder if connection_holder is not None else getattr(
+            gov, "connection_holder", None)
+        if self.connection_holder is not None and getattr(gov, "connection_holder", None) is None:
+            gov.connection_holder = self.connection_holder
         self.outbox = Outbox()
         self.history: list[Any] = []
         self.waiting: dict[str, Any] | None = None  # the change the last run paused on, as the card shows it
@@ -340,6 +345,15 @@ class Session:
         if change is None:
             self._undo_outcome(call_id, status="refused", reason="change not found", started=started)
             return self._refuse("undo", "change not found for this file")
+
+        # T-25: fresh model copy before drift reads (row 54). Fail closed if reconnect drops the pin.
+        if self.connection_holder is not None:
+            try:
+                await self.connection_holder.ensure_fresh("undo")
+            except Exception as exc:
+                self._undo_outcome(call_id, status="refused",
+                                   reason=f"reconnect failed: {exc}"[:200], started=started)
+                return self._refuse("undo", "reconnect failed before undo; model view is not current")
 
         # Prefetch measure state so drift checks stay sync-safe on this running loop.
         fetched: dict[tuple[str, str], dict[str, Any] | None] = {}

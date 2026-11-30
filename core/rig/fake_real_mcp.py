@@ -194,7 +194,11 @@ def measure_operations(request: dict[str, Any]) -> dict[str, Any]:
         created = []
         for item in request.get("definitions") or []:
             table, name = item["tableName"], item["name"]
-            snap["measures"].setdefault(table, {})[name] = item.get("expression") or "1"
+            expr = item.get("expression") or "1"
+            # Persist into MEASURES (the "Desktop" engine) so a reconnect still sees app writes,
+            # matching the real server where Create lands in Desktop (T-25 / B-04).
+            MEASURES.setdefault(table, {})[name] = expr
+            snap["measures"].setdefault(table, {})[name] = expr
             created.append({"name": name, "tableName": table})
         _log("measure_operations", request, kind="write", definitions=created)
         return _reply("Create", created, "measures")
@@ -207,6 +211,7 @@ def measure_operations(request: dict[str, Any]) -> dict[str, Any]:
                 raise ToolError(f"Measure '{name}' not found in table '{table}'.")
             if "expression" in item:
                 bucket[name] = item["expression"]
+                MEASURES.setdefault(table, {})[name] = item["expression"]
             updated.append({"name": name, "tableName": table})
         _log("measure_operations", request, kind="write", definitions=updated)
         return _reply("Update", updated, "measures")
@@ -217,6 +222,8 @@ def measure_operations(request: dict[str, Any]) -> dict[str, Any]:
             bucket = snap["measures"].get(table) or {}
             if name in bucket:
                 del bucket[name]
+                if table in MEASURES and name in MEASURES[table]:
+                    del MEASURES[table][name]
                 deleted.append({"name": name, "tableName": table})
         _log("measure_operations", request, kind="write", references=deleted)
         return _reply("Delete", deleted, "measures")

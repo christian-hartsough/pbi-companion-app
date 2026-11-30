@@ -138,11 +138,24 @@ def build_session(opts: argparse.Namespace) -> Any:
     from rig.scenario import real_pbi_toolset
 
     profile = load_profile(opts.profile)
-    gov = PowerBIGovernance()
+    from companion.powerbi.connection import ConnectionHolder, mcp_call
+    from rig.fake_real_mcp import AUTOCONNECT_NAME, PORT
+
+    gov = PowerBIGovernance(pinned_connection=AUTOCONNECT_NAME)
     model, settings = build_model(profile, resolve_secrets=True)
     toolset = real_pbi_toolset(log_path)
+    # T-25: one holder for Contoso fake (and later the real server). Reconnect before snapshot/undo/impact.
+    holder = ConnectionHolder(
+        call=mcp_call(toolset),
+        connection_string=f"Data Source=localhost:{PORT}",
+        pinned=AUTOCONNECT_NAME,
+        file_hint=str(getattr(opts, "file", None) or "Contoso Sales"),
+        on_pinned=lambda name: setattr(gov, "pinned_connection", name),
+    )
+    gov.connection_holder = holder
     return Session(build_agent(model, settings, toolset, gov), gov,
-                   data_root_path=root, file_key=file_key, mcp=toolset)
+                   data_root_path=root, file_key=file_key, mcp=toolset,
+                   connection_holder=holder)
 
 
 def drive(app: ChatApp, window: Any, opts: argparse.Namespace, result: dict[str, Any],
