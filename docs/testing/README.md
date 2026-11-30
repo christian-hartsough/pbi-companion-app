@@ -232,6 +232,8 @@ T-30: durable pre-change records, 50-per-file eviction, fail-closed writes.
 | `test_timed_out_write_marked_failed` | A timed-out write marks the snapshot `failed`, not `applied` | [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability), B-09 | Pass |
 | `test_error_payload_write_marked_failed_not_applied` | A non-raising MCP error payload marks the snapshot `failed`, not `applied` | [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability), B-09 | Pass |
 | `test_concurrent_writes_keep_separate_before_state` | Overlapping concurrent writes keep their own before blobs (no shared slot) | [Brief §9](../enterprise/enterprise-readiness-brief.md#9-change-management-and-recoverability), B-08 | Pass |
+| `test_fetch_before_via_mcp_passes_connection_name_into_get` | Pre-change Get copies `connectionName` from rebound write args | [Decision log row 28](../decisions.md), [row 54](../decisions.md) | Pass |
+| `test_fetch_before_via_mcp_omits_connection_name_when_write_had_none` | Get stays omit-name when write args had no pin (no false inject) | [Decision log row 28](../decisions.md) | Pass |
 
 ### Undo: `tests/test_undo.py`
 
@@ -284,6 +286,7 @@ Reconnect policy (decision log row 54): before every snapshot, undo, and impact 
 | `test_ensure_fresh_propagates_reconnect_failure` | `ensure_fresh` surfaces `ReconnectFailed` | [Decision log row 54](../decisions.md) | Pass |
 | `test_session_undo_refuses_when_reconnect_fails` | Undo refuses when reconnect drops the pin | [Decision log row 54](../decisions.md) | Pass |
 | `test_checkpoint_rebinds_connection_name_after_reconnect` | Snapshot/write after reconnect use the new pin, not the approved-but-stale name | [Decision log row 28](../decisions.md), [row 54](../decisions.md) | Pass |
+| `test_checkpoint_prechange_get_uses_fresh_connection_name` | Update path: post-reconnect pre-change Get names the new pin (empty-Get fail-close) | [Decision log row 28](../decisions.md), [row 54](../decisions.md) | Pass |
 | `test_session_connects_on_start_when_holder_has_no_pin` | When the holder has no pin (real-MCP product path), Session Connects after the MCP child starts | [Decision log row 28](../decisions.md) | Pass |
 | `test_session_skips_connect_on_start_when_already_pinned` | Pre-pinned Contoso fake does not Connect again at Session start | [Decision log row 28](../decisions.md), [row 48](../decisions.md) | Pass |
 | `test_session_connect_miss_keeps_mcp_alive_and_retries_on_send` | Connect miss leaves MCP up (no start error, no RUN_ERROR); send refuses, then succeeds after the model becomes findable | [Decision log row 28](../decisions.md), Bugbot on T-33 | Pass |
