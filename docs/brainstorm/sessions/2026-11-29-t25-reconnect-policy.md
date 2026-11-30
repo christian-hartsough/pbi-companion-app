@@ -1,6 +1,6 @@
 # 2026-11-29: T-25 reconnect policy
 
-- **Outcome:** Decided and wired offline. Reconnect before every **snapshot**, **undo**, and **impact** read (decision log row 54). One `ConnectionHolder` in `core/companion/powerbi/connection.py`; checkpoint and `Session.undo` call `ensure_fresh`. **8 new offline tests**. Live Desktop freshness proof remains Windows.
+- **Outcome:** Decided and wired offline. Reconnect before every **snapshot**, **undo**, and **impact** read (decision log row 54). One `ConnectionHolder` in `core/companion/powerbi/connection.py`; checkpoint and `Session.undo` call `ensure_fresh`. **13 offline tests** in `test_connection.py` (including Bugbot fail-closed / rebind coverage). Live Desktop freshness proof remains Windows.
 - **Workboard:** T-25 → Done (repo/CI). Desktop confirmation plan §5.5 still needs a Windows run.
 
 ## Why this policy
