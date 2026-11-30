@@ -74,6 +74,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-29 | **T-31:** app shell. Chat and DAX editor in `interface/`; pywebview entry, Pusher and expose in `shell/`; window-first startup. 18 shell offline tests. Spike kept as evidence | [shell](shell/README.md), [interface](interface/README.md), decision log row 49 |
 | 2026-11-29 | **T-30:** audit JSONL on disk with metadata redaction, durable snapshots (50 per file), and `Session.undo` (newer-first, drift, file binding). Phase 2 exit: propose → approve → write → undo. 124 offline tests | [core README](core/README.md), decision log row 51 |
 | 2026-11-29 | **T-30 Bugbot high (B-08–B-11):** per-call before-state, pending/failed/applied write lifecycle, undo reverse/mark/audit contract, protected 50-cap eviction. 136 offline tests | [Session note](docs/brainstorm/sessions/2026-11-29-t30-bugbot-high.md), decision log row 52 |
+| 2026-11-29 | **T-32:** chat shell exposes `undo`; `build_session` wires durable `data_root` / `file_key` and `mcp` for reverse writes. 31 shell offline tests. History UI still phase 4; real MCP binary still Windows-only | [Session note](docs/brainstorm/sessions/2026-11-29-shell-undo-expose.md), decision log row 53 |
 
 ## 2. Decisions waiting
 

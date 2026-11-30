@@ -105,14 +105,17 @@ def stand_in_model(words: int, rate: float, markdown: bool = False) -> FunctionM
 class DemoSession(Session):
     """Product Session with the stand-in model and the invent-shape Contoso fake (offline)."""
 
-    def __init__(self, log_path: Path, *, words: int = 400, rate: float = 50.0, markdown: bool = True) -> None:
+    def __init__(self, log_path: Path, *, words: int = 400, rate: float = 50.0, markdown: bool = True,
+                 data_root_path: Path | str | None = None, file_key: str = "default") -> None:
         self.log_path = log_path
         gov = RigGovernance()
+        toolset = pbi_toolset(log_path)
         agent = Agent(stand_in_model(words, rate, markdown), output_type=[str, DeferredToolRequests],
-                      toolsets=[GovernedToolset(wrapped=pbi_toolset(log_path), gov=gov)],
+                      toolsets=[GovernedToolset(wrapped=toolset, gov=gov)],
                       capabilities=[GovernanceHooks(gov=gov)],
                       instructions="You edit a Power BI semantic model using the tools provided.")
-        super().__init__(agent, gov)
+        # mcp= the raw toolset so Session.undo can reverse without a second approval card (row 51).
+        super().__init__(agent, gov, data_root_path=data_root_path, file_key=file_key, mcp=toolset)
 
     def writes(self) -> list[dict[str, Any]]:
         return [entry for entry in read_log(self.log_path) if entry["kind"] == "write"]

@@ -55,7 +55,9 @@ async def measure_operations(
     if operation == "list":
         return {"measures": [{"name": key, **value} for key, value in MEASURES.items()]}
     if operation == "get":
-        return {"name": name, **MEASURES.get(name or "", {})}
+        if name not in MEASURES:
+            return {"name": name}  # absent: no expression/table (Session treats as missing)
+        return {"name": name, **MEASURES[name]}
     if name == "Broken":
         # An expected failure the server reports on purpose, so the agent can see why and adapt.
         # (MCP SDK 2.x hides the text of unexpected exceptions from the client: a safe default.)
@@ -64,6 +66,16 @@ async def measure_operations(
         # Test-only: a write that hangs so the checkpoint timeout can mark the snapshot failed (B-09).
         await anyio.sleep(60)
         return {"ok": True, "operation": operation, "name": name}
+    # Persist create/update/delete so Session.undo drift checks see the model (shell demo path).
+    if operation == "create" and name:
+        MEASURES[name] = {"table": table or "Sales", "expression": expression or "", "description": ""}
+    elif operation == "update" and name and name in MEASURES:
+        if expression is not None:
+            MEASURES[name]["expression"] = expression
+        if table is not None:
+            MEASURES[name]["table"] = table
+    elif operation == "delete" and name:
+        MEASURES.pop(name, None)
     _log({"kind": "write", "operation": operation, "name": name, "expression": expression, "table": table})
     return {"ok": True, "operation": operation, "name": name}
 

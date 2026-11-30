@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 from webview.util import js_bridge_call
 
-from shell.chat import ChatApp, page_config, page_functions, page_url, parse_args
+from shell.chat import ChatApp, build_session, page_config, page_functions, page_url, parse_args
 from shell.demo import DemoSession
 from shell.editor import EditorApp, page_config as editor_page_config
 from shell.editor import page_functions as editor_page_functions
@@ -24,6 +24,8 @@ from shell.editor import parse_args as editor_parse_args
 from shell.reporter import Reporter
 
 WRITE = {"operation": "create", "name": "Probe"}
+
+CHAT_EXPOSE = {"ready", "ping", "send", "respond", "undo", "mark", "finish"}
 
 
 class StandInWindow(SimpleNamespace):
@@ -43,7 +45,8 @@ def call(window: StandInWindow, name: str, *args, wait_s: float = 5.0) -> None:
 
 @pytest.fixture
 def app(tmp_path: Path):
-    session = DemoSession(tmp_path / "log.jsonl", words=5, rate=1000, markdown=False)
+    session = DemoSession(tmp_path / "log.jsonl", words=5, rate=1000, markdown=False,
+                          data_root_path=tmp_path / "data", file_key="bridge")
     session.gov.ledger.request("call-1", "measure_operations", WRITE)
     return ChatApp(session, Reporter(None))
 
@@ -72,14 +75,40 @@ def test_shell_chat_page_address_has_no_query_or_fragment():
 
 def test_shell_page_bridge_with_exposed_functions_reaches_nothing_else(app):
     functions = {f.__name__: f for f in page_functions(app)}
+    assert set(functions) == CHAT_EXPOSE
     window = StandInWindow(functions=functions)
     for crafted in ("session.gov.ledger.approve", "_app.session.gov.ledger.approve", "send.__globals__.clear",
-                    "respond.__closure__", "app.session.send"):
+                    "respond.__closure__", "undo.__globals__.clear", "app.session.send", "app.session.undo"):
         call(window, crafted, "call-1", wait_s=0.5)
     assert window.answers == []
     assert app.session.gov.ledger.approved == {}
     call(window, "ping")
     assert window.answers and "value: '1'" in window.answers[-1]
+
+
+def test_shell_undo_expose_refuses_unknown_change(app):
+    """Exposed undo returns a plain refusal for an unknown change_id (started session; no app object)."""
+    app.session.start(wait_s=60)
+    try:
+        functions = {f.__name__: f for f in page_functions(app)}
+        result = functions["undo"]("no-such-change")
+        assert isinstance(result, dict)
+        assert result == {"ok": False, "reason": "change not found for this file"}
+    finally:
+        app.session.close()
+
+
+def test_shell_build_session_wires_durable_data_root(tmp_path: Path):
+    opts = parse_args(["--demo", "--data-root", str(tmp_path / "appdata"), "--file-key", "contoso-demo",
+                       "--words", "5", "--rate", "1000"])
+    session = build_session(opts)
+    try:
+        assert session.file_key == "contoso-demo"
+        assert session.gov.snapshot_store is not None
+        assert session.gov.audit.root == tmp_path / "appdata"
+        assert session.mcp is not None
+    finally:
+        session.close()
 
 
 def test_shell_editor_page_address_has_no_query_or_fragment():
