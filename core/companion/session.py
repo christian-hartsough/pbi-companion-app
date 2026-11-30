@@ -172,6 +172,14 @@ class Session:
         started = time.perf_counter()
         try:
             async with self.agent:  # starts the MCP server once, for the whole conversation
+                # App-managed Connect (row 28): when the holder has no pin yet (real Microsoft server),
+                # connect before the window can send. Contoso fake pre-pins / autoconnects, so it skips.
+                if self.connection_holder is not None and self.connection_holder.pinned is None:
+                    found = await self.connection_holder.connect()
+                    if not found.get("pinned"):
+                        raise RuntimeError(
+                            f"no open Power BI Desktop model matched "
+                            f"{self.connection_holder.file_hint!r}; open the model and retry")
                 self.start_s = round(time.perf_counter() - started, 2)
                 self._started.set()
                 await self._stop.wait()

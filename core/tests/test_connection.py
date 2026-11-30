@@ -417,3 +417,70 @@ async def test_checkpoint_rebinds_connection_name_after_reconnect(tmp_path):
         creates = [e for e in seen if e.get("tool") == "measure_operations"
                    and str(e.get("operation") or "").lower() == "create"]
         assert creates and creates[0].get("connectionName") == holder.pinned
+
+
+def test_session_connects_on_start_when_holder_has_no_pin(tmp_path):
+    """Product real-MCP path: Session Connects once the child process is up (row 28). Offline Contoso."""
+    from companion.agent import build_agent
+    from companion.endpoint import build_model
+    from companion.session import Session
+    from rig.fake_anthropic import FakeAnthropic
+    from rig.scenario import BASE_PROFILE
+
+    log = tmp_path / "pbi.jsonl"
+    with FakeAnthropic() as api:
+        gov = PowerBIGovernance(pinned_connection=None)
+        model, settings = build_model(BASE_PROFILE, base_url_override=api.base_url)
+        toolset = _toolset(log, autoconnect=False)
+        holder = ConnectionHolder(
+            call=mcp_call(toolset),
+            connection_string=CONTOSO_STRING,
+            pinned=None,
+            file_hint="Contoso Sales",
+            on_pinned=lambda n: setattr(gov, "pinned_connection", n),
+        )
+        gov.connection_holder = holder
+        session = Session(build_agent(model, settings, toolset, gov), gov,
+                          data_root_path=tmp_path / "data", file_key="contoso", mcp=toolset,
+                          connection_holder=holder)
+        session.start(wait_s=60)
+        try:
+            assert holder.pinned is not None
+            assert gov.pinned_connection == holder.pinned
+            assert any(e.get("event") == "connect" for e in holder.log)
+            seen = [json.loads(line) for line in log.read_text().splitlines() if line.strip()]
+            assert any(str(e.get("operation") or "").lower() == "connect" for e in seen)
+        finally:
+            session.close()
+
+
+def test_session_skips_connect_on_start_when_already_pinned(tmp_path):
+    """Contoso fake / pre-pinned path: no second Connect at Session start."""
+    from companion.agent import build_agent
+    from companion.endpoint import build_model
+    from companion.session import Session
+    from rig.fake_anthropic import FakeAnthropic
+    from rig.scenario import BASE_PROFILE
+
+    log = tmp_path / "pbi.jsonl"
+    with FakeAnthropic() as api:
+        gov = PowerBIGovernance(pinned_connection=AUTOCONNECT_NAME)
+        model, settings = build_model(BASE_PROFILE, base_url_override=api.base_url)
+        toolset = _toolset(log, autoconnect=True)
+        holder = ConnectionHolder(
+            call=mcp_call(toolset),
+            connection_string=CONTOSO_STRING,
+            pinned=AUTOCONNECT_NAME,
+            file_hint="Contoso Sales",
+            on_pinned=lambda n: setattr(gov, "pinned_connection", n),
+        )
+        gov.connection_holder = holder
+        session = Session(build_agent(model, settings, toolset, gov), gov,
+                          data_root_path=tmp_path / "data", file_key="contoso", mcp=toolset,
+                          connection_holder=holder)
+        session.start(wait_s=60)
+        try:
+            assert holder.pinned == AUTOCONNECT_NAME
+            assert not any(e.get("event") == "connect" for e in holder.log)
+        finally:
+            session.close()

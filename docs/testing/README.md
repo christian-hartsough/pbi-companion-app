@@ -7,11 +7,11 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Suite | What it proves | Where | Needs | Latest result |
 |---|---|---|---|---|
 | CI (T-05) | The three repo checks, the core offline suite, the window-shell offline suite, and the shell offline suite on every push and pull request | [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) | GitHub Actions | Extended 2026-11-29 for T-31 shell tests |
-| App shell, offline | The product window's Pusher, expose surface (including `undo`), page addresses (no `?`/`#`), demo Session, durable data root wiring, editor metadata reads, CSP on product pages, non-navigating markdown links, and the file:// navigation allowlist | [`shell/tests`](../../shell/tests/) | [`shell/requirements.txt`](../../shell/requirements.txt); Node for the markdown safety script | 31 of 31 on Linux (2026-11-29) |
+| App shell, offline | The product window's Pusher, expose surface (including `undo`), page addresses (no `?`/`#`), demo Session, durable data root wiring, Power BI backend switch (Contoso fake vs Microsoft pinned-server wiring), editor metadata reads, CSP on product pages, non-navigating markdown links, and the file:// navigation allowlist | [`shell/tests`](../../shell/tests/) | [`shell/requirements.txt`](../../shell/requirements.txt); Node for the markdown safety script | 39 of 39 on Linux (2026-11-29) |
 | Config contract | Endpoint profiles and policies match our schemas; bad configs, including every way to add a fallback, are rejected | [`tools/validate_config.py`](../../tools/validate_config.py) | `jsonschema` | 30 of 30 (2026-11-27) |
 | Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
-| Core, offline | The core holds its controls: governance (approvals bound to the exact change and used once, the checkpoint, deny by default), the endpoint adapter (one endpoint, no fallback, prompt caching), profile and secret loading, preflight, the model instructions, the Power BI policy, how the server is started, the session the window talks to, and a product-path session under Microsoft's real request shape. The fakes misbehave on purpose | [`core/tests`](../../core/tests/) | [`core/requirements.txt`](../../core/requirements.txt) | 136 of 136 on Linux, 3 live tests skipped (2026-11-29, after T-30 Bugbot B-08–B-11). The same suite before it moved into the core: 46 of 46 on Windows (2026-11-27) |
+| Core, offline | The core holds its controls: governance (approvals bound to the exact change and used once, the checkpoint, deny by default), the endpoint adapter (one endpoint, no fallback, prompt caching), profile and secret loading, preflight, the model instructions, the Power BI policy, how the server is started, the session the window talks to, and a product-path session under Microsoft's real request shape. The fakes misbehave on purpose | [`core/tests`](../../core/tests/) | [`core/requirements.txt`](../../core/requirements.txt) | 151 of 151 on Linux, 3 live tests skipped (2026-11-29, after T-33 Session Connect-on-start). The same suite before it moved into the core: 46 of 46 on Windows (2026-11-27) |
 | Core, live | The same controls against the real Claude API | [`tests/test_live.py`](../../core/tests/test_live.py) | `RUN_LIVE=1`; two tests also need `ANTHROPIC_API_KEY` from an account with API credit | 3 of 3 on Windows (2026-11-28) |
 | Window shell, step 1 (Windows) | A bare pywebview window: how fast it shows, no listening port anywhere in its process tree, the JavaScript-to-Python bridge's speed while the model layer loads, and the packaged size with a Defender scan | [`spikes/window-shell/measure_step1.py`](../../spikes/window-shell/measure_step1.py) | Windows; [requirements](../../spikes/window-shell/requirements.txt) | Passed on Windows (2026-11-28): no listening port in any run. The window shows in 0.66 s warm, packaged, and the model layer loads behind it in 3.3 s. 64.4 MB; Defender clean |
 | Window shell, offline | The step 2 chat core keeps the approval guarantees at the page boundary; the step 3 editor reads the model with metadata reads only; neither page can reach more than its exposed functions through pywebview's bridge; step 4's checks count blocked reports and require the hostile line shown as text | [`spikes/window-shell/tests`](../../spikes/window-shell/tests/) | [requirements](../../spikes/window-shell/requirements.txt) | 39 of 39 on Linux (2026-11-29) |
@@ -284,6 +284,8 @@ Reconnect policy (decision log row 54): before every snapshot, undo, and impact 
 | `test_ensure_fresh_propagates_reconnect_failure` | `ensure_fresh` surfaces `ReconnectFailed` | [Decision log row 54](../decisions.md) | Pass |
 | `test_session_undo_refuses_when_reconnect_fails` | Undo refuses when reconnect drops the pin | [Decision log row 54](../decisions.md) | Pass |
 | `test_checkpoint_rebinds_connection_name_after_reconnect` | Snapshot/write after reconnect use the new pin, not the approved-but-stale name | [Decision log row 28](../decisions.md), [row 54](../decisions.md) | Pass |
+| `test_session_connects_on_start_when_holder_has_no_pin` | When the holder has no pin (real-MCP product path), Session Connects after the MCP child starts | [Decision log row 28](../decisions.md) | Pass |
+| `test_session_skips_connect_on_start_when_already_pinned` | Pre-pinned Contoso fake does not Connect again at Session start | [Decision log row 28](../decisions.md), [row 48](../decisions.md) | Pass |
 
 ### Microsoft's request shape: `tests/test_real_mcp.py`
 
@@ -351,6 +353,21 @@ The window talks to the core in AG-UI events (T-04), so these prove the approval
 | `test_shell_build_session_wires_durable_data_root` | `build_session` passes `--data-root` / `--file-key` into Session and wires `mcp` for undo | Desktop confirmation prep, row 51 | Pass |
 | `test_shell_editor_page_address_has_no_query_or_fragment` | Product editor addresses have no `?` or `#` (B-03) | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
 | `test_shell_editor_page_functions_reach_nothing_else` | Editor expose surface is exactly ready/ping/mark/refresh/finish; crafted calls reach nothing | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+
+### Power BI backend switch (T-33): `shell/tests/test_pbi_backend.py`
+
+Wiring only — never starts Microsoft's binary (row 22). Contoso fake stays the default for offline/CI.
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_shell_parse_args_defaults_to_fake_pbi` | Chat defaults `--pbi fake` with Contoso file hint | Desktop confirmation prep | Pass |
+| `test_shell_parse_args_accepts_real_pbi_and_file` | `--pbi real`, `--file`, `--port`, `--mcp-node-modules` parse | Desktop confirmation prep | Pass |
+| `test_file_key_for_slugs_desktop_hint_on_real_default` | Real path slugs `--file` into `file_key` when left at `default` | [Decision log row 51](../decisions.md) | Pass |
+| `test_contoso_fake_backend_pre_pins_and_uses_real_shape_toolset` | Fake backend pre-pins and points stdio at `fake_real_mcp.py` | [Decision log row 48](../decisions.md) | Pass |
+| `test_microsoft_server_backend_refuses_without_license` | Real backend refuses without a person-accepted license variable | [Decision log row 23](../decisions.md) | Pass |
+| `test_microsoft_server_backend_wires_pinned_binary_and_unpinned_holder` | Real backend targets the pinned binary with `--start`, scrubbed env, holder unpinned until Session Connect | [Decision log rows 22, 28, 29](../decisions.md) | Pass |
+| `test_build_pbi_backend_switches_on_source` | `build_pbi_backend` selects fake vs real | Desktop confirmation prep | Pass |
+| `test_resolve_node_modules_prefers_flag_then_env` | Node-modules path: CLI flag, then `PBI_MCP_NODE_MODULES`, then cwd default | [Brief §12](../enterprise/enterprise-readiness-brief.md#12-software-supply-chain-and-distribution) | Pass |
 
 ### App shell metadata reads: `shell/tests/test_metadata.py`
 
