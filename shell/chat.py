@@ -69,6 +69,10 @@ def page_functions(app: ChatApp) -> list[Callable[..., Any]]:
     def respond(interrupt_id: str, approved: bool, digest: str | None, reason: str | None = None) -> dict[str, Any]:
         return session.respond(str(interrupt_id), approved, digest, reason)
 
+    def undo(change_id: str, force_drift: bool = False) -> dict[str, Any]:
+        """Thin bridge to Session.undo for Desktop confirmation until History UI (phase 4)."""
+        return session.undo(str(change_id), force_drift=bool(force_drift))
+
     def mark(name: str) -> bool:
         name = str(name)[:20]
         if name not in app.marks:
@@ -81,13 +85,17 @@ def page_functions(app: ChatApp) -> list[Callable[..., Any]]:
         app.finished.set()
         return True
 
-    return [ready, ping, send, respond, mark, finish]
+    return [ready, ping, send, respond, undo, mark, finish]
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="PBI Companion chat window (T-31).")
     parser.add_argument("--demo", action="store_true", help="offline stand-in Claude + Contoso fake (no key)")
     parser.add_argument("--profile", type=Path, help="endpoint profile JSON/JSONC (real Claude; needs a key)")
+    parser.add_argument("--data-root", type=Path,
+                        help="durable audit/snapshot root (default: %%LOCALAPPDATA%%/PBICompanion)")
+    parser.add_argument("--file-key", default="default",
+                        help="binds snapshots to one Desktop model; default until Connect wiring sets it")
     parser.add_argument("--page", choices=["normal", "strict"], default="strict",
                         help="both product pages ship ADR-0006 CSP; strict is the default")
     parser.add_argument("--auto", action="store_true", help="page runs a two-turn conversation by itself")
@@ -111,10 +119,15 @@ def page_config(opts: argparse.Namespace) -> dict[str, Any]:
 
 
 def build_session(opts: argparse.Namespace) -> Any:
+    from companion.governance.audit import data_root
+
     log_dir = Path(tempfile.mkdtemp(prefix="companion-shell-"))
     log_path = log_dir / "pbi-actions.jsonl"
+    root = data_root(opts.data_root)
+    file_key = str(opts.file_key or "default")
     if opts.demo or opts.profile is None:
-        return DemoSession(log_path, words=opts.words, rate=opts.rate, markdown=True)
+        return DemoSession(log_path, words=opts.words, rate=opts.rate, markdown=True,
+                           data_root_path=root, file_key=file_key)
     # Real Claude from the profile (T-28). Power BI stays on the Contoso fake until a Windows session
     # wires Microsoft's server binary; Connect remains app-managed (decision log row 28).
     from companion.agent import build_agent
@@ -127,7 +140,9 @@ def build_session(opts: argparse.Namespace) -> Any:
     profile = load_profile(opts.profile)
     gov = PowerBIGovernance()
     model, settings = build_model(profile, resolve_secrets=True)
-    return Session(build_agent(model, settings, real_pbi_toolset(log_path), gov), gov)
+    toolset = real_pbi_toolset(log_path)
+    return Session(build_agent(model, settings, toolset, gov), gov,
+                   data_root_path=root, file_key=file_key, mcp=toolset)
 
 
 def drive(app: ChatApp, window: Any, opts: argparse.Namespace, result: dict[str, Any],
