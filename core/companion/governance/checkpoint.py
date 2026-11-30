@@ -53,19 +53,30 @@ def mcp_result_failed(result: Any) -> str | None:
 
 
 async def fetch_before_via_mcp(mcp: Any, tool_name: str, args: dict[str, Any]) -> list[dict[str, Any]]:
-    """Read current measure state through the MCP toolset (app-side, not model-visible)."""
+    """Read current measure state through the MCP toolset (app-side, not model-visible).
+
+    After `ensure_fresh("snapshot")` the write args are rebound to the new pin. The pre-change Get
+    must use that same `connectionName`: omitting it lets the server fall back to an implicit /
+    stale session and return empty success (`data: []`), which fail-closes as measure-not-found.
+    """
     if tool_name != "measure_operations":
         return []
-    op = str((args.get("request") or {}).get("operation") if isinstance(args.get("request"), dict)
+    request = args.get("request") if isinstance(args.get("request"), dict) else None
+    op = str((request or {}).get("operation") if request is not None
              else args.get("operation") or "").strip().lower()
+    pinned = (request or {}).get("connectionName") if request is not None else None
     targets = measure_targets(args)
     before: list[dict[str, Any]] = []
     for target in targets:
         table, name = target["table"], target["name"]
-        if isinstance(args.get("request"), dict):
-            result = await mcp.direct_call_tool("measure_operations", {
-                "request": {"operation": "Get", "references": [{"tableName": table, "name": name}]},
-            })
+        if request is not None:
+            get_request: dict[str, Any] = {
+                "operation": "Get",
+                "references": [{"tableName": table, "name": name}],
+            }
+            if pinned:
+                get_request["connectionName"] = pinned
+            result = await mcp.direct_call_tool("measure_operations", {"request": get_request})
             items = (result or {}).get("data") if isinstance(result, dict) else None
             if isinstance(items, list) and items:
                 item = items[0]

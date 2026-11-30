@@ -13,7 +13,7 @@ import pytest
 from pydantic_ai import DeferredToolResults
 
 import companion.governance.checkpoint as checkpoint_mod
-from companion.governance.checkpoint import GovernedToolset
+from companion.governance.checkpoint import GovernedToolset, fetch_before_via_mcp
 from companion.governance.snapshots import MAX_SNAPSHOTS_PER_FILE, SnapshotStore
 from companion.governance.undo import newer_blocking, undo
 from rig.fake_anthropic import Turn, text, tool_use
@@ -21,6 +21,62 @@ from rig.fake_policy import RigGovernance
 from rig.scenario import rig
 
 pytestmark = pytest.mark.anyio
+
+
+async def test_fetch_before_via_mcp_passes_connection_name_into_get():
+    """Pre-change Get must pin the same connectionName the write args already carry (post-reconnect)."""
+    seen: list[dict] = []
+
+    class _Mcp:
+        async def direct_call_tool(self, tool: str, args: dict):
+            assert tool == "measure_operations"
+            seen.append(args)
+            return {"data": [{"expression": "SUM(Fact[X])", "formatString": "0"}]}
+
+    before = await fetch_before_via_mcp(
+        _Mcp(),
+        "measure_operations",
+        {
+            "request": {
+                "operation": "Update",
+                "connectionName": "fresh-pin-after-reconnect",
+                "definitions": [{
+                    "tableName": "Fact",
+                    "name": "Test Value 2",
+                    "expression": "2",
+                }],
+            },
+        },
+    )
+    assert before == [{
+        "kind": "measure",
+        "table": "Fact",
+        "name": "Test Value 2",
+        "expression": "SUM(Fact[X])",
+        "formatString": "0",
+    }]
+    assert len(seen) == 1
+    get_req = seen[0]["request"]
+    assert get_req["operation"] == "Get"
+    assert get_req["connectionName"] == "fresh-pin-after-reconnect"
+    assert get_req["references"] == [{"tableName": "Fact", "name": "Test Value 2"}]
+
+
+async def test_fetch_before_via_mcp_omits_connection_name_when_write_had_none():
+    seen: list[dict] = []
+
+    class _Mcp:
+        async def direct_call_tool(self, tool: str, args: dict):
+            seen.append(args)
+            return {"data": [{"expression": "1", "formatString": "0"}]}
+
+    await fetch_before_via_mcp(
+        _Mcp(),
+        "measure_operations",
+        {"request": {"operation": "Update",
+                     "definitions": [{"tableName": "Sales", "name": "Total Sales", "expression": "2"}]}},
+    )
+    assert "connectionName" not in seen[0]["request"]
 
 
 def test_snapshot_store_round_trip_and_wrong_file_key(tmp_path):

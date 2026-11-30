@@ -237,8 +237,15 @@ async def test_session_undo_path_calls_ensure_fresh(tmp_path):
             assert session.idle.wait(30)
             change_id = session.gov.snapshots[0]["change_id"]
             holder.log.clear()  # isolate undo-path reconnects
+            pin_before_undo = holder.pinned
             assert session.undo(change_id) == {"ok": True, "change_id": change_id}
             assert any(e.get("event") == "ensure_fresh" and e.get("reason") == "undo" for e in holder.log)
+            # Drift Get after undo reconnect must pin the fresh connection, not omit the name.
+            seen = [json.loads(line) for line in log.read_text().splitlines() if line.strip()]
+            undo_gets = [e for e in seen if e.get("tool") == "measure_operations"
+                         and str(e.get("operation") or "").lower() == "get"
+                         and e.get("connectionName") == holder.pinned]
+            assert undo_gets, f"undo Get must use pin {holder.pinned!r} (was {pin_before_undo!r})"
         finally:
             session.close()
 
@@ -417,6 +424,58 @@ async def test_checkpoint_rebinds_connection_name_after_reconnect(tmp_path):
         creates = [e for e in seen if e.get("tool") == "measure_operations"
                    and str(e.get("operation") or "").lower() == "create"]
         assert creates and creates[0].get("connectionName") == holder.pinned
+
+
+async def test_checkpoint_prechange_get_uses_fresh_connection_name(tmp_path):
+    """Update path: post-reconnect pre-change Get must name the new pin (Windows empty-Get bug)."""
+    from companion.agent import make_agent
+    from companion.endpoint import build_model
+    from companion.governance import GovernanceHooks, GovernedToolset
+    from rig.fake_anthropic import FakeAnthropic, Turn, text, tool_use
+    from rig.scenario import BASE_PROFILE
+
+    update_args = {
+        "request": {
+            "operation": "Update",
+            "connectionName": AUTOCONNECT_NAME,
+            "definitions": [{
+                "name": "Total Sales",
+                "tableName": "Sales",
+                "expression": "SUM(Sales[Amount]) + 0",
+            }],
+        },
+    }
+    turns = (
+        Turn(blocks=[tool_use("toolu_getpin", "measure_operations", update_args)], stop_reason="tool_use"),
+        Turn(blocks=[text("Updated.")]),
+    )
+    log = tmp_path / "pbi.jsonl"
+    mcp = _toolset(log)
+    gov = PowerBIGovernance(mode="auto_approve", pinned_connection=AUTOCONNECT_NAME)
+    async with mcp:
+        holder = ConnectionHolder(call=mcp_call(mcp), connection_string=CONTOSO_STRING,
+                                  pinned=AUTOCONNECT_NAME, file_hint="Contoso Sales",
+                                  on_pinned=lambda n: setattr(gov, "pinned_connection", n))
+        gov.connection_holder = holder
+        gov.configure_store(tmp_path / "data", file_key="contoso")
+        wrapped = GovernedToolset(wrapped=mcp, gov=gov)
+        with FakeAnthropic(*turns) as api:
+            model, settings = build_model(BASE_PROFILE, base_url_override=api.base_url)
+            agent = make_agent(model, wrapped, settings, hooks=GovernanceHooks(gov=gov),
+                               mode="auto_approve")
+            async with agent:
+                result = await agent.run("update Total Sales")
+            assert result.output
+        assert holder.pinned != AUTOCONNECT_NAME
+        assert gov.snapshots and gov.snapshots[0]["status"] == "applied"
+        seen = [json.loads(line) for line in log.read_text().splitlines() if line.strip()]
+        gets = [e for e in seen if e.get("tool") == "measure_operations"
+                and str(e.get("operation") or "").lower() == "get"]
+        assert gets, "pre-change Get must reach the server"
+        assert gets[0].get("connectionName") == holder.pinned
+        updates = [e for e in seen if e.get("tool") == "measure_operations"
+                   and str(e.get("operation") or "").lower() == "update"]
+        assert updates and updates[0].get("connectionName") == holder.pinned
 
 
 def test_session_connects_on_start_when_holder_has_no_pin(tmp_path):
