@@ -1,8 +1,8 @@
 # 2026-11-29: Product MCP wiring into chat Session (T-33)
 
-- **Outcome:** Chat `--profile` can use Microsoft's pinned MCP server (`--pbi real`) with app-managed Connect via `ConnectionHolder`. Contoso fake remains the default for offline/CI (`--pbi fake`, `--demo`). Decision log row 55. **39 shell / 152 core offline tests** on Linux. **No Desktop / WebView2 / real-binary claim.**
+- **Outcome:** Chat `--profile` can use Microsoft's pinned MCP server (`--pbi real`) with app-managed Connect via `ConnectionHolder`. Contoso fake remains the default for offline/CI (`--pbi fake`, `--demo`). Decision log row 55. **39 shell / 153 core offline tests** on Linux. **No Desktop / WebView2 / real-binary claim.**
 - **Workboard:** T-33 (Desktop confirmation prep after T-25 / T-32).
-- **Bugbot:** Connect miss no longer kills the Session/MCP child; `send` retries Connect after Desktop opens.
+- **Bugbot:** Connect miss keeps MCP up; no `RUN_ERROR` on miss (composer busy); Connect exceptions become send refusals; `send` retries Connect after Desktop opens.
 
 ## What landed
 

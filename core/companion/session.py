@@ -194,23 +194,33 @@ class Session:
         if holder is None or holder.pinned is not None:
             self._connect_error = None
             return None
-        found = await holder.connect()
+        try:
+            found = await holder.connect()
+        except Exception as error:  # MCP/tool failure: soft refuse, keep the child process
+            reason = f"could not connect to Power BI Desktop: {type(error).__name__}: {error}"[:200]
+            self._connect_error = reason
+            return reason
         if found.get("pinned"):
             self._connect_error = None
             return None
         reason = (f"no open Power BI Desktop model matched {holder.file_hint!r}; "
                   "open the model and try again")
         self._connect_error = reason
-        self.outbox.put({"type": "RUN_ERROR", "message": reason[:300],
-                         "timestamp": int(time.time() * 1000)})
+        # Do not post RUN_ERROR: the chat page treats that as a failed run and clears busy,
+        # which can re-enable the composer while send is still blocked in Connect (Bugbot).
         return reason
 
     def _require_desktop_connection(self) -> str | None:
-        """Sync wrapper: retry Connect if still unpinned. Refusal reason or None."""
+        """Sync wrapper: retry Connect if still unpinned. Refusal reason or None (never raises)."""
         if self.connection_holder is None or self.connection_holder.pinned is not None:
             return None
-        future = asyncio.run_coroutine_threadsafe(self._ensure_desktop_connection(), self._loop)
-        return future.result(30)
+        try:
+            future = asyncio.run_coroutine_threadsafe(self._ensure_desktop_connection(), self._loop)
+            return future.result(30)
+        except Exception as error:  # timeout or MCP exception → plain refusal (Bugbot)
+            reason = f"could not connect to Power BI Desktop: {type(error).__name__}: {error}"[:200]
+            self._connect_error = reason
+            return reason
 
     # What the window can ask for -------------------------------------------------------------------------------
 
