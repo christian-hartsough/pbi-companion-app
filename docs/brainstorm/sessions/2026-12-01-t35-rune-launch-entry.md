@@ -18,13 +18,15 @@
 - **Code stage:** selected-calc full name as editor title; New Calc / Apply (New Calc prompts via Rune chat); copy / undo / redo + Standards chip; Calculations/Compare dock; Previous|Current results.
 - **Rune → formula box (demo):** public `window.workbench` APIs `getCodeDraft`, `setCodeDraft`, `selectCodeRange`, `highlightCodeText`, `applyCodeCalc`. Offline/demo chat intercepts “rewrite to SUMX”, “highlight the SUM”, “apply”, and `set formula to …` before `api.send`. `setCodeDraft` records undo history like typed edits. Evidence: store media `workbench-code-stage-v7.png`.
 - **Rune dock chrome:** Permissions + Skills menus; Minimize → floating left-edge Rune at 50% opacity (click restores); Full data access defaults off and gates Current Result (no fake live data). Dock + minimized float use the facing-user mascot crop. Evidence: `workbench-rune-permissions-v2.png`, `workbench-rune-minimized-v3.png`.
-- **Expand takeover:** big centered Rune + starter prompts (App tour / Workshop a calc / Review data model / Health Check) that send that prompt. Chat dock uses one sleek gradient with no hairline splits between header / thread / composer. Evidence: `workbench-rune-expand-v1.png`.
+- **Expand takeover:** big centered full-body Rune (`rune-mascot-full.png`) + starter prompts (App tour / Workshop a calc / Review data model / Health Check) that send that prompt. Chat dock uses one sleek gradient with no hairline splits between header / thread / composer. Evidence: `workbench-rune-expand-v2.png`.
+- **Code side dock:** collapses to a thin right bar with double-chevron restore. Evidence: `workbench-code-dock-collapsed-v1.png`.
+- **Model camera + fields:** wheel zoom, double-click focus / zoom-out, Fit, RTS mini-map; table nodes expand field lists (8 visible + scroll); field→field drag opens Propose with stub Rune eval + Apply/Cancel. Evidence: `workbench-model-zoom-v1.png`.
 
 ## Out of scope
 
 - Real Power BI Desktop open-project enumeration (Windows).
 - Tutorial content.
-- Full pose-sheet animation; richer relationship editors beyond the compact strip.
+- Full pose-sheet animation; committing drag-built relationships into the live model.
 
 ## Checks
 

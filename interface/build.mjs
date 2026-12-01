@@ -98,6 +98,7 @@ copyFileSync(join(here, "shared/tokens.css"), join(workbenchOut, "tokens.css"));
 copyFileSync(join(here, "shared/rune-mark.svg"), join(workbenchOut, "rune-mark.svg"));
 copyFileSync(join(here, "shared/rune-mascot-greet.png"), join(workbenchOut, "rune-mascot-greet.png"));
 copyFileSync(join(here, "shared/rune-mascot-dock.png"), join(workbenchOut, "rune-mascot-dock.png"));
+copyFileSync(join(here, "shared/rune-mascot-full.png"), join(workbenchOut, "rune-mascot-full.png"));
 copyFileSync(join(here, "workbench/workbench.css"), join(workbenchOut, "workbench.css"));
 for (const name of ["index.html", "strict.html"]) {
   copyFileSync(join(here, "workbench", name), join(workbenchOut, name));

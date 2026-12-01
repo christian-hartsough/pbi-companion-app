@@ -81,10 +81,17 @@ def test_workbench_names_rune_and_stages():
     assert positions == sorted(positions)
     assert "MeasureKiller" in html or "hygiene" in html.lower()
     assert 'id="model-diagram"' in html and 'id="model-layout"' in html
+    assert 'id="model-fit"' in html and 'id="model-minimap"' in html
+    assert 'id="model-viewport"' in html
     assert 'id="model-explorer-toggle"' in html
     assert 'id="model-table-search"' in html
     assert 'id="model-rel-strip"' in html
+    assert 'id="model-rel-propose"' in html and 'id="model-rel-apply"' in html
+    assert 'id="fields-fact-sales"' in html and "model-node-fields" in html
     assert 'data-table="fact-sales"' in html
+    assert "rune-mascot-full.png" in html
+    assert 'id="code-dock-collapse"' in html and 'id="code-dock-restore"' in html
+    assert (REPO / "interface" / "shared" / "rune-mascot-full.png").is_file()
     assert 'id="code-draft"' in html and 'id="code-copy"' in html
     assert 'id="code-undo"' in html and 'id="code-redo"' in html
     assert 'id="code-standards"' in html
@@ -121,7 +128,11 @@ def test_workbench_names_rune_and_stages():
     assert "selectStandardsSection" in ts and "wireStandardsEditor" in ts
     assert "wireModelStage" in ts and "drawModelEdges" in ts and "selectModelTable" in ts
     assert "selectModelEdge" in ts and "filterModelTables" in ts
+    assert "fitModelCamera" in ts and "updateModelMinimap" in ts and "zoomModelAt" in ts
+    assert "MODEL_FIELD_VISIBLE" in ts and "proposeFieldRelationship" in ts
+    assert "wireModelFieldDrag" in ts and "showRelationshipPropose" in ts
     assert "wireCodeStage" in ts and "openCodeCalc" in ts and "refCodeCalc" in ts
+    assert "code-dock-collapse" in ts or "setCodeDockCollapsed" in ts or "code-side-dock" in ts
     assert "filterCodeCalcs" in ts and "CODE_CALCS" in ts
     assert "selectCodeDockTab" in ts
     assert "scoreCodeStandards" in ts and "undoCodeDraft" in ts and "redoCodeDraft" in ts

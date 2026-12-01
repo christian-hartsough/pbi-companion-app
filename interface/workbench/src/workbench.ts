@@ -69,12 +69,72 @@ const DOCK_DEFAULT_PCT = 28;
 
 type ModelTableId = "fact-sales" | "dim-date" | "dim-product";
 type ModelLayoutId = "star" | "left-right" | "top-bottom";
+type ModelFieldKind = "key" | "column" | "measure";
+type ModelField = { name: string; kind: ModelFieldKind };
+type ModelTableInfo = {
+  id: ModelTableId;
+  label: string;
+  kind: "Fact" | "Dim";
+  fields: ModelField[];
+};
 
-const MODEL_TABLES: { id: ModelTableId; label: string }[] = [
-  { id: "fact-sales", label: "Fact Sales" },
-  { id: "dim-date", label: "Dim Date" },
-  { id: "dim-product", label: "Dim Product" },
+/** Contoso demo tables — field lists intentionally exceed 8 so the node dropdown scrolls. */
+const MODEL_TABLES: ModelTableInfo[] = [
+  {
+    id: "fact-sales",
+    label: "Fact Sales",
+    kind: "Fact",
+    fields: [
+      { name: "DateKey", kind: "key" },
+      { name: "ProductKey", kind: "key" },
+      { name: "CustomerKey", kind: "key" },
+      { name: "StoreKey", kind: "key" },
+      { name: "Amount", kind: "column" },
+      { name: "Quantity", kind: "column" },
+      { name: "UnitPrice", kind: "column" },
+      { name: "DiscountAmount", kind: "column" },
+      { name: "SalesOrderLine", kind: "column" },
+      { name: "PromotionKey", kind: "key" },
+      { name: "Sales Amount", kind: "measure" },
+    ],
+  },
+  {
+    id: "dim-date",
+    label: "Dim Date",
+    kind: "Dim",
+    fields: [
+      { name: "DateKey", kind: "key" },
+      { name: "Date", kind: "column" },
+      { name: "Year", kind: "column" },
+      { name: "Quarter", kind: "column" },
+      { name: "Month", kind: "column" },
+      { name: "MonthName", kind: "column" },
+      { name: "Week", kind: "column" },
+      { name: "DayOfWeek", kind: "column" },
+      { name: "IsHoliday", kind: "column" },
+      { name: "FiscalYear", kind: "column" },
+    ],
+  },
+  {
+    id: "dim-product",
+    label: "Dim Product",
+    kind: "Dim",
+    fields: [
+      { name: "ProductKey", kind: "key" },
+      { name: "Product Name", kind: "column" },
+      { name: "Category", kind: "column" },
+      { name: "Subcategory", kind: "column" },
+      { name: "Color", kind: "column" },
+      { name: "Size", kind: "column" },
+      { name: "Brand", kind: "column" },
+      { name: "ListPrice", kind: "column" },
+      { name: "StandardCost", kind: "column" },
+      { name: "ProductSKU", kind: "column" },
+    ],
+  },
 ];
+/** Visible rows in an open node field list before scrolling. */
+const MODEL_FIELD_VISIBLE = 8;
 type ModelEdgeId = "sales-date" | "sales-product";
 type ModelEdgeInfo = {
   id: ModelEdgeId;
@@ -108,6 +168,12 @@ const MODEL_EDGES: ModelEdgeInfo[] = [
     crossFilter: "Single",
   },
 ];
+type ModelFieldRef = { table: ModelTableId; field: string };
+type ModelRelDraft = {
+  from: ModelFieldRef;
+  to: ModelFieldRef;
+  evaluation: string;
+};
 const MODEL_LAYOUTS: Record<ModelLayoutId, Record<ModelTableId, { x: number; y: number }>> = {
   star: {
     "fact-sales": { x: 50, y: 52 },
@@ -877,6 +943,182 @@ function hideRelationshipStrip() {
   if (strip) strip.hidden = true;
 }
 
+function hideRelationshipPropose() {
+  const strip = $("model-rel-propose");
+  if (strip) strip.hidden = true;
+  modelRelDraft = null;
+}
+
+function fieldRefLabel(ref: ModelFieldRef): string {
+  return tableLabel(ref.table) + "[" + ref.field + "]";
+}
+
+/** Stub Rune evaluation for a field→field relationship draft (demo). */
+function evaluateRelationshipDraft(from: ModelFieldRef, to: ModelFieldRef): string {
+  if (from.table === to.table) {
+    return "Same table — Rune would refuse this link.";
+  }
+  const existing = MODEL_EDGES.find(
+    (e) =>
+      (e.from === from.table && e.to === to.table && e.fromColumn === from.field && e.toColumn === to.field) ||
+      (e.from === to.table && e.to === from.table && e.fromColumn === to.field && e.toColumn === from.field),
+  );
+  if (existing) return "Already modeled — review the existing edge instead.";
+  if (from.field === to.field) return "Matching names — Rune suggests Many-to-one (*:1), Single cross-filter.";
+  return "Rune would confirm cardinality after a model peek (stub).";
+}
+
+function showRelationshipPropose(draft: ModelRelDraft) {
+  modelRelDraft = draft;
+  hideRelationshipStrip();
+  selectedModelEdge = null;
+  drawModelEdges();
+  const strip = $("model-rel-propose");
+  const line = $("model-rel-propose-line");
+  const evalEl = $("model-rel-propose-eval");
+  if (line) line.textContent = fieldRefLabel(draft.from) + " → " + fieldRefLabel(draft.to);
+  if (evalEl) evalEl.textContent = draft.evaluation;
+  if (strip) strip.hidden = false;
+}
+
+function applyRelationshipDraft() {
+  if (!modelRelDraft) return;
+  // Demo stub: no schema mutation yet — keep the proposal visible as a toast-style status.
+  setStatus("Relationship apply stub · " + fieldRefLabel(modelRelDraft.from) + " → " + fieldRefLabel(modelRelDraft.to));
+  setPose("casting");
+  window.setTimeout(() => setPose("idle"), 700);
+  hideRelationshipPropose();
+  document.dispatchEvent(
+    new CustomEvent("rune:model-rel-apply", {
+      detail: { draft: modelRelDraft },
+    }),
+  );
+}
+
+function cancelRelationshipDraft() {
+  document.dispatchEvent(
+    new CustomEvent("rune:model-rel-cancel", {
+      detail: { draft: modelRelDraft },
+    }),
+  );
+  hideRelationshipPropose();
+}
+
+function renderModelNodeFields() {
+  MODEL_TABLES.forEach((table) => {
+    const list = document.getElementById("fields-" + table.id);
+    if (!list) return;
+    list.style.setProperty("--model-field-visible", String(MODEL_FIELD_VISIBLE));
+    list.innerHTML = table.fields
+      .map((field) => {
+        const kindLabel = field.kind === "key" ? "K" : field.kind === "measure" ? "M" : "C";
+        return (
+          '<li><button type="button" class="model-field" draggable="true" ' +
+          'data-table="' +
+          table.id +
+          '" data-field="' +
+          field.name +
+          '" data-field-kind="' +
+          field.kind +
+          '" title="Drag onto another field to propose a relationship">' +
+          '<span class="model-field-kind" data-kind="' +
+          field.kind +
+          '">' +
+          kindLabel +
+          "</span>" +
+          '<span class="model-field-name">' +
+          field.name +
+          "</span></button></li>"
+        );
+      })
+      .join("");
+  });
+}
+
+function setModelNodeOpen(id: ModelTableId, open: boolean) {
+  const node = document.getElementById("node-" + id);
+  const head = node?.querySelector(".model-node-head") as HTMLButtonElement | null;
+  const list = document.getElementById("fields-" + id);
+  if (!node || !head || !list) return;
+  node.classList.toggle("is-open", open);
+  head.setAttribute("aria-expanded", open ? "true" : "false");
+  list.hidden = !open;
+  if (open) modelNodeOpen.add(id);
+  else modelNodeOpen.delete(id);
+}
+
+function toggleModelNodeOpen(id: ModelTableId) {
+  setModelNodeOpen(id, !modelNodeOpen.has(id));
+}
+
+function proposeFieldRelationship(from: ModelFieldRef, to: ModelFieldRef) {
+  if (from.table === to.table && from.field === to.field) return;
+  const evaluation = evaluateRelationshipDraft(from, to);
+  showRelationshipPropose({ from, to, evaluation });
+  document.dispatchEvent(
+    new CustomEvent("rune:model-rel-propose", {
+      detail: { from, to, evaluation },
+    }),
+  );
+}
+
+function wireModelFieldDrag() {
+  const diagram = $("model-diagram");
+  if (!diagram) return;
+
+  diagram.addEventListener("dragstart", (e) => {
+    const fieldBtn = (e.target as HTMLElement | null)?.closest(".model-field") as HTMLElement | null;
+    if (!fieldBtn) return;
+    const table = fieldBtn.getAttribute("data-table") || "";
+    const field = fieldBtn.getAttribute("data-field") || "";
+    if (!isModelTable(table) || !field) {
+      e.preventDefault();
+      return;
+    }
+    modelFieldDrag = { table, field };
+    fieldBtn.classList.add("is-dragging");
+    e.dataTransfer?.setData(
+      "application/x-rune-model-field",
+      JSON.stringify(modelFieldDrag),
+    );
+    e.dataTransfer?.setData("text/plain", tableLabel(table) + "[" + field + "]");
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = "link";
+  });
+
+  diagram.addEventListener("dragend", (e) => {
+    const fieldBtn = (e.target as HTMLElement | null)?.closest(".model-field") as HTMLElement | null;
+    fieldBtn?.classList.remove("is-dragging");
+    document.querySelectorAll(".model-field.is-drop-target").forEach((el) => el.classList.remove("is-drop-target"));
+    modelFieldDrag = null;
+  });
+
+  diagram.addEventListener("dragover", (e) => {
+    const fieldBtn = (e.target as HTMLElement | null)?.closest(".model-field") as HTMLElement | null;
+    if (!fieldBtn || !modelFieldDrag) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "link";
+    document.querySelectorAll(".model-field.is-drop-target").forEach((el) => el.classList.remove("is-drop-target"));
+    fieldBtn.classList.add("is-drop-target");
+  });
+
+  diagram.addEventListener("dragleave", (e) => {
+    const fieldBtn = (e.target as HTMLElement | null)?.closest(".model-field") as HTMLElement | null;
+    fieldBtn?.classList.remove("is-drop-target");
+  });
+
+  diagram.addEventListener("drop", (e) => {
+    const fieldBtn = (e.target as HTMLElement | null)?.closest(".model-field") as HTMLElement | null;
+    if (!fieldBtn) return;
+    e.preventDefault();
+    fieldBtn.classList.remove("is-drop-target");
+    const table = fieldBtn.getAttribute("data-table") || "";
+    const field = fieldBtn.getAttribute("data-field") || "";
+    if (!isModelTable(table) || !field || !modelFieldDrag) return;
+    proposeFieldRelationship(modelFieldDrag, { table, field });
+    modelFieldDrag = null;
+  });
+}
+
 function showRelationshipStrip(edge: ModelEdgeInfo) {
   const strip = $("model-rel-strip");
   const details = $("model-rel-details");
@@ -975,6 +1217,7 @@ function selectModelTable(id: ModelTableId) {
     node.classList.toggle("is-related", table !== id && isModelTable(table) && related.has(table));
   });
   drawModelEdges();
+  updateModelMinimap();
 }
 
 function selectModelEdge(id: ModelEdgeId) {
@@ -1013,6 +1256,159 @@ function filterModelTables(query: string) {
   if (empty) empty.hidden = visible > 0;
 }
 
+const MODEL_ZOOM_MIN = 0.45;
+const MODEL_ZOOM_MAX = 2.8;
+const MODEL_ZOOM_STEP = 1.12;
+const MODEL_NODE_W = 168;
+const MODEL_NODE_H = 56;
+
+let modelZoom = 1;
+let modelPanX = 0;
+let modelPanY = 0;
+let modelCameraFocused = false;
+let modelRelDraft: ModelRelDraft | null = null;
+let modelFieldDrag: ModelFieldRef | null = null;
+const modelNodeOpen = new Set<ModelTableId>();
+
+function modelViewportSize(): { width: number; height: number } {
+  const viewport = $("model-viewport");
+  return {
+    width: viewport?.clientWidth || 1,
+    height: viewport?.clientHeight || 1,
+  };
+}
+
+function applyModelCamera() {
+  const diagram = $("model-diagram");
+  if (!diagram) return;
+  diagram.style.transform =
+    "translate(" + modelPanX + "px, " + modelPanY + "px) scale(" + modelZoom + ")";
+  updateModelMinimap();
+}
+
+function clampModelZoom(z: number): number {
+  return Math.min(MODEL_ZOOM_MAX, Math.max(MODEL_ZOOM_MIN, z));
+}
+
+/** Zoom keeping the given viewport point fixed on the same world coordinate. */
+function zoomModelAt(viewportX: number, viewportY: number, nextZoom: number) {
+  const z = clampModelZoom(nextZoom);
+  if (z === modelZoom) return;
+  const worldX = (viewportX - modelPanX) / modelZoom;
+  const worldY = (viewportY - modelPanY) / modelZoom;
+  modelZoom = z;
+  modelPanX = viewportX - worldX * modelZoom;
+  modelPanY = viewportY - worldY * modelZoom;
+  modelCameraFocused = Math.abs(modelZoom - 1) > 0.04 || Math.abs(modelPanX) > 2 || Math.abs(modelPanY) > 2;
+  applyModelCamera();
+}
+
+function centerModelOnWorld(worldX: number, worldY: number, zoom?: number) {
+  const { width, height } = modelViewportSize();
+  if (typeof zoom === "number") modelZoom = clampModelZoom(zoom);
+  modelPanX = width / 2 - worldX * modelZoom;
+  modelPanY = height / 2 - worldY * modelZoom;
+  modelCameraFocused = true;
+  applyModelCamera();
+}
+
+function modelNodeWorldCenter(id: ModelTableId): { x: number; y: number } {
+  const { width, height } = modelViewportSize();
+  const positions = MODEL_LAYOUTS[modelLayout];
+  const pos = positions[id] || { x: 50, y: 50 };
+  return { x: (pos.x / 100) * width, y: (pos.y / 100) * height };
+}
+
+function fitModelCamera() {
+  const { width, height } = modelViewportSize();
+  if (width < 8 || height < 8) return;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  MODEL_TABLES.forEach((table) => {
+    const c = modelNodeWorldCenter(table.id);
+    minX = Math.min(minX, c.x - MODEL_NODE_W / 2);
+    maxX = Math.max(maxX, c.x + MODEL_NODE_W / 2);
+    minY = Math.min(minY, c.y - MODEL_NODE_H / 2);
+    maxY = Math.max(maxY, c.y + MODEL_NODE_H / 2);
+  });
+  const pad = 36;
+  const bw = Math.max(80, maxX - minX + pad * 2);
+  const bh = Math.max(80, maxY - minY + pad * 2);
+  const scale = clampModelZoom(Math.min(width / bw, height / bh, 1.35));
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  modelZoom = scale;
+  modelPanX = width / 2 - cx * scale;
+  modelPanY = height / 2 - cy * scale;
+  modelCameraFocused = false;
+  applyModelCamera();
+}
+
+function resetModelCamera() {
+  modelZoom = 1;
+  modelPanX = 0;
+  modelPanY = 0;
+  modelCameraFocused = false;
+  applyModelCamera();
+}
+
+function updateModelMinimap() {
+  const map = $("model-minimap");
+  const world = $("model-minimap-world");
+  const view = $("model-minimap-view");
+  if (!map || !world || !view) return;
+  const { width, height } = modelViewportSize();
+  const mapW = world.clientWidth || map.clientWidth - 24;
+  const mapH = world.clientHeight || map.clientHeight - 16;
+  if (mapW < 4 || mapH < 4 || width < 4 || height < 4) return;
+
+  const parts: string[] = [];
+  MODEL_TABLES.forEach((table) => {
+    const pos = MODEL_LAYOUTS[modelLayout][table.id];
+    if (!pos) return;
+    const selected = selectedModelTable === table.id;
+    parts.push(
+      '<span class="model-minimap-node' +
+        (selected ? " is-selected" : "") +
+        '" style="left:' +
+        pos.x +
+        "%;top:" +
+        pos.y +
+        '%"></span>',
+    );
+  });
+  world.innerHTML = parts.join("");
+
+  // Visible viewport rect in world space, mapped into minimap.
+  const left = (-modelPanX) / modelZoom;
+  const top = (-modelPanY) / modelZoom;
+  const right = left + width / modelZoom;
+  const bottom = top + height / modelZoom;
+  const x = (left / width) * mapW;
+  const y = (top / height) * mapH;
+  const w = ((right - left) / width) * mapW;
+  const h = ((bottom - top) / height) * mapH;
+  const insetL = world.offsetLeft || 12;
+  const insetT = world.offsetTop || 8;
+  view.style.left = insetL + x + "px";
+  view.style.top = insetT + y + "px";
+  view.style.width = Math.max(10, w) + "px";
+  view.style.height = Math.max(10, h) + "px";
+}
+
+function snapCameraFromMinimap(clientX: number, clientY: number) {
+  const world = $("model-minimap-world");
+  if (!world) return;
+  const rect = world.getBoundingClientRect();
+  if (rect.width < 4 || rect.height < 4) return;
+  const nx = (clientX - rect.left) / rect.width;
+  const ny = (clientY - rect.top) / rect.height;
+  const { width, height } = modelViewportSize();
+  centerModelOnWorld(nx * width, ny * height);
+}
+
 function wireModelStage() {
   const explorer = $("model-explorer");
   const toggle = $("model-explorer-toggle");
@@ -1022,16 +1418,30 @@ function wireModelStage() {
     toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
     toggle.textContent = collapsed ? "Show" : "Collapse";
     toggle.title = collapsed ? "Expand tables" : "Collapse tables";
-    window.requestAnimationFrame(() => drawModelEdges());
+    window.requestAnimationFrame(() => {
+      drawModelEdges();
+      updateModelMinimap();
+    });
   });
 
   const search = $("model-table-search") as HTMLInputElement | null;
   search?.addEventListener("input", () => filterModelTables(search.value));
 
-  document.querySelectorAll<HTMLButtonElement>(".model-table-list [data-table], .model-node[data-table]").forEach((btn) => {
+  document.querySelectorAll<HTMLButtonElement>(".model-table-list [data-table]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const table = btn.getAttribute("data-table") || "";
       if (isModelTable(table)) selectModelTable(table);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>(".model-node-head[data-table]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const table = btn.getAttribute("data-table") || "";
+      if (!isModelTable(table)) return;
+      selectModelTable(table);
+      // Chevron / second click on the already-selected head toggles the field dropdown.
+      toggleModelNodeOpen(table);
     });
   });
 
@@ -1040,6 +1450,7 @@ function wireModelStage() {
     const edgeId = target?.getAttribute?.("data-edge") || "";
     if (isModelEdge(edgeId)) {
       e.stopPropagation();
+      hideRelationshipPropose();
       selectModelEdge(edgeId);
     }
   });
@@ -1054,18 +1465,105 @@ function wireModelStage() {
     clearModelEdgeSelection();
     if (!selectedModelTable) selectModelTable("fact-sales");
   });
+  $("model-rel-apply")?.addEventListener("click", () => applyRelationshipDraft());
+  $("model-rel-cancel")?.addEventListener("click", () => cancelRelationshipDraft());
 
   const layout = $("model-layout") as HTMLSelectElement | null;
   layout?.addEventListener("change", () => {
     const value = layout.value;
-    if (isModelLayout(value)) applyModelLayout(value);
+    if (isModelLayout(value)) {
+      applyModelLayout(value);
+      fitModelCamera();
+    }
   });
 
+  $("model-fit")?.addEventListener("click", () => fitModelCamera());
+
+  const viewport = $("model-viewport");
+  viewport?.addEventListener(
+    "wheel",
+    (e) => {
+      e.preventDefault();
+      const rect = viewport.getBoundingClientRect();
+      const vx = e.clientX - rect.left;
+      const vy = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? MODEL_ZOOM_STEP : 1 / MODEL_ZOOM_STEP;
+      zoomModelAt(vx, vy, modelZoom * factor);
+    },
+    { passive: false },
+  );
+
+  viewport?.addEventListener("dblclick", (e) => {
+    e.preventDefault();
+    const target = e.target as HTMLElement | null;
+    const node = target?.closest(".model-node") as HTMLElement | null;
+    const rect = viewport.getBoundingClientRect();
+    if (node) {
+      const table = node.getAttribute("data-table") || "";
+      if (isModelTable(table)) {
+        selectModelTable(table);
+        const c = modelNodeWorldCenter(table);
+        centerModelOnWorld(c.x, c.y, Math.min(MODEL_ZOOM_MAX, Math.max(1.55, modelZoom * 1.35)));
+        return;
+      }
+    }
+    if (modelCameraFocused || modelZoom > 1.05) {
+      fitModelCamera();
+      return;
+    }
+    const worldX = (e.clientX - rect.left - modelPanX) / modelZoom;
+    const worldY = (e.clientY - rect.top - modelPanY) / modelZoom;
+    centerModelOnWorld(worldX, worldY, 1.7);
+  });
+
+  // Drag-pan on empty canvas (middle or primary on background).
+  let panPointer: number | null = null;
+  let panLastX = 0;
+  let panLastY = 0;
+  viewport?.addEventListener("pointerdown", (e) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest(".model-node") || target?.closest("[data-edge]")) return;
+    if (e.button !== 0 && e.button !== 1) return;
+    panPointer = e.pointerId;
+    panLastX = e.clientX;
+    panLastY = e.clientY;
+    viewport.classList.add("is-panning");
+    viewport.setPointerCapture(e.pointerId);
+  });
+  viewport?.addEventListener("pointermove", (e) => {
+    if (panPointer !== e.pointerId) return;
+    modelPanX += e.clientX - panLastX;
+    modelPanY += e.clientY - panLastY;
+    panLastX = e.clientX;
+    panLastY = e.clientY;
+    modelCameraFocused = true;
+    applyModelCamera();
+  });
+  const endPan = (e: PointerEvent) => {
+    if (panPointer !== e.pointerId) return;
+    panPointer = null;
+    viewport?.classList.remove("is-panning");
+  };
+  viewport?.addEventListener("pointerup", endPan);
+  viewport?.addEventListener("pointercancel", endPan);
+
+  $("model-minimap")?.addEventListener("click", (e) => {
+    snapCameraFromMinimap(e.clientX, e.clientY);
+  });
+
+  renderModelNodeFields();
+  wireModelFieldDrag();
   applyModelLayout(modelLayout);
   if (selectedModelTable) selectModelTable(selectedModelTable);
+  // Demo default: open Fact Sales fields so the dropdown + scroll affordance is visible.
+  setModelNodeOpen("fact-sales", true);
+  window.requestAnimationFrame(() => fitModelCamera());
 
   window.addEventListener("resize", () => {
-    if (current === "model") drawModelEdges();
+    if (current === "model") {
+      drawModelEdges();
+      updateModelMinimap();
+    }
   });
   document.addEventListener("rune:stage", ((e: CustomEvent) => {
     if (e.detail && e.detail.stage === "model") {
@@ -1073,6 +1571,7 @@ function wireModelStage() {
         applyModelLayout(modelLayout);
         if (selectedModelEdge) selectModelEdge(selectedModelEdge);
         else if (selectedModelTable) selectModelTable(selectedModelTable);
+        fitModelCamera();
       });
     }
   }) as EventListener);
@@ -1628,6 +2127,18 @@ function wireCodeStage() {
     });
   });
   selectCodeDockTab("calcs");
+
+  const sideDock = $("code-side-dock");
+  const collapseBtn = $("code-dock-collapse");
+  const restoreBtn = $("code-dock-restore") as HTMLButtonElement | null;
+  const setCodeDockCollapsed = (collapsed: boolean) => {
+    if (!sideDock) return;
+    sideDock.classList.toggle("is-collapsed", collapsed);
+    collapseBtn?.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    if (restoreBtn) restoreBtn.hidden = !collapsed;
+  };
+  collapseBtn?.addEventListener("click", () => setCodeDockCollapsed(true));
+  restoreBtn?.addEventListener("click", () => setCodeDockCollapsed(false));
 }
 
 function isStandardsSection(value: string): value is StandardsSectionId {
@@ -1880,6 +2391,22 @@ const workbench = {
   selectCodeRange,
   highlightCodeText,
   applyCodeCalc,
+  /** Model field→field relationship draft hooks (demo / future DnD). */
+  proposeModelRelationship: (from: ModelFieldRef, to: ModelFieldRef) => {
+    if (!isModelTable(from.table) || !isModelTable(to.table) || !from.field || !to.field) return false;
+    proposeFieldRelationship(from, to);
+    return true;
+  },
+  applyModelRelationshipDraft: () => {
+    if (!modelRelDraft) return false;
+    applyRelationshipDraft();
+    return true;
+  },
+  cancelModelRelationshipDraft: () => {
+    cancelRelationshipDraft();
+    return true;
+  },
+  fitModelCamera,
   setPose: (pose: string) => {
     if (pose === "idle" || pose === "casting" || pose === "celebrating" || pose === "busy") {
       setPose(pose);

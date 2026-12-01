@@ -118,7 +118,7 @@
       </div>
     </div>
     <div class="takeover-hero" id="takeover-hero" hidden>
-      <img class="takeover-mascot" src="rune-mascot-greet.png" width="280" height="238" alt="">
+      <img class="takeover-mascot" src="rune-mascot-full.png" width="280" height="332" alt="">
       <p class="takeover-tagline" id="takeover-tagline">What should we transmute first?</p>
       <div class="takeover-starters" id="takeover-starters" role="group" aria-label="Starter prompts">
         <button type="button" class="takeover-starter" data-starter="app-tour">App tour</button>
@@ -194,24 +194,54 @@
             <option value="left-right">Left to right</option>
             <option value="top-bottom">Top to bottom</option>
           </select>
-          <span class="muted model-toolbar-hint">More layout tools later</span>
+          <button type="button" id="model-fit" class="model-fit" title="Fit all tables in view">Fit</button>
+          <span class="muted model-toolbar-hint">Scroll to zoom · double-click to focus</span>
         </div>
         <div class="model-canvas" id="model-canvas">
+          <div class="model-viewport" id="model-viewport">
           <div class="model-diagram" id="model-diagram" role="img" aria-label="Model diagram">
             <svg class="model-edges" id="model-edges" aria-hidden="true"></svg>
-            <button type="button" class="model-node is-selected" data-table="fact-sales" id="node-fact-sales">
-              <span class="model-node-kind">Fact</span>
-              <span class="model-node-name">Fact Sales</span>
-            </button>
-            <button type="button" class="model-node" data-table="dim-date" id="node-dim-date">
-              <span class="model-node-kind">Dim</span>
-              <span class="model-node-name">Dim Date</span>
-            </button>
-            <button type="button" class="model-node" data-table="dim-product" id="node-dim-product">
-              <span class="model-node-kind">Dim</span>
-              <span class="model-node-name">Dim Product</span>
-            </button>
+            <div class="model-node is-selected" data-table="fact-sales" id="node-fact-sales">
+              <button type="button" class="model-node-head" data-table="fact-sales" aria-expanded="false" title="Fact Sales">
+                <span class="model-node-kind">Fact</span>
+                <span class="model-node-name">Fact Sales</span>
+                <span class="model-node-chevron" aria-hidden="true"></span>
+              </button>
+              <ul class="model-node-fields" id="fields-fact-sales" hidden></ul>
+            </div>
+            <div class="model-node" data-table="dim-date" id="node-dim-date">
+              <button type="button" class="model-node-head" data-table="dim-date" aria-expanded="false" title="Dim Date">
+                <span class="model-node-kind">Dim</span>
+                <span class="model-node-name">Dim Date</span>
+                <span class="model-node-chevron" aria-hidden="true"></span>
+              </button>
+              <ul class="model-node-fields" id="fields-dim-date" hidden></ul>
+            </div>
+            <div class="model-node" data-table="dim-product" id="node-dim-product">
+              <button type="button" class="model-node-head" data-table="dim-product" aria-expanded="false" title="Dim Product">
+                <span class="model-node-kind">Dim</span>
+                <span class="model-node-name">Dim Product</span>
+                <span class="model-node-chevron" aria-hidden="true"></span>
+              </button>
+              <ul class="model-node-fields" id="fields-dim-product" hidden></ul>
+            </div>
           </div>
+          </div>
+          <div class="model-minimap" id="model-minimap" role="img" aria-label="Model mini-map" title="Click to snap the camera">
+            <div class="model-minimap-world" id="model-minimap-world" aria-hidden="true"></div>
+            <div class="model-minimap-view" id="model-minimap-view" aria-hidden="true"></div>
+          </div>
+          <aside class="model-rel-propose" id="model-rel-propose" hidden aria-live="polite">
+            <div class="model-rel-propose-head">
+              <strong>Proposed relationship</strong>
+              <span class="muted" id="model-rel-propose-eval">Rune will evaluate this link</span>
+            </div>
+            <p class="model-rel-propose-line" id="model-rel-propose-line"></p>
+            <div class="model-rel-propose-actions">
+              <button type="button" id="model-rel-apply" class="model-rel-apply">Apply</button>
+              <button type="button" id="model-rel-cancel" class="ghost">Cancel</button>
+            </div>
+          </aside>
           <aside class="model-rel-strip" id="model-rel-strip" hidden aria-live="polite">
             <div class="model-rel-strip-head">
               <strong>Relationship</strong>
@@ -288,6 +318,9 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
           </div>
         </div>
         <aside class="code-side-dock" id="code-side-dock" aria-label="Code tools">
+          <button type="button" id="code-dock-collapse" class="code-dock-collapse" title="Collapse code dock" aria-label="Collapse code dock" aria-expanded="true">⟫</button>
+          <button type="button" id="code-dock-restore" class="code-dock-restore" title="Expand code dock" aria-label="Expand code dock" hidden>⟪</button>
+          <div class="code-dock-body" id="code-dock-body">
           <div class="code-dock-tabs" role="tablist" aria-label="Code dock">
             <button type="button" role="tab" id="code-tab-calcs" data-code-tab="calcs" aria-controls="code-panel-calcs" aria-selected="true">Calculations</button>
             <button type="button" role="tab" id="code-tab-compare" data-code-tab="compare" aria-controls="code-panel-compare" aria-selected="false">Compare</button>
@@ -302,6 +335,7 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
             <p class="muted code-compare-note">Stub — formula diff when Rune proposes an edit.</p>
             <pre class="diff-stub" id="code-compare-diff">- SUM ( 'Fact Sales'[Amount] )
 + SUMX ( 'Fact Sales', 'Fact Sales'[Amount] )</pre>
+          </div>
           </div>
         </aside>
       </div>

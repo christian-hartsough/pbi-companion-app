@@ -699,13 +699,16 @@ body.rune-takeover-active.rune-takeover-chatting .takeover-hero {
   gap: 10px;
 }
 .takeover-mascot {
-  width: min(280px, 42vw);
+  width: min(300px, 46vw);
+  max-height: min(58vh, 420px);
   height: auto;
+  object-fit: contain;
   display: block;
   filter: drop-shadow(0 16px 28px rgba(43, 159, 212, 0.18));
 }
 body.rune-takeover-active.rune-takeover-chatting .takeover-mascot {
-  width: min(120px, 22vw);
+  width: min(110px, 20vw);
+  max-height: 140px;
 }
 .takeover-tagline {
   margin: 0;
@@ -1079,6 +1082,7 @@ body.rune-takeover-active .composer {
   overflow: auto;
 }
 .code-side-dock {
+  position: relative;
   width: 288px;
   flex-shrink: 0;
   border-left: 1px solid var(--rune-hairline);
@@ -1087,6 +1091,66 @@ body.rune-takeover-active .composer {
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+  transition: width 0.18s ease;
+}
+.code-side-dock.is-collapsed {
+  width: 28px;
+  background: var(--rune-canvas);
+}
+.code-dock-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.code-side-dock.is-collapsed .code-dock-body,
+.code-side-dock.is-collapsed .code-dock-collapse {
+  display: none !important;
+}
+.code-dock-collapse,
+.code-dock-restore {
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--rune-ink-muted);
+  background: var(--rune-canvas);
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  cursor: pointer;
+  padding: 4px 6px;
+}
+.code-dock-collapse {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  opacity: 0.72;
+}
+.code-dock-collapse:hover,
+.code-dock-restore:hover {
+  color: var(--rune-accent-strong);
+  border-color: var(--rune-accent);
+  opacity: 1;
+}
+.code-side-dock:not(.is-collapsed) .code-dock-tabs {
+  padding-left: 36px;
+}
+.code-dock-restore {
+  display: none;
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  background: linear-gradient(180deg, var(--rune-canvas), var(--rune-panel));
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  letter-spacing: 0.08em;
+}
+.code-side-dock.is-collapsed .code-dock-restore {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .code-dock-tabs {
   display: flex;
@@ -1385,21 +1449,84 @@ body.rune-takeover-active .composer {
   margin: 0 0 0 auto;
   font-size: 11px;
 }
+.model-fit {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-canvas);
+  color: var(--rune-ink);
+  cursor: pointer;
+}
+.model-fit:hover {
+  border-color: var(--rune-accent);
+  color: var(--rune-accent-strong);
+}
 .model-canvas {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
-.model-diagram {
+.model-viewport {
   position: relative;
   flex: 1;
-  min-height: 220px;
-  margin: 0;
+  min-height: 180px;
+  overflow: hidden;
   background:
     radial-gradient(circle at 1px 1px, rgba(0, 200, 230, 0.14) 1px, transparent 0) 0 0 / 18px 18px,
     var(--rune-canvas);
+  cursor: grab;
+}
+.model-viewport.is-panning {
+  cursor: grabbing;
+}
+.model-diagram {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.model-minimap {
+  position: relative;
+  flex-shrink: 0;
+  height: 96px;
+  border-top: 1px solid var(--rune-hairline);
+  background:
+    linear-gradient(180deg, rgba(230, 248, 255, 0.55), rgba(248, 252, 255, 0.9)),
+    var(--rune-panel);
+  cursor: crosshair;
   overflow: hidden;
+}
+.model-minimap-world {
+  position: absolute;
+  inset: 8px 12px;
+}
+.model-minimap-node {
+  position: absolute;
+  width: 34px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid var(--rune-hairline-strong);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.88);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.model-minimap-node.is-selected {
+  border-color: var(--rune-accent-strong);
+  background: var(--rune-accent-soft);
+}
+.model-minimap-view {
+  position: absolute;
+  border: 1.5px solid var(--rune-accent-strong);
+  background: rgba(51, 230, 255, 0.12);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4) inset;
+  pointer-events: none;
+  border-radius: 2px;
 }
 .model-edges {
   position: absolute;
@@ -1490,17 +1617,17 @@ body.rune-takeover-active .composer {
 .model-node {
   position: absolute;
   z-index: 2;
-  width: 148px;
+  width: 168px;
   margin: 0;
-  padding: 10px 12px;
+  padding: 0;
   border: 1.5px solid var(--rune-hairline);
   border-radius: var(--rune-radius);
   background: var(--rune-panel);
   box-shadow: 0 2px 8px rgba(15, 27, 45, 0.06);
   text-align: left;
-  cursor: pointer;
   transform: translate(-50%, -50%);
   transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  overflow: hidden;
 }
 .model-node:hover {
   border-color: var(--rune-accent);
@@ -1512,7 +1639,28 @@ body.rune-takeover-active .composer {
 .model-node.is-related:not(.is-selected) {
   border-color: var(--rune-accent);
 }
+.model-node.is-open {
+  z-index: 4;
+  width: 196px;
+}
+.model-node-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  gap: 0 6px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 10px 10px 12px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
 .model-node-kind {
+  grid-column: 1;
+  grid-row: 1;
   display: block;
   font-size: 10px;
   font-weight: 600;
@@ -1522,10 +1670,128 @@ body.rune-takeover-active .composer {
   margin-bottom: 2px;
 }
 .model-node-name {
+  grid-column: 1;
+  grid-row: 2;
   display: block;
   font-size: 13px;
   font-weight: 600;
   color: var(--rune-ink);
+}
+.model-node-chevron {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--rune-ink-muted);
+  transition: transform 0.12s ease;
+}
+.model-node.is-open .model-node-chevron {
+  transform: rotate(180deg);
+}
+.model-node-fields {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 6px;
+  border-top: 1px solid var(--rune-hairline);
+  max-height: calc(8 * 24px + 6px);
+  overflow-y: auto;
+  background: rgba(248, 252, 255, 0.92);
+}
+.model-node-fields[hidden] {
+  display: none !important;
+}
+.model-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 10px 4px 12px;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-family: var(--rune-mono);
+  color: var(--rune-ink);
+  text-align: left;
+  cursor: grab;
+}
+.model-field:hover,
+.model-field.is-drop-target {
+  background: var(--rune-accent-soft);
+}
+.model-field:active {
+  cursor: grabbing;
+}
+.model-field-kind {
+  flex: 0 0 auto;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--rune-ink-muted);
+  min-width: 1.6em;
+}
+.model-field-kind[data-kind="key"] { color: var(--rune-accent-strong); }
+.model-field-kind[data-kind="measure"] { color: #0a7ea4; }
+.model-field-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.model-field.is-dragging {
+  opacity: 0.45;
+}
+.model-rel-propose {
+  flex-shrink: 0;
+  border-top: 1px solid var(--rune-accent);
+  background:
+    linear-gradient(180deg, rgba(51, 230, 255, 0.14) 0%, var(--rune-panel) 55%);
+  padding: 8px 14px 10px;
+}
+.model-rel-propose[hidden] {
+  display: none !important;
+}
+.model-rel-propose-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.model-rel-propose-head strong {
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.model-rel-propose-line {
+  margin: 0 0 8px;
+  font-family: var(--rune-mono);
+  font-size: 12px;
+  color: var(--rune-ink);
+}
+.model-rel-propose-actions {
+  display: flex;
+  gap: 8px;
+}
+.model-rel-apply {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border: 1px solid var(--rune-accent);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-accent-soft);
+  color: var(--rune-accent-strong);
+  cursor: pointer;
+}
+.model-rel-apply:hover {
+  background: rgba(51, 230, 255, 0.28);
 }
 
 /* Stubs shared */
