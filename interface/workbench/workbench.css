@@ -484,17 +484,13 @@ body.rune-takeover-active .dock-resize {
 .dock-presence {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 2px;
   min-width: 0;
   flex: 1;
 }
-.dock-label {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--rune-ink);
-}
 .dock-sub {
-  font-size: 11px;
+  font-size: 12px;
   margin: 0;
 }
 .dock-head #new-chat,
