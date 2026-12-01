@@ -82,11 +82,13 @@ def test_workbench_names_rune_and_stages():
     assert "MeasureKiller" in html or "hygiene" in html.lower()
     assert 'id="model-diagram"' in html and 'id="model-layout"' in html
     assert 'id="model-explorer-toggle"' in html
+    assert 'id="model-table-search"' in html
+    assert 'id="model-rel-strip"' in html
     assert 'data-table="fact-sales"' in html
     assert 'role="dialog"' in html  # Settings stays a dialog
     tokens = (REPO / "interface" / "shared" / "tokens.css").read_text(encoding="utf-8")
     assert "--rune-accent:" in tokens
-    assert "#55ccff" in tokens.lower() or "#55CCFF" in tokens
+    assert "#33e6ff" in tokens.lower() or "#33E6FF" in tokens
     css = (WORKBENCH_SRC / "workbench.css").read_text(encoding="utf-8")
     assert "z-index: 50" in css  # Rune band in front
     assert "rune-takeover-active" in css
@@ -98,13 +100,16 @@ def test_workbench_names_rune_and_stages():
     assert ".standards-section-nav" in css and ".standards-editor" in css
     assert ".stage[hidden]" in css and "display: none !important" in css  # stages must hard-hide
     assert "visibility: hidden" not in css.split(".stage {", 1)[1].split(".stage.is-active", 1)[0]
+    assert ".model-table-search" in css and ".model-rel-strip" in css
     assert (REPO / "interface" / "shared" / "rune-mascot-dock.png").is_file()
+    assert (REPO / "interface" / "shared" / "rune-mascot-greet.png").is_file()
     ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
     assert "enterTakeover" in ts and "exitTakeover" in ts and "newChat" in ts
     assert "syncExpandControl" in ts
     assert "wireDockResize" in ts and "DOCK_MIN_PCT = 15" in ts and "DOCK_MAX_PCT = 75" in ts
     assert "selectStandardsSection" in ts and "wireStandardsEditor" in ts
     assert "wireModelStage" in ts and "drawModelEdges" in ts and "selectModelTable" in ts
+    assert "selectModelEdge" in ts and "filterModelTables" in ts
     assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
     assert "Hands-on" not in ts or 'mode.textContent' not in ts
     # Expanded stage click minimizes onto that stage

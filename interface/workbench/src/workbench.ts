@@ -75,9 +75,38 @@ const MODEL_TABLES: { id: ModelTableId; label: string }[] = [
   { id: "dim-date", label: "Dim Date" },
   { id: "dim-product", label: "Dim Product" },
 ];
-const MODEL_EDGES: { id: string; from: ModelTableId; to: ModelTableId }[] = [
-  { id: "sales-date", from: "fact-sales", to: "dim-date" },
-  { id: "sales-product", from: "fact-sales", to: "dim-product" },
+type ModelEdgeId = "sales-date" | "sales-product";
+type ModelEdgeInfo = {
+  id: ModelEdgeId;
+  from: ModelTableId;
+  to: ModelTableId;
+  fromColumn: string;
+  toColumn: string;
+  cardinality: string;
+  active: boolean;
+  crossFilter: string;
+};
+const MODEL_EDGES: ModelEdgeInfo[] = [
+  {
+    id: "sales-date",
+    from: "fact-sales",
+    to: "dim-date",
+    fromColumn: "DateKey",
+    toColumn: "DateKey",
+    cardinality: "Many to one (*:1)",
+    active: true,
+    crossFilter: "Single",
+  },
+  {
+    id: "sales-product",
+    from: "fact-sales",
+    to: "dim-product",
+    fromColumn: "ProductKey",
+    toColumn: "ProductKey",
+    cardinality: "Many to one (*:1)",
+    active: true,
+    crossFilter: "Single",
+  },
 ];
 const MODEL_LAYOUTS: Record<ModelLayoutId, Record<ModelTableId, { x: number; y: number }>> = {
   star: {
@@ -152,7 +181,8 @@ const standardsDrafts: Record<StandardsSectionId, string> = {
   canvas: DEFAULT_STANDARDS_TEXT.canvas,
   health: DEFAULT_STANDARDS_TEXT.health,
 };
-let selectedModelTable: ModelTableId = "fact-sales";
+let selectedModelTable: ModelTableId | null = "fact-sales";
+let selectedModelEdge: ModelEdgeId | null = null;
 let modelLayout: ModelLayoutId = "star";
 
 try {
@@ -590,8 +620,16 @@ function isModelTable(value: string): value is ModelTableId {
   return MODEL_TABLES.some((t) => t.id === value);
 }
 
+function isModelEdge(value: string): value is ModelEdgeId {
+  return MODEL_EDGES.some((e) => e.id === value);
+}
+
 function isModelLayout(value: string): value is ModelLayoutId {
   return value === "star" || value === "left-right" || value === "top-bottom";
+}
+
+function tableLabel(id: ModelTableId): string {
+  return MODEL_TABLES.find((t) => t.id === id)?.label || id;
 }
 
 function relatedTables(id: ModelTableId): Set<ModelTableId> {
@@ -601,6 +639,31 @@ function relatedTables(id: ModelTableId): Set<ModelTableId> {
     if (edge.to === id) related.add(edge.from);
   });
   return related;
+}
+
+function hideRelationshipStrip() {
+  const strip = $("model-rel-strip");
+  if (strip) strip.hidden = true;
+}
+
+function showRelationshipStrip(edge: ModelEdgeInfo) {
+  const strip = $("model-rel-strip");
+  const details = $("model-rel-details");
+  if (!strip || !details) return;
+  const rows: [string, string][] = [
+    ["From", tableLabel(edge.from) + "[" + edge.fromColumn + "]"],
+    ["To", tableLabel(edge.to) + "[" + edge.toColumn + "]"],
+    ["Cardinality", edge.cardinality],
+    ["Status", edge.active ? "Active" : "Inactive"],
+    ["Cross-filter", edge.crossFilter],
+  ];
+  details.innerHTML = rows
+    .map(
+      ([label, value]) =>
+        "<div><dt>" + label + "</dt><dd>" + value + "</dd></div>",
+    )
+    .join("");
+  strip.hidden = false;
 }
 
 function applyModelLayout(layout: ModelLayoutId) {
@@ -634,25 +697,43 @@ function drawModelEdges() {
     return { x: (left / 100) * width, y: (top / 100) * height };
   };
 
-  const related = relatedTables(selectedModelTable);
+  const related = selectedModelTable ? relatedTables(selectedModelTable) : new Set<ModelTableId>();
   const parts: string[] = [];
   MODEL_EDGES.forEach((edge) => {
     const a = centerOf(edge.from);
     const b = centerOf(edge.to);
-    const lit = related.has(edge.from) && related.has(edge.to) &&
-      (edge.from === selectedModelTable || edge.to === selectedModelTable);
-    const cls = lit ? "model-edge is-related" : "model-edge";
+    const selected = selectedModelEdge === edge.id;
+    const lit =
+      selected ||
+      (!!selectedModelTable &&
+        related.has(edge.from) &&
+        related.has(edge.to) &&
+        (edge.from === selectedModelTable || edge.to === selectedModelTable));
+    const cls = selected ? "model-edge is-selected" : lit ? "model-edge is-related" : "model-edge";
     parts.push(
+      `<line class="model-edge-hit" data-edge="${edge.id}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" />`,
       `<line class="${cls}" data-edge="${edge.id}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" />`,
     );
   });
   svg.innerHTML = parts.join("");
 }
 
+function clearModelHighlights() {
+  document.querySelectorAll<HTMLButtonElement>(".model-table-list [data-table]").forEach((btn) => {
+    btn.classList.remove("is-selected");
+  });
+  document.querySelectorAll<HTMLElement>(".model-node[data-table]").forEach((node) => {
+    node.classList.remove("is-selected", "is-related");
+  });
+}
+
 function selectModelTable(id: ModelTableId) {
   selectedModelTable = id;
+  selectedModelEdge = null;
+  hideRelationshipStrip();
   const related = relatedTables(id);
 
+  clearModelHighlights();
   document.querySelectorAll<HTMLButtonElement>(".model-table-list [data-table]").forEach((btn) => {
     const table = btn.getAttribute("data-table") || "";
     btn.classList.toggle("is-selected", table === id);
@@ -663,6 +744,42 @@ function selectModelTable(id: ModelTableId) {
     node.classList.toggle("is-related", table !== id && isModelTable(table) && related.has(table));
   });
   drawModelEdges();
+}
+
+function selectModelEdge(id: ModelEdgeId) {
+  const edge = MODEL_EDGES.find((e) => e.id === id);
+  if (!edge) return;
+  selectedModelEdge = id;
+  selectedModelTable = null;
+  clearModelHighlights();
+  document.querySelectorAll<HTMLElement>(".model-node[data-table]").forEach((node) => {
+    const table = node.getAttribute("data-table") || "";
+    const connected = table === edge.from || table === edge.to;
+    node.classList.toggle("is-related", connected);
+    node.classList.toggle("is-selected", false);
+  });
+  showRelationshipStrip(edge);
+  drawModelEdges();
+}
+
+function clearModelEdgeSelection() {
+  selectedModelEdge = null;
+  hideRelationshipStrip();
+  drawModelEdges();
+}
+
+function filterModelTables(query: string) {
+  const q = query.trim().toLowerCase();
+  let visible = 0;
+  document.querySelectorAll<HTMLLIElement>("#model-table-list > li").forEach((li) => {
+    const btn = li.querySelector("button");
+    const label = (btn?.textContent || "").toLowerCase();
+    const show = !q || label.includes(q);
+    li.hidden = !show;
+    if (show) visible += 1;
+  });
+  const empty = $("model-table-empty");
+  if (empty) empty.hidden = visible > 0;
 }
 
 function wireModelStage() {
@@ -677,11 +794,34 @@ function wireModelStage() {
     window.requestAnimationFrame(() => drawModelEdges());
   });
 
+  const search = $("model-table-search") as HTMLInputElement | null;
+  search?.addEventListener("input", () => filterModelTables(search.value));
+
   document.querySelectorAll<HTMLButtonElement>(".model-table-list [data-table], .model-node[data-table]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const table = btn.getAttribute("data-table") || "";
       if (isModelTable(table)) selectModelTable(table);
     });
+  });
+
+  $("model-edges")?.addEventListener("click", (e) => {
+    const target = e.target as Element | null;
+    const edgeId = target?.getAttribute?.("data-edge") || "";
+    if (isModelEdge(edgeId)) {
+      e.stopPropagation();
+      selectModelEdge(edgeId);
+    }
+  });
+
+  $("model-diagram")?.addEventListener("click", (e) => {
+    const target = e.target as HTMLElement | null;
+    if (target && (target.closest(".model-node") || target.closest("[data-edge]"))) return;
+    if (selectedModelEdge) clearModelEdgeSelection();
+  });
+
+  $("model-rel-close")?.addEventListener("click", () => {
+    clearModelEdgeSelection();
+    if (!selectedModelTable) selectModelTable("fact-sales");
   });
 
   const layout = $("model-layout") as HTMLSelectElement | null;
@@ -691,7 +831,7 @@ function wireModelStage() {
   });
 
   applyModelLayout(modelLayout);
-  selectModelTable(selectedModelTable);
+  if (selectedModelTable) selectModelTable(selectedModelTable);
 
   window.addEventListener("resize", () => {
     if (current === "model") drawModelEdges();
@@ -700,7 +840,8 @@ function wireModelStage() {
     if (e.detail && e.detail.stage === "model") {
       window.requestAnimationFrame(() => {
         applyModelLayout(modelLayout);
-        selectModelTable(selectedModelTable);
+        if (selectedModelEdge) selectModelEdge(selectedModelEdge);
+        else if (selectedModelTable) selectModelTable(selectedModelTable);
       });
     }
   }) as EventListener);

@@ -12,12 +12,14 @@
 - Demo mode ships Contoso / Throwaway stand-in open projects; shell exposes `list_open_projects` as the hook for real Desktop discovery later.
 - `--force-splash` delays ready past 5s so the splash can be demoed/screenshotted.
 - `--auto` still skips the greeting and opens a session so the prior automatic path keeps working.
+- **Model stage (owner polish):** searchable Tables dock (still collapsible); layout dropdown star/LTR/TTB; table click highlights node + connected edges; relationship line click shows a bottom details strip (from/to, cardinality, active, cross-filter).
+- Mascot crops refreshed from [`docs/media/rune-mascot-sheet.jpg`](../../media/rune-mascot-sheet.jpg); accent tokens nudged to sheet ice-cyan (`#33e6ff` / `#00c8e6`).
 
 ## Out of scope
 
 - Real Power BI Desktop open-project enumeration (Windows).
 - Tutorial content.
-- Full pose sheet / animated mascot beyond the greeting figure.
+- Full pose-sheet animation; richer relationship editors beyond the compact strip.
 
 ## Checks
 

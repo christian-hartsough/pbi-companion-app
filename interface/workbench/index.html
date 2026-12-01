@@ -136,11 +136,14 @@
           <h2>Tables</h2>
           <button type="button" id="model-explorer-toggle" aria-expanded="true" aria-controls="model-table-list" title="Collapse tables">Collapse</button>
         </div>
+        <label class="model-table-search-label" for="model-table-search">Search tables</label>
+        <input type="search" id="model-table-search" class="model-table-search" placeholder="Search tables…" autocomplete="off">
         <ul id="model-table-list" class="model-table-list">
           <li><button type="button" data-table="fact-sales" class="is-selected">Fact Sales</button></li>
           <li><button type="button" data-table="dim-date">Dim Date</button></li>
           <li><button type="button" data-table="dim-product">Dim Product</button></li>
         </ul>
+        <p class="model-table-empty muted" id="model-table-empty" hidden>No tables match.</p>
       </aside>
       <div class="model-workshop">
         <div class="model-toolbar">
@@ -152,20 +155,29 @@
           </select>
           <span class="muted model-toolbar-hint">More layout tools later</span>
         </div>
-        <div class="model-diagram" id="model-diagram" role="img" aria-label="Model diagram">
-          <svg class="model-edges" id="model-edges" aria-hidden="true"></svg>
-          <button type="button" class="model-node is-selected" data-table="fact-sales" id="node-fact-sales">
-            <span class="model-node-kind">Fact</span>
-            <span class="model-node-name">Fact Sales</span>
-          </button>
-          <button type="button" class="model-node" data-table="dim-date" id="node-dim-date">
-            <span class="model-node-kind">Dim</span>
-            <span class="model-node-name">Dim Date</span>
-          </button>
-          <button type="button" class="model-node" data-table="dim-product" id="node-dim-product">
-            <span class="model-node-kind">Dim</span>
-            <span class="model-node-name">Dim Product</span>
-          </button>
+        <div class="model-canvas" id="model-canvas">
+          <div class="model-diagram" id="model-diagram" role="img" aria-label="Model diagram">
+            <svg class="model-edges" id="model-edges" aria-hidden="true"></svg>
+            <button type="button" class="model-node is-selected" data-table="fact-sales" id="node-fact-sales">
+              <span class="model-node-kind">Fact</span>
+              <span class="model-node-name">Fact Sales</span>
+            </button>
+            <button type="button" class="model-node" data-table="dim-date" id="node-dim-date">
+              <span class="model-node-kind">Dim</span>
+              <span class="model-node-name">Dim Date</span>
+            </button>
+            <button type="button" class="model-node" data-table="dim-product" id="node-dim-product">
+              <span class="model-node-kind">Dim</span>
+              <span class="model-node-name">Dim Product</span>
+            </button>
+          </div>
+          <aside class="model-rel-strip" id="model-rel-strip" hidden aria-live="polite">
+            <div class="model-rel-strip-head">
+              <strong>Relationship</strong>
+              <button type="button" id="model-rel-close" class="ghost" title="Close">Close</button>
+            </div>
+            <dl class="model-rel-details" id="model-rel-details"></dl>
+          </aside>
         </div>
       </div>
     </section>

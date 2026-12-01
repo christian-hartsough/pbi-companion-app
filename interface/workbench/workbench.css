@@ -772,8 +772,38 @@ body.rune-takeover-active .composer {
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
-.model-explorer.is-collapsed h2 {
+.model-explorer.is-collapsed h2,
+.model-explorer.is-collapsed .model-table-search-label,
+.model-explorer.is-collapsed .model-table-search,
+.model-explorer.is-collapsed .model-table-empty {
   display: none;
+}
+.model-table-search-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.model-table-search {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 8px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-canvas);
+  color: var(--rune-ink);
+}
+.model-table-search:focus {
+  outline: none;
+  border-color: var(--rune-accent);
+  box-shadow: 0 0 0 2px var(--rune-accent-soft);
+}
+.model-table-empty {
+  margin: 4px 2px 0;
+  font-size: 12px;
 }
 #model-explorer-toggle {
   font: inherit;
@@ -859,13 +889,19 @@ body.rune-takeover-active .composer {
   margin: 0 0 0 auto;
   font-size: 11px;
 }
+.model-canvas {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
 .model-diagram {
   position: relative;
   flex: 1;
-  min-height: 280px;
+  min-height: 220px;
   margin: 0;
   background:
-    radial-gradient(circle at 1px 1px, rgba(43, 159, 212, 0.12) 1px, transparent 0) 0 0 / 18px 18px,
+    radial-gradient(circle at 1px 1px, rgba(0, 200, 230, 0.14) 1px, transparent 0) 0 0 / 18px 18px,
     var(--rune-canvas);
   overflow: hidden;
 }
@@ -874,18 +910,79 @@ body.rune-takeover-active .composer {
   inset: 0;
   width: 100%;
   height: 100%;
-  pointer-events: none;
+  pointer-events: auto;
   z-index: 1;
 }
 .model-edge {
   fill: none;
   stroke: var(--rune-hairline-strong);
-  stroke-width: 2;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  pointer-events: stroke;
+  cursor: pointer;
   transition: stroke 0.12s ease, stroke-width 0.12s ease;
 }
-.model-edge.is-related {
+.model-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  stroke-linecap: round;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.model-edge.is-related,
+.model-edge.is-selected {
   stroke: var(--rune-accent-strong);
-  stroke-width: 2.5;
+  stroke-width: 3;
+}
+.model-edge.is-selected {
+  filter: drop-shadow(0 0 4px rgba(51, 230, 255, 0.55));
+}
+.model-rel-strip {
+  flex-shrink: 0;
+  border-top: 1px solid var(--rune-accent);
+  background:
+    linear-gradient(180deg, var(--rune-accent-soft) 0%, var(--rune-panel) 42%);
+  padding: 8px 14px 10px;
+}
+.model-rel-strip[hidden] {
+  display: none !important;
+}
+.model-rel-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.model-rel-strip-head strong {
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--rune-ink);
+}
+.model-rel-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 6px 16px;
+  margin: 0;
+}
+.model-rel-details div {
+  min-width: 0;
+}
+.model-rel-details dt {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--rune-ink-muted);
+}
+.model-rel-details dd {
+  margin: 1px 0 0;
+  font-size: 12px;
+  color: var(--rune-ink);
+  font-family: var(--rune-mono);
 }
 .model-edge-marker {
   fill: var(--rune-hairline-strong);
