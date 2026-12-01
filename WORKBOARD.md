@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 0, closing blockers ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-11-29 (T-33 product MCP wiring)
+- **Last updated:** 2026-11-30 (Windows Desktop product confirmation)
 
 ## How to use this board
 
@@ -41,7 +41,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | T-22 | Delete impact (decision log rows 27, 31 and 32). Find how the app lists, before approval, everything that references an object, for the "what this will break" notice on every delete. That includes the report pages whose visuals use it, read from the PBIP report definition (row 33). On the throwaway model, find out what the server's own cascade removes: only objects that exist solely for the deleted one, or calculations too. Find what Delete with `shouldCascadeDelete: false` does when dependents exist, and how the app can list both kinds before approval. Then design the approval card: what will break, the solely-dependent objects listed for information, and calculations with checkboxes | P2 | Todo | The Windows machine | [Tool surface §2](docs/architecture/mcp-tool-surface.md#2-what-the-tool-list-means-for-governance) |
 | T-23 | Risky changes ask twice (decision log row 37). List which operations count as risky, from the operation classes: deletes and bulk changes are the first candidates. Then design the second in-app prompt, and the setting that skips it, which a machine policy can keep on | P2 | Todo | T-04 step 4 (the chat building blocks render the cards) | [D-25](docs/brainstorm/open-questions.md#d-25), [operation classes](docs/architecture/mcp-tool-surface.md#3-operation-classes-draft) |
 | T-24 | Find what WebView2 connects to on its own, and whether the app can turn it off. Step 2 saw HTTPS from its processes in every run, to Microsoft addresses and to servers in the PC's internet provider's network, while the page loaded only local files. Map the addresses to host names (the Windows DNS cache, right after a run). Learn what each service does. Try WebView2's own settings and browser arguments for them, then rerun the socket check. Also explain the bound UDP socket seen once | P2 | Later: enterprise | The Windows machine | [Brief §7.1](docs/enterprise/enterprise-readiness-brief.md#71-outbound-connections), [step 2 results](spikes/window-shell/README.md#results) |
-| T-25 | Keep Microsoft's server's view of the model current. Confirmed in step 3: it answers from a copy taken when it connected, so edits made in Desktop are invisible until the app reconnects (0.15 to 0.17 s, then a re-read). **Decided (row 54):** reconnect before every snapshot, undo, and impact read, via one `ConnectionHolder` in core. Live Desktop proof of freshness remains Windows | P1 | Done | | [Tool surface §6](docs/architecture/mcp-tool-surface.md#6-what-the-editors-reads-showed-t-04-step-3-2026-11-28-on-windows), [B-04](#3-bugs-and-fixes), [row 54](docs/decisions.md) |
+| T-25 | Keep Microsoft's server's view of the model current. Confirmed in step 3: it answers from a copy taken when it connected, so edits made in Desktop are invisible until the app reconnects (0.15 to 0.17 s, then a re-read). **Decided (row 54):** reconnect before every snapshot, undo, and impact read, via one `ConnectionHolder` in core. **Live:** product-path undo drift refuse when Desktop edited underneath (2026-11-30); full reconnect freshness matrix still optional | P1 | Done | | [Tool surface §6](docs/architecture/mcp-tool-surface.md#6-what-the-editors-reads-showed-t-04-step-3-2026-11-28-on-windows), [B-04](#3-bugs-and-fixes), [row 54](docs/decisions.md), [session](docs/brainstorm/sessions/2026-11-30-windows-desktop-confirmation.md) |
 | T-08 | Pick the product and agent names | P2 | Todo | | [D-03](docs/brainstorm/open-questions.md#d-03) |
 | T-10 | Decide whether to allow same-endpoint refusal fallback, using pilot data | P3 | Later | Pilot | [D-02](docs/brainstorm/open-questions.md#d-02) |
 | T-11 | Strict tier: choose how the app detects a multi-session host | P3 | Later | T-04 | [ADR-0003](docs/adr/0003-deployment-tiers-and-file-storage.md) |
@@ -76,6 +76,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-29 | **T-30 Bugbot high (B-08–B-11):** per-call before-state, pending/failed/applied write lifecycle, undo reverse/mark/audit contract, protected 50-cap eviction. 136 offline tests | [Session note](docs/brainstorm/sessions/2026-11-29-t30-bugbot-high.md), decision log row 52 |
 | 2026-11-29 | **T-32:** chat shell exposes `undo`; `build_session` wires durable `data_root` / `file_key` and `mcp` for reverse writes. 31 shell offline tests. History UI still phase 4; real MCP binary still Windows-only | [Session note](docs/brainstorm/sessions/2026-11-29-shell-undo-expose.md), decision log row 53 |
 | 2026-11-29 | **T-33:** product chat Session selects Contoso fake or Microsoft's pinned MCP (`--pbi real`); soft Connect-on-start (miss keeps MCP up; send retries; Connect errors refuse cleanly); editor uses the same core launcher. 39 shell / 153 core offline tests. Starting the binary and Desktop proof remain Windows-only | [Session note](docs/brainstorm/sessions/2026-11-29-t33-product-mcp-wiring.md), decision log row 55 |
+| 2026-11-30 | **Windows Desktop product confirmation:** product shell + live Claude + `--pbi real` against throwaway **Throwaway**; Approve Update Fact[Test Value 2]; `Session.undo` restored; drift refuse when Desktop set to 6. Unblocked by [#11](https://github.com/christian-hartsough/pbi-companion-app/pull/11)/[#12](https://github.com/christian-hartsough/pbi-companion-app/pull/12) snapshot Get fixes. Contoso/Throwaway only; no secrets | [Session note](docs/brainstorm/sessions/2026-11-30-windows-desktop-confirmation.md), [catalog](docs/testing/README.md) |
 
 ## 2. Decisions waiting
 
@@ -178,6 +179,7 @@ When `core/` changed, also `cd core && python -m pytest`.
 
 ## 6. Session notes
 
+- [2026-11-30: Windows Desktop product confirmation](docs/brainstorm/sessions/2026-11-30-windows-desktop-confirmation.md)
 - [2026-11-29: T-33 product MCP wiring](docs/brainstorm/sessions/2026-11-29-t33-product-mcp-wiring.md)
 - [2026-11-29: T-25 reconnect policy](docs/brainstorm/sessions/2026-11-29-t25-reconnect-policy.md)
 - [2026-11-29: T-29 real-shape MCP fake in the rig](docs/brainstorm/sessions/2026-11-29-t29-real-mcp-rig.md)
