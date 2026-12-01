@@ -1,4 +1,4 @@
-/* Workbench shell: Rune band (= chat) + stage host. Uses shared tokens. */
+/* Workbench shell: launch entry → Rune band (= chat) + stage host. Uses shared tokens. */
 html, body {
   height: 100%;
   margin: 0;
@@ -10,6 +10,238 @@ body {
   font-size: 14px;
   color: var(--rune-ink);
   background: var(--rune-canvas);
+}
+body.launch-boot {
+  background:
+    radial-gradient(120% 80% at 50% -10%, var(--rune-accent-soft) 0%, transparent 55%),
+    linear-gradient(180deg, #e8f4fb 0%, var(--rune-canvas) 48%, #eef3f8 100%);
+}
+.workbench-chrome {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.workbench-chrome[hidden] { display: none !important; }
+
+/* ---- Launch splash (only if load ≥ threshold) ---------------------------- */
+.launch-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 27, 45, 0.28);
+  backdrop-filter: blur(2px);
+}
+.launch-splash[hidden] { display: none !important; }
+.launch-splash-card {
+  width: min(320px, 86vw);
+  padding: 28px 24px 24px;
+  text-align: center;
+  background: var(--rune-panel);
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius);
+  box-shadow: 0 12px 36px rgba(15, 27, 45, 0.14);
+}
+.launch-splash-mark { display: block; margin: 0 auto 10px; }
+.launch-splash-brand {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--rune-ink);
+}
+.launch-splash-msg {
+  margin: 6px 0 16px;
+  font-size: 13px;
+  color: var(--rune-ink-muted);
+}
+.launch-splash-pulse {
+  width: 42px;
+  height: 4px;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--rune-accent-soft), var(--rune-accent), var(--rune-accent-soft));
+  background-size: 200% 100%;
+  animation: launch-pulse 1.2s ease-in-out infinite;
+}
+@keyframes launch-pulse {
+  0% { background-position: 100% 0; opacity: 0.55; }
+  50% { background-position: 0% 0; opacity: 1; }
+  100% { background-position: 100% 0; opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launch-splash-pulse { animation: none; opacity: 0.85; }
+}
+
+/* ---- Launch welcome / greeting ------------------------------------------- */
+.launch-welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+.launch-welcome[hidden] { display: none !important; }
+.launch-welcome-panel {
+  width: min(520px, 96vw);
+  max-height: min(92vh, 720px);
+  overflow: auto;
+  background: var(--rune-panel);
+  border: 1px solid var(--rune-hairline);
+  border-radius: calc(var(--rune-radius) + 2px);
+  box-shadow: 0 16px 40px rgba(15, 27, 45, 0.12);
+  padding: 22px 22px 20px;
+}
+.launch-hero {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--rune-hairline);
+}
+.launch-presence {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.launch-hero-face {
+  width: 44px;
+  height: 44px;
+}
+.launch-hero-face .rune-face { width: 36px; height: 36px; }
+.launch-kicker {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--rune-accent-strong);
+}
+.launch-greeting-title {
+  margin: 0 0 6px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--rune-ink);
+  line-height: 1.15;
+}
+.launch-greeting-sub {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--rune-ink-muted);
+}
+.launch-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.launch-tutorial {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px dashed var(--rune-hairline-strong);
+  border-radius: var(--rune-radius);
+  background: var(--rune-canvas);
+  color: var(--rune-ink);
+  cursor: pointer;
+}
+.launch-tutorial:hover {
+  border-color: var(--rune-accent);
+  background: var(--rune-accent-soft);
+}
+.launch-tutorial-note {
+  font-size: 12px;
+  color: var(--rune-ink-muted);
+  font-weight: 400;
+}
+.launch-projects h2 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--rune-ink-muted);
+}
+.launch-project-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.launch-project-list li {
+  margin: 0;
+}
+.launch-project-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-panel);
+  color: var(--rune-ink);
+  cursor: pointer;
+}
+.launch-project-option:hover {
+  border-color: var(--rune-accent);
+  background: var(--rune-accent-soft);
+}
+.launch-project-option[aria-selected="true"] {
+  border-color: var(--rune-accent);
+  background: var(--rune-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--rune-accent);
+}
+.launch-project-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+.launch-project-path {
+  font-size: 11px;
+  color: var(--rune-ink-muted);
+  font-family: var(--rune-mono);
+  word-break: break-all;
+}
+.launch-projects-empty {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--rune-ink-muted);
+}
+.launch-session {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 11px 16px;
+  border-radius: var(--rune-radius-sm);
+  border: 1px solid var(--rune-accent-strong);
+  background: var(--rune-accent-strong);
+  color: #fff;
+  cursor: pointer;
+}
+.launch-session:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+.launch-session:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .muted { color: var(--rune-ink-muted); margin: 0 0 8px; line-height: 1.45; }

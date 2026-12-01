@@ -74,6 +74,47 @@ def test_workbench_names_rune_and_stages():
     assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
 
 
+def test_workbench_launch_entry_scaffold():
+    """Launch: delayed splash, Rune greeting, tutorial stub, demo open projects, session handoff."""
+    html = (WORKBENCH_SRC / "strict.html").read_text(encoding="utf-8")
+    assert 'id="launch-splash"' in html
+    assert 'id="launch-welcome"' in html
+    assert 'id="launch-tutorial"' in html
+    assert 'id="launch-project-list"' in html
+    assert 'id="launch-session"' in html
+    assert 'id="workbench-chrome"' in html
+    assert "we'll build this out later" in html.lower() or "we&rsquo;ll build this out later" in html.lower()
+    css = (WORKBENCH_SRC / "workbench.css").read_text(encoding="utf-8")
+    assert ".launch-splash" in css and ".launch-welcome" in css
+    assert "z-index: 100" in css  # splash above welcome/workbench
+    ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
+    assert "DEFAULT_SPLASH_MS = 5000" in ts
+    assert "DEMO_OPEN_PROJECTS" in ts
+    assert "discoverOpenProjects" in ts
+    assert "list_open_projects" in ts  # bridge hook name
+    assert "launchSession" in ts and "markLoadReady" in ts
+    from shell.workbench import DEMO_OPEN_PROJECTS, workbench_functions, workbench_page_config
+    from shell.chat import ChatApp, parse_args
+    from shell.reporter import Reporter
+
+    opts = parse_args(["--demo"])
+    opts.force_splash = False
+    cfg = workbench_page_config(opts)
+    assert cfg["demo"] is True
+    assert len(cfg["openProjects"]) >= 2
+    assert cfg["openProjects"][0]["name"] == "Contoso Sales"
+    assert "Contoso" in DEMO_OPEN_PROJECTS[0]["path"]
+    opts_force = parse_args(["--demo"])
+    opts_force.force_splash = True
+    forced = workbench_page_config(opts_force)
+    assert forced["readyDelayMs"] >= 5000
+    assert forced["splashThresholdMs"] == 5000
+    app = ChatApp(session=object(), reporter=Reporter(None))
+    names = [fn.__name__ for fn in workbench_functions(app, opts)]
+    assert "list_open_projects" in names
+    assert "send" in names and "undo" in names
+
+
 def test_markdown_source_forbids_anchor_tags_and_href():
     text = (CHAT_SRC / "src" / "markdown.ts").read_text(encoding="utf-8")
     assert 'FORBID_TAGS: ["a"]' in text or "FORBID_TAGS: ['a']" in text

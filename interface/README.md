@@ -16,7 +16,7 @@ Output lands in `dist/` (gitignored). Classic scripts only: no ES modules at run
 |---|---|
 | `dist/chat/` | `chat/` — marked 18.2.0 and DOMPurify 3.4.18 |
 | `dist/editor/` | `editor/` — Monaco 0.57.0 with a Blob worker |
-| `dist/workbench/` | `workbench/` — Rune band (= chat, takeover) + stages Standards → Model → Code → History → Canvas → Health |
+| `dist/workbench/` | `workbench/` — launch splash (≥5s) + Rune greeting + open-project pick, then band (= chat, takeover) + stages Standards → Model → Code → History → Canvas → Health |
 | `dist/*/tokens.css` | `shared/tokens.css` — Rune palette variables |
 
 ## Rules that stay here
@@ -32,7 +32,8 @@ From the repo root, after a build and with `core/` on `PYTHONPATH` (or an instal
 
 ```text
 python -m shell --demo          # stand-in Claude + Contoso fake, offline (chat page)
-python -m shell.workbench --demo   # Rune workbench shell (band + stages)
+python -m shell.workbench --demo   # Rune workbench (launch greeting → band + stages)
+python -m shell.workbench --demo --force-splash   # show the ≥5s hover splash (demo)
 python -m shell --profile path/to/endpoint.json
 python -m shell.editor --source fake --auto
 ```

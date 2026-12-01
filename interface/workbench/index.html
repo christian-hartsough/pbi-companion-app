@@ -7,7 +7,58 @@
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="workbench.css">
 </head>
-<body>
+<body class="launch-boot">
+  <!-- Launch splash: shown only when load ≥ splash threshold (default 5s). -->
+  <div id="launch-splash" class="launch-splash" hidden role="status" aria-live="polite" aria-busy="true">
+    <div class="launch-splash-card">
+      <img class="launch-splash-mark" src="rune-mark.svg" width="56" height="56" alt="">
+      <p class="launch-splash-brand">Rune</p>
+      <p class="launch-splash-msg">Getting ready…</p>
+      <div class="launch-splash-pulse" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <!-- Greeting: Tutorial stub + open Power BI projects → Launch session -->
+  <div id="launch-welcome" class="launch-welcome" hidden>
+    <div class="launch-welcome-panel" role="dialog" aria-modal="true" aria-labelledby="launch-greeting-title">
+      <div class="launch-hero">
+        <div class="launch-presence" aria-hidden="true">
+          <img class="launch-hero-mark" src="rune-mark.svg" width="48" height="48" alt="">
+          <div class="rune-expression launch-hero-face" data-pose="idle" title="Greeting">
+            <svg class="rune-face" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+              <rect class="screen" x="6" y="10" width="28" height="20" rx="6"/>
+              <rect class="glow eye eye-left" x="12" y="16" width="6" height="6" rx="1"/>
+              <rect class="glow eye eye-right" x="22" y="17" width="6" height="5" rx="1"/>
+              <path class="glow mouth" d="M14 26 Q20 31 26 26" fill="none" stroke="#55ccff" stroke-width="1.5"/>
+            </svg>
+          </div>
+        </div>
+        <div class="launch-hero-copy">
+          <p class="launch-kicker">PBI Companion</p>
+          <h1 id="launch-greeting-title" class="launch-greeting-title">Hi — I&rsquo;m Rune</h1>
+          <p class="launch-greeting-sub">Your governed AI companion for Power BI Desktop. Pick a path to begin.</p>
+        </div>
+      </div>
+
+      <div class="launch-choices">
+        <button type="button" id="launch-tutorial" class="launch-tutorial" title="We&rsquo;ll build this out later">
+          Tutorial
+          <span class="launch-tutorial-note">Stub — we&rsquo;ll build this out later</span>
+        </button>
+
+        <section class="launch-projects" aria-labelledby="launch-projects-title">
+          <h2 id="launch-projects-title">Open Power BI projects</h2>
+          <p id="launch-projects-hint" class="muted">Demo list — real Desktop discovery hooks in later.</p>
+          <ul id="launch-project-list" class="launch-project-list" role="listbox" aria-label="Opened projects"></ul>
+          <p id="launch-projects-empty" class="launch-projects-empty" hidden>No open projects found.</p>
+        </section>
+
+        <button type="button" id="launch-session" class="launch-session" disabled>Launch session</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="workbench-chrome" class="workbench-chrome" hidden>
   <header class="rune-band" role="banner">
     <img class="rune-mark" src="rune-mark.svg" width="32" height="32" alt="">
     <div class="rune-identity">
@@ -172,6 +223,7 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
     <button type="button" class="accept" id="propose-accept">Switch</button>
     <button type="button" id="propose-dismiss">Stay</button>
   </div>
+  </div><!-- /workbench-chrome -->
 
   <script src="meters.js"></script>
   <script src="workbench.js"></script>

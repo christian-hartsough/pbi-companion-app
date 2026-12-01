@@ -7,7 +7,7 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Suite | What it proves | Where | Needs | Latest result |
 |---|---|---|---|---|
 | CI (T-05) | The three repo checks, the core offline suite, the window-shell offline suite, and the shell offline suite on every push and pull request | [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) | GitHub Actions | Extended 2026-11-29 for T-31 shell tests |
-| App shell, offline | The product window's Pusher, expose surface (including `undo`), page addresses (no `?`/`#`), demo Session, durable data root wiring, Power BI backend switch (Contoso fake vs Microsoft pinned-server wiring), editor metadata reads, CSP on product pages, non-navigating markdown links, and the file:// navigation allowlist | [`shell/tests`](../../shell/tests/) | [`shell/requirements.txt`](../../shell/requirements.txt); Node for the markdown safety script | 39 of 39 on Linux (2026-11-29) |
+| App shell, offline | The product window's Pusher, expose surface (including `undo`), page addresses (no `?`/`#`), demo Session, durable data root wiring, Power BI backend switch (Contoso fake vs Microsoft pinned-server wiring), editor metadata reads, CSP on product pages, non-navigating markdown links, workbench launch entry, and the file:// navigation allowlist | [`shell/tests`](../../shell/tests/) | [`shell/requirements.txt`](../../shell/requirements.txt); Node for the markdown safety script | 40 of 40 on Linux (2026-12-01) |
 | Config contract | Endpoint profiles and policies match our schemas; bad configs, including every way to add a fallback, are rejected | [`tools/validate_config.py`](../../tools/validate_config.py) | `jsonschema` | 30 of 30 (2026-11-27) |
 | Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
@@ -350,6 +350,7 @@ The window talks to the core in AG-UI events (T-04), so these prove the approval
 | `test_product_pages_declare_strict_csp` | Chat, editor, and workbench `index.html` and `strict.html` all declare ADR-0006 CSP with `connect-src 'none'` | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
 | `test_shell_defaults_to_strict_csp_page` | Shell defaults `--page` to `strict` (chat, editor, workbench) | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
 | `test_workbench_names_rune_and_stages` | Rune band + takeover; workflow stage order; Settings dialog; tokens | [T-34](../../WORKBOARD.md), decision log rows 57–59 | Pass |
+| `test_workbench_launch_entry_scaffold` | Launch splash (≥5s), Rune greeting, tutorial stub, demo open projects, `list_open_projects` hook, session handoff | [T-35](../../WORKBOARD.md), decision log row 60 | Pass |
 | `test_markdown_source_forbids_anchor_tags_and_href` | Product markdown path forbids `<a>` / `href` in source | Prompt-injected link navigation | Pass |
 | `test_marked_link_renderer_emits_no_anchor` | Marked with the product link rule emits no `<a href>` for https/http markdown links (offline Node check) | Prompt-injected link navigation | Pass |
 
