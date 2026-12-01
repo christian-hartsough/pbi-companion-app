@@ -585,18 +585,18 @@ body.rune-dock-minimized .dock-resize {
 }
 .rune-edge {
   position: fixed;
-  top: calc(var(--rune-band-height) + 18px);
-  left: 8px;
+  top: calc(var(--rune-band-height) + 4px);
+  left: 6px;
   z-index: 45;
-  width: 58px;
-  height: 66px;
-  padding: 4px;
+  width: 42px;
+  height: 48px;
+  padding: 3px;
   border: 1px solid var(--rune-hairline);
-  border-radius: 14px;
+  border-radius: 11px;
   background:
     radial-gradient(120% 120% at 30% 20%, var(--rune-accent-soft) 0%, transparent 55%),
     var(--rune-panel);
-  box-shadow: 0 8px 22px rgba(15, 35, 55, 0.14);
+  box-shadow: 0 6px 16px rgba(15, 35, 55, 0.12);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -606,7 +606,7 @@ body.rune-dock-minimized .dock-resize {
   display: none !important;
 }
 .rune-edge img {
-  width: 48px;
+  width: 34px;
   height: auto;
   display: block;
   pointer-events: none;

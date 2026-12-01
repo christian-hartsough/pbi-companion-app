@@ -136,6 +136,7 @@ def test_workbench_names_rune_and_stages():
     assert 'id="rune-permissions"' in html and 'id="rune-skills"' in html
     assert 'id="rune-minimize"' in html and 'id="rune-edge"' in html
     assert "Read only" in html and "Auto approve" in html and "Full data access" in html
+    assert "DAX query and Trace ops stay blocked" not in html
     assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
     assert "Hands-on" not in ts or 'mode.textContent' not in ts
     # Expanded stage click minimizes onto that stage
