@@ -140,6 +140,9 @@ def test_workbench_names_rune_and_stages():
     assert "refreshCurrentResult" in ts
     assert "setCodeDraft" in ts and "selectCodeRange" in ts and "highlightCodeText" in ts
     assert "tryDemoFormulaChat" in ts
+    assert "isApplyChatIntent" in ts and "tryBindNewCalcChat" in ts
+    assert "threadHasMessages" in ts and "refreshModelAfterLayout" in ts
+    assert "pendingNewCalcMeta" in ts
     assert "getCodeDraft," in ts or "getCodeDraft:" in ts or "getCodeDraft" in ts
     assert "minimizeDock" in ts and "restoreDock" in ts and "rune-dock-minimized" in css
     assert "getRunePermissions" in ts and "fullDataAccess" in ts
@@ -158,6 +161,11 @@ def test_workbench_names_rune_and_stages():
     assert "border-top: none" in css
     assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
     assert "Hands-on" not in ts or 'mode.textContent' not in ts
+    # Expand preserves existing thread; exitTakeover refits Model
+    enter_fn = ts.split("function enterTakeover", 1)[1].split("function refreshModelAfterLayout", 1)[0]
+    assert "threadHasMessages()" in enter_fn
+    exit_fn = ts.split("function exitTakeover", 1)[1].split("function openSettings", 1)[0]
+    assert "refreshModelAfterLayout()" in exit_fn
     # Expanded stage click minimizes onto that stage
     switch_fn = ts.split("function switchStage", 1)[1].split("function hidePropose", 1)[0]
     assert "if (takeover)" in switch_fn and "exitTakeover()" in switch_fn

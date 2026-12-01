@@ -468,12 +468,18 @@ function restoreDock() {
   document.dispatchEvent(new CustomEvent("rune:dock-minimized", { detail: { minimized: false } }));
 }
 
+function threadHasMessages(): boolean {
+  const log = $("log");
+  return !!(log && log.querySelector(".bubble"));
+}
+
 function enterTakeover() {
   if (takeover) return;
   if (dockMinimized) restoreDock();
   lastStageBeforeTakeover = current;
   takeover = true;
-  takeoverChatting = false;
+  // Keep the existing thread visible when Expand opens over a conversation.
+  takeoverChatting = threadHasMessages();
   document.body.classList.add("rune-takeover-active");
   applyDockWidth(dockWidthPct);
   syncExpandControl();
@@ -481,6 +487,15 @@ function enterTakeover() {
   setPose("idle");
   ($("input") as HTMLTextAreaElement | null)?.focus();
   document.dispatchEvent(new CustomEvent("rune:takeover", { detail: { active: true } }));
+}
+
+function refreshModelAfterLayout() {
+  if (current !== "model") return;
+  window.requestAnimationFrame(() => {
+    drawModelEdges();
+    fitModelCamera();
+    updateModelMinimap();
+  });
 }
 
 function exitTakeover() {
@@ -498,6 +513,8 @@ function exitTakeover() {
   const resume = lastStageBeforeTakeover;
   applyNav(resume);
   setStatus("Stage: " + labelOf(resume));
+  // Takeover hid `.stage-host` (display:none); Model edges/camera need a post-show refit.
+  refreshModelAfterLayout();
   document.dispatchEvent(new CustomEvent("rune:takeover", { detail: { active: false, stage: resume } }));
 }
 
@@ -566,6 +583,11 @@ function sendChatMessage(raw: string) {
   appendBubble("user", text);
   setPose("busy");
   setStatus("Rune is thinking…");
+
+  if (tryBindNewCalcChat(text)) {
+    window.setTimeout(() => setPose("idle"), 500);
+    return;
+  }
 
   if (tryDemoFormulaChat(text)) {
     window.setTimeout(() => setPose("idle"), 500);
@@ -826,17 +848,22 @@ function wireLaunch() {
   armSplashTimer();
 }
 
+/** Exact-ish apply intents only — avoids stealing any send that merely contains “apply”. */
+function isApplyChatIntent(q: string): boolean {
+  return /^(?:please\s+)?apply(?:\s+(?:it|this|that|the\s+(?:formula|calc|calculation)))?\.?$/.test(q);
+}
+
 /** Demo/offline: Rune drives the formula box from chat phrases. */
 function tryDemoFormulaChat(text: string): boolean {
   const q = text.trim().toLowerCase();
   if (!q) return false;
 
-  if (/\bapply\b/.test(q) && !/\bdon't apply\b|\bdo not apply\b/.test(q)) {
+  if (isApplyChatIntent(q)) {
     if (current !== "code") switchStage("code");
-    applyCodeCalc();
-    appendBubble("assistant", "Applied the formula in the editor.");
-    setPose("celebrating");
-    setStatus("Applied from chat");
+    // applyCodeCalc posts its own success/refusal bubble — don't double-post.
+    const ok = applyCodeCalc();
+    setPose(ok ? "celebrating" : "idle");
+    if (ok) setStatus("Applied from chat");
     return true;
   }
 
@@ -983,16 +1010,17 @@ function showRelationshipPropose(draft: ModelRelDraft) {
 
 function applyRelationshipDraft() {
   if (!modelRelDraft) return;
+  const draft = modelRelDraft;
   // Demo stub: no schema mutation yet — keep the proposal visible as a toast-style status.
-  setStatus("Relationship apply stub · " + fieldRefLabel(modelRelDraft.from) + " → " + fieldRefLabel(modelRelDraft.to));
+  setStatus("Relationship apply stub · " + fieldRefLabel(draft.from) + " → " + fieldRefLabel(draft.to));
   setPose("casting");
   window.setTimeout(() => setPose("idle"), 700);
-  hideRelationshipPropose();
   document.dispatchEvent(
     new CustomEvent("rune:model-rel-apply", {
-      detail: { draft: modelRelDraft },
+      detail: { draft },
     }),
   );
+  hideRelationshipPropose();
 }
 
 function cancelRelationshipDraft() {
@@ -1657,11 +1685,100 @@ type StandardsTone = "good" | "warning" | "bad";
 
 let openCodeCalcId: string | null = "sales-amount";
 let draftingNewCalc = false;
+/** Kind / name / home table collected from chat while drafting a new calc. */
+let pendingNewCalcMeta: { kind?: CodeCalcKind; name?: string; table?: string } = {};
 let codeHistory: string[] = [];
 let codeHistoryIndex = -1;
 let codeHistoryQuiet = false;
 let codeHistoryTimer: number | null = null;
 let codeNewCalcSerial = 0;
+
+const NEW_CALC_TABLE_ALIASES: Record<string, string> = {
+  "fact sales": "Fact Sales",
+  "fact-sales": "Fact Sales",
+  factsales: "Fact Sales",
+  "dim date": "Dim Date",
+  "dim-date": "Dim Date",
+  dimdate: "Dim Date",
+  "dim product": "Dim Product",
+  "dim-product": "Dim Product",
+  dimproduct: "Dim Product",
+};
+
+function resolveNewCalcTable(raw: string): string | undefined {
+  const key = raw.trim().toLowerCase().replace(/['"]/g, "");
+  return NEW_CALC_TABLE_ALIASES[key];
+}
+
+function syncNewCalcDraftFormula() {
+  const draft = $("code-draft") as HTMLTextAreaElement | null;
+  if (!draft || !draftingNewCalc) return;
+  const name = pendingNewCalcMeta.name || "New Measure";
+  const body = draft.value.includes("=") ? draft.value.split("=").slice(1).join("=").replace(/^\s*\n?/, "") : "";
+  const next = name + " =\n" + (body || "");
+  setCodeDraftValue(next, true);
+  updateCodeCalcTitle(pendingNewCalcMeta.name ? "[" + pendingNewCalcMeta.name + "]" : "New calculation");
+}
+
+/** While New Calc is open, parse kind / name / table from chat so Apply can bind. */
+function tryBindNewCalcChat(text: string): boolean {
+  if (!draftingNewCalc) return false;
+  const raw = text.trim();
+  if (!raw) return false;
+  // Don't steal a pure Apply intent — that goes through tryDemoFormulaChat.
+  if (isApplyChatIntent(raw.toLowerCase())) return false;
+
+  let matched = false;
+  const kindMatch = raw.match(/\b(?:kind|type)\s*[:=]?\s*(measure|calculated\s*column|calc(?:ulated)?\s*column|column)\b/i)
+    || raw.match(/^\s*(measure|calculated\s*column|calc(?:ulated)?\s*column|column)\b/i)
+    || raw.match(/\b(?:as|a)\s+(measure|calculated\s*column|column)\b/i);
+  if (kindMatch) {
+    const k = kindMatch[1].toLowerCase();
+    pendingNewCalcMeta.kind = k.includes("column") ? "column" : "measure";
+    matched = true;
+  }
+
+  const nameMatch =
+    raw.match(/\b(?:name|named|call(?:ed)?)\s*[:=]?\s*["']?([A-Za-z_][\w %]*)["']?/i) ||
+    raw.match(/^["']([A-Za-z_][\w %]*)["']\s*$/);
+  if (nameMatch) {
+    pendingNewCalcMeta.name = nameMatch[1].trim();
+    matched = true;
+  }
+
+  const tableMatch =
+    raw.match(/\b(?:table|on|in)\s*[:=]?\s*["']?(Fact\s*Sales|Dim\s*Date|Dim\s*Product|fact-sales|dim-date|dim-product)["']?/i);
+  if (tableMatch) {
+    const table = resolveNewCalcTable(tableMatch[1]);
+    if (table) {
+      pendingNewCalcMeta.table = table;
+      matched = true;
+    }
+  }
+
+  if (!matched) return false;
+
+  if (pendingNewCalcMeta.name) syncNewCalcDraftFormula();
+  if (current !== "code") switchStage("code");
+
+  const bits: string[] = [];
+  if (pendingNewCalcMeta.kind) bits.push("kind " + pendingNewCalcMeta.kind);
+  if (pendingNewCalcMeta.name) bits.push("name “" + pendingNewCalcMeta.name + "”");
+  if (pendingNewCalcMeta.table) bits.push("table " + pendingNewCalcMeta.table);
+  const need: string[] = [];
+  if (!pendingNewCalcMeta.name) need.push("a name");
+  if (pendingNewCalcMeta.kind === "column" && !pendingNewCalcMeta.table) need.push("a home table");
+  appendBubble(
+    "assistant",
+    "Got it — " +
+      bits.join(", ") +
+      "." +
+      (need.length ? " Still need " + need.join(" and ") + " before Apply." : " Hit Apply when the formula looks right."),
+  );
+  setStatus(need.length ? "New calc — still need " + need.join(" / ") : "New calc details set");
+  setPose("casting");
+  return true;
+}
 
 function calcDisplayName(calc: CodeCalc): string {
   if (calc.kind === "measure") return "[" + calc.name + "]";
@@ -1931,6 +2048,7 @@ function openCodeCalc(id: string) {
   const draft = $("code-draft") as HTMLTextAreaElement | null;
   if (!calc || !draft) return;
   draftingNewCalc = false;
+  pendingNewCalcMeta = {};
   openCodeCalcId = id;
   setCodeDraftValue(calc.formula, true);
   updateCodeCalcTitle(calcDisplayName(calc));
@@ -1959,6 +2077,7 @@ function parseFormulaName(formula: string): string | null {
 
 function startNewCalc() {
   draftingNewCalc = true;
+  pendingNewCalcMeta = {};
   openCodeCalcId = null;
   markOpenCalcRow(null);
   updateCodeCalcTitle("New calculation");
@@ -1971,49 +2090,61 @@ function startNewCalc() {
   setStatus("New calc — Rune is asking for details");
 }
 
-function applyCodeCalc() {
+function applyCodeCalc(): boolean {
   const draft = $("code-draft") as HTMLTextAreaElement | null;
-  if (!draft) return;
+  if (!draft) return false;
   const formula = draft.value;
 
   if (draftingNewCalc || !openCodeCalcId) {
-    const name = parseFormulaName(formula);
+    const name = pendingNewCalcMeta.name || parseFormulaName(formula);
     if (!name || /^new measure$/i.test(name)) {
       appendBubble(
         "assistant",
         "I still need a real name (and kind / table if it’s a column) before Apply can create this. Reply in chat, then Apply again.",
       );
       setStatus("New calc needs name from Rune chat");
-      return;
+      return false;
     }
-    // Demo: create a home-table measure unless the formula already uses a single table column pattern.
     const tableMatch = formula.match(/'([^']+)'\[/);
-    const kind: CodeCalcKind = tableMatch && /\[Amount\]|\[Cost\]|\[Date\]|\[BrandName\]/.test(formula)
-      ? "column"
-      : "measure";
-    const table = kind === "column" ? tableMatch?.[1] : undefined;
+    const kind: CodeCalcKind =
+      pendingNewCalcMeta.kind ||
+      (tableMatch && /\[Amount\]|\[Cost\]|\[Date\]|\[BrandName\]/.test(formula) ? "column" : "measure");
+    const table =
+      kind === "column" ? pendingNewCalcMeta.table || tableMatch?.[1] : pendingNewCalcMeta.table;
+    if (kind === "column" && !table) {
+      appendBubble(
+        "assistant",
+        "Calculated columns need a home table — reply with Fact Sales, Dim Date, or Dim Product, then Apply again.",
+      );
+      setStatus("New calc needs home table");
+      return false;
+    }
+    // Keep the formula first line on the bound name.
+    const body = formula.includes("=") ? formula.split("=").slice(1).join("=").replace(/^\s*\n?/, "") : formula;
+    const boundFormula = name + " =\n" + body;
     codeNewCalcSerial += 1;
     const id = "new-calc-" + codeNewCalcSerial;
     const calc: CodeCalc = {
       id,
       kind,
       name,
-      table,
-      formula,
+      table: kind === "column" ? table : undefined,
+      formula: boundFormula,
       ref: kind === "measure" ? "[" + name + "]" : "'" + (table || "Fact Sales") + "'[" + name + "]",
     };
     CODE_CALCS.push(calc);
     CODE_RESULT_STUBS[id] = { prev: "—", curr: "—" };
     draftingNewCalc = false;
+    pendingNewCalcMeta = {};
     renderCodeCalcs();
     openCodeCalc(id);
     appendBubble("assistant", "Applied — created " + calcDisplayName(calc) + " in the Contoso demo list.");
     setStatus("Applied new calc");
-    return;
+    return true;
   }
 
   const calc = CODE_CALCS.find((c) => c.id === openCodeCalcId);
-  if (!calc) return;
+  if (!calc) return false;
   calc.formula = formula;
   const named = parseFormulaName(formula);
   if (named) calc.name = named;
@@ -2026,6 +2157,7 @@ function applyCodeCalc() {
   updateCodeResultStubs(calc.id);
   appendBubble("assistant", "Applied — updated " + calcDisplayName(calc) + ".");
   setStatus("Applied " + calc.name);
+  return true;
 }
 
 function filterCodeCalcs(query: string) {

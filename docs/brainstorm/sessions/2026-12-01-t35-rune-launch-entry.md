@@ -21,6 +21,7 @@
 - **Expand takeover:** big centered full-body Rune (`rune-mascot-full.png`) + starter prompts (App tour / Workshop a calc / Review data model / Health Check) that send that prompt. Chat dock uses one sleek gradient with no hairline splits between header / thread / composer. Evidence: `workbench-rune-expand-v2.png`.
 - **Code side dock:** collapses to a thin right bar with double-chevron restore. Evidence: `workbench-code-dock-collapsed-v1.png`.
 - **Model camera + fields:** wheel zoom, double-click focus / zoom-out, Fit, RTS mini-map; table nodes expand field lists (8 visible + scroll); field→field drag opens Propose with stub Rune eval + Apply/Cancel. Evidence: `workbench-model-zoom-v1.png`.
+- **Bugbot follow-ups on `ac8cfa8`:** Expand keeps an existing thread visible; chat “apply” is exact-intent only (no double bubble); New Calc chat binds kind/name/table; relationship Apply event carries the draft; exit Expand refits the Model canvas.
 
 ## Out of scope
 
