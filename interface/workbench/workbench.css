@@ -37,29 +37,70 @@ body.launch-boot {
 }
 .launch-splash[hidden] { display: none !important; }
 .launch-splash-card {
-  width: min(320px, 86vw);
-  padding: 28px 24px 24px;
+  width: min(220px, 72vw);
+  padding: 28px 22px 22px;
   text-align: center;
   background: var(--rune-panel);
   border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius);
   box-shadow: 0 12px 36px rgba(15, 27, 45, 0.14);
 }
-.launch-splash-mark { display: block; margin: 0 auto 10px; }
-.launch-splash-brand {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--rune-ink);
+.launch-splash-orb {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 18px;
+  display: grid;
+  place-items: center;
 }
-.launch-splash-msg {
-  margin: 6px 0 16px;
-  font-size: 13px;
-  color: var(--rune-ink-muted);
+.launch-splash-mark {
+  position: relative;
+  z-index: 2;
+  width: 52px;
+  height: 52px;
+  animation: launch-mark-float 2.8s ease-in-out infinite;
+}
+.launch-splash-ring {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  border-top-color: var(--rune-accent);
+  border-right-color: rgba(85, 204, 255, 0.35);
+  animation: launch-ring-spin 2.4s linear infinite;
+  z-index: 1;
+}
+.launch-spark {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--rune-accent);
+  opacity: 0;
+  z-index: 3;
+  box-shadow: 0 0 6px rgba(85, 204, 255, 0.45);
+}
+.launch-spark-a {
+  top: 10px;
+  left: 42px;
+  animation: launch-spark-drift 2.2s ease-in-out infinite;
+}
+.launch-spark-b {
+  top: 48px;
+  right: 8px;
+  width: 3px;
+  height: 3px;
+  animation: launch-spark-drift 2.8s ease-in-out 0.4s infinite;
+}
+.launch-spark-c {
+  bottom: 12px;
+  left: 18px;
+  width: 4px;
+  height: 4px;
+  animation: launch-spark-drift 2.5s ease-in-out 0.9s infinite;
 }
 .launch-splash-pulse {
-  width: 42px;
+  width: 48px;
   height: 4px;
   margin: 0 auto;
   border-radius: 999px;
@@ -72,8 +113,26 @@ body.launch-boot {
   50% { background-position: 0% 0; opacity: 1; }
   100% { background-position: 100% 0; opacity: 0.55; }
 }
+@keyframes launch-mark-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes launch-ring-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes launch-spark-drift {
+  0% { opacity: 0; transform: translateY(4px) scale(0.6); }
+  35% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-14px) scale(1); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .launch-splash-pulse { animation: none; opacity: 0.85; }
+  .launch-splash-pulse,
+  .launch-splash-mark,
+  .launch-splash-ring,
+  .launch-spark { animation: none; }
+  .launch-splash-pulse { opacity: 0.85; }
+  .launch-splash-ring { border-color: var(--rune-accent-soft); opacity: 0.7; }
+  .launch-spark { opacity: 0; }
 }
 
 /* ---- Launch welcome / greeting ------------------------------------------- */
@@ -99,31 +158,23 @@ body.launch-boot {
 }
 .launch-hero {
   display: flex;
-  gap: 14px;
+  flex-direction: column;
   align-items: center;
+  text-align: center;
+  gap: 10px;
   margin-bottom: 18px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--rune-hairline);
 }
-.launch-presence {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+.launch-mascot {
+  display: block;
+  width: min(180px, 48vw);
+  height: auto;
+  margin: 0 auto 2px;
+  animation: launch-mascot-bob 3.6s ease-in-out infinite;
 }
-.launch-hero-face {
-  width: 44px;
-  height: 44px;
-}
-.launch-hero-face .rune-face { width: 36px; height: 36px; }
-.launch-kicker {
-  margin: 0 0 4px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--rune-accent-strong);
+.launch-hero-copy {
+  max-width: 28rem;
 }
 .launch-greeting-title {
   margin: 0 0 6px;
@@ -138,6 +189,13 @@ body.launch-boot {
   font-size: 14px;
   line-height: 1.45;
   color: var(--rune-ink-muted);
+}
+@keyframes launch-mascot-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launch-mascot { animation: none; }
 }
 .launch-choices {
   display: flex;

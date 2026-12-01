@@ -84,9 +84,15 @@ def test_workbench_launch_entry_scaffold():
     assert 'id="launch-session"' in html
     assert 'id="workbench-chrome"' in html
     assert "we'll build this out later" in html.lower() or "we&rsquo;ll build this out later" in html.lower()
+    assert 'src="rune-mascot-greet.png"' in html  # whole-mascot greeting
+    assert 'class="launch-kicker"' not in html  # no PBI Companion eyebrow
+    assert "launch-splash-brand" not in html  # splash is logo + bar only
+    assert "Getting ready" not in html
+    assert (REPO / "interface" / "shared" / "rune-mascot-greet.png").is_file()
     css = (WORKBENCH_SRC / "workbench.css").read_text(encoding="utf-8")
     assert ".launch-splash" in css and ".launch-welcome" in css
     assert "z-index: 100" in css  # splash above welcome/workbench
+    assert "launch-ring-spin" in css and "launch-spark-drift" in css
     ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
     assert "DEFAULT_SPLASH_MS = 5000" in ts
     assert "DEMO_OPEN_PROJECTS" in ts
