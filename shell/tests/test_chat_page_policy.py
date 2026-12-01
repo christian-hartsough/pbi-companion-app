@@ -52,20 +52,26 @@ def test_shell_defaults_to_strict_csp_page():
 def test_workbench_names_rune_and_stages():
     html = (WORKBENCH_SRC / "strict.html").read_text(encoding="utf-8")
     assert "Rune" in html
-    assert 'class="rune-chat"' in html  # Rune band is chat — shared log, not a stage
+    assert 'class="rune-chat"' in html  # shared log — not a stage
     assert 'id="new-chat"' in html
+    assert 'id="rune-takeover"' in html  # full-screen chat overlay, not a menu stage
+    assert 'id="close-takeover"' in html
     assert 'data-stage="chat"' not in html
-    for stage in ("code", "canvas", "model", "health", "history", "standards"):
-        assert f'data-stage="{stage}"' in html
+    # Workflow menu order: Standards → Model → Code → History → Canvas → Health
+    order = ["standards", "model", "code", "history", "canvas", "health"]
+    positions = [html.index(f'data-stage="{s}"') for s in order]
+    assert positions == sorted(positions)
     assert "MeasureKiller" in html or "hygiene" in html.lower()
-    assert "Standards" in html
     assert 'role="dialog"' in html  # Settings stays a dialog
     tokens = (REPO / "interface" / "shared" / "tokens.css").read_text(encoding="utf-8")
     assert "--rune-accent:" in tokens
     assert "#55ccff" in tokens.lower() or "#55CCFF" in tokens
+    css = (WORKBENCH_SRC / "workbench.css").read_text(encoding="utf-8")
+    assert "z-index: 50" in css  # Rune band in front
+    assert "rune-takeover-active" in css
     ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
-    assert '"code"' in ts and '"canvas"' in ts and '"standards"' in ts
-    assert "newChat" in ts
+    assert "enterTakeover" in ts and "exitTakeover" in ts and "newChat" in ts
+    assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
 
 
 def test_markdown_source_forbids_anchor_tags_and_href():

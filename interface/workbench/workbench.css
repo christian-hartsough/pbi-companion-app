@@ -14,7 +14,7 @@ body {
 
 .muted { color: var(--rune-ink-muted); margin: 0 0 8px; line-height: 1.45; }
 
-/* ---- Rune band (always on top; Rune is chat) ----------------------------- */
+/* ---- Rune band (always in front atop stages + takeover) ------------------ */
 .rune-band {
   display: flex;
   align-items: center;
@@ -24,6 +24,8 @@ body {
   background: var(--rune-panel);
   border-bottom: 1px solid var(--rune-hairline);
   flex-shrink: 0;
+  position: relative;
+  z-index: 50;
 }
 .rune-mark {
   width: 32px;
@@ -111,15 +113,69 @@ body {
 }
 .band-actions button:hover { border-color: var(--rune-accent); }
 
-/* ---- Shared Rune chat (not a stage) -------------------------------------- */
+/* ---- Shared Rune chat (not a stage; expands in takeover) ----------------- */
 .rune-chat {
   display: flex;
   flex-direction: column;
   flex: 0 0 auto;
-  max-height: 38vh;
-  min-height: 140px;
+  max-height: 32vh;
+  min-height: 120px;
   border-bottom: 1px solid var(--rune-hairline);
   background: var(--rune-canvas);
+  position: relative;
+  z-index: 20;
+}
+.takeover-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--rune-hairline);
+  background: var(--rune-panel);
+  flex-shrink: 0;
+}
+.takeover-bar[hidden] { display: none !important; }
+.takeover-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rune-ink);
+}
+.takeover-bar button {
+  margin-left: auto;
+  font: inherit;
+  font-size: 12px;
+  padding: 5px 12px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-panel);
+  cursor: pointer;
+}
+.takeover-bar button:hover { border-color: var(--rune-accent); }
+
+/* Full-screen chat / brainstorm over stages; band stays above */
+body.rune-takeover-active .rune-chat {
+  position: fixed;
+  top: var(--rune-band-height);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: none;
+  min-height: 0;
+  z-index: 40;
+  border-bottom: none;
+}
+body.rune-takeover-active .stage-host {
+  visibility: hidden;
+  pointer-events: none;
+}
+body.rune-takeover-active .stage-nav {
+  opacity: 0.45;
+  pointer-events: none;
+}
+body.rune-takeover-active #rune-takeover {
+  border-color: var(--rune-accent);
+  background: var(--rune-accent-soft);
+  font-weight: 600;
 }
 #instructions {
   margin: 8px 16px 0;

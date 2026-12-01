@@ -25,32 +25,37 @@
       </svg>
     </div>
     <nav class="stage-nav" aria-label="Stages">
-      <button type="button" data-stage="code" aria-current="page">Code</button>
-      <button type="button" data-stage="canvas">Canvas</button>
+      <button type="button" data-stage="standards" aria-current="page">Standards</button>
       <button type="button" data-stage="model">Model</button>
-      <button type="button" data-stage="health">Health</button>
+      <button type="button" data-stage="code">Code</button>
       <button type="button" data-stage="history">History</button>
-      <button type="button" data-stage="standards">Standards</button>
+      <button type="button" data-stage="canvas">Canvas</button>
+      <button type="button" data-stage="health">Health</button>
     </nav>
     <div class="band-actions">
+      <button type="button" id="rune-takeover" aria-pressed="false" title="Full-screen chat with Rune">Talk to Rune</button>
       <button type="button" id="new-chat">New chat</button>
       <button type="button" id="open-settings" aria-haspopup="dialog">Settings</button>
     </div>
     <span id="mode" hidden></span>
   </header>
 
-  <!-- Rune is chat: shared conversation across stages until New chat -->
-  <section class="rune-chat" aria-label="Conversation with Rune">
+  <!-- Shared chat: compact under band, or Rune takeover overlay over stages -->
+  <section class="rune-chat" id="rune-chat" aria-label="Conversation with Rune">
+    <div class="takeover-bar" hidden>
+      <span class="takeover-label">Chat / brainstorm</span>
+      <button type="button" id="close-takeover">Back to stage</button>
+    </div>
     <section id="instructions" hidden>
       <strong>Hands-on check.</strong>
       <ol>
-        <li>Switch stages from the band; conversation stays here.</li>
-        <li>New chat clears the shared log.</li>
-        <li>Settings stays a dialog (not a stage).</li>
+        <li>Stage menu order: Standards → Model → Code → History → Canvas → Health.</li>
+        <li>Talk to Rune expands chat over the stages; Escape returns.</li>
+        <li>New chat clears the shared log. Settings stays a dialog.</li>
       </ol>
     </section>
     <main id="log" class="thread" aria-live="polite">
-      <div class="bubble assistant">Hi — I&rsquo;m Rune. This band is our chat; it follows you across Code, Canvas, Model, Health, History, and Standards until you start a New chat.</div>
+      <div class="bubble assistant">Hi — I&rsquo;m Rune. I stay on top while you work. Use Talk to Rune for full-screen brainstorm; New chat clears this log.</div>
     </main>
     <footer class="composer">
       <textarea id="input" rows="2" placeholder="Talk to Rune, then press Enter"></textarea>
@@ -61,7 +66,34 @@
   </section>
 
   <div class="stage-host" id="stage-host">
-    <section class="stage stage-code is-active" id="stage-code" data-stage="code" aria-label="Code">
+    <section class="stage stage-stub is-active" id="stage-standards" data-stage="standards" aria-label="Standards">
+      <h2>Standards</h2>
+      <p>Your coding, modeling, and dashboard rules. Rune enforces them while building (cite, warn, or refuse).</p>
+      <ul class="stub-panel standards-list">
+        <li>Measure names use PascalCase with spaces (e.g. Sales Amount)</li>
+        <li>No bi-directional relationships unless documented</li>
+        <li>Visual titles required on every canvas tile</li>
+      </ul>
+      <p class="muted">Editable library stub — not wired to policy yet.</p>
+    </section>
+
+    <section class="stage stage-model" id="stage-model" data-stage="model" aria-label="Model" hidden>
+      <aside class="model-explorer" aria-label="Model explorer">
+        <h2>Tables</h2>
+        <ul>
+          <li class="is-selected">Fact Sales</li>
+          <li>Dim Date</li>
+          <li>Dim Product</li>
+        </ul>
+      </aside>
+      <div class="model-workshop">
+        <h2>Relationships / layout</h2>
+        <p class="muted">Diagram + auto-reorganize placeholder. Rune can point at edges and propose layout fixes.</p>
+        <div class="stub-panel model-diagram">Fact Sales —★— Dim Date · Dim Product</div>
+      </div>
+    </section>
+
+    <section class="stage stage-code" id="stage-code" data-stage="code" aria-label="Code" hidden>
       <div class="code-toolbar">
         <label for="code-kind">Kind</label>
         <select id="code-kind">
@@ -89,6 +121,17 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
       </div>
     </section>
 
+    <section class="stage stage-stub" id="stage-history" data-stage="history" aria-label="History" hidden>
+      <h2>History</h2>
+      <p>Full audit and undo. Undoing a change is itself audited. Type filters and element-scoped history come later.</p>
+      <dl class="stub-panel">
+        <dt>Timeline</dt>
+        <dd>No changes listed yet — <code>undo(change_id)</code> stays on the shell bridge</dd>
+        <dt>Filters</dt>
+        <dd>By change type — later</dd>
+      </dl>
+    </section>
+
     <section class="stage stage-stub" id="stage-canvas" data-stage="canvas" aria-label="Canvas" hidden>
       <h2>Canvas</h2>
       <p>Dashboards and visuals — layout and style surface for building reports. Stub for the first scaffold.</p>
@@ -96,22 +139,6 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
         <div class="viz-slot">Title</div>
         <div class="viz-slot">KPI</div>
         <div class="viz-slot wide">Chart</div>
-      </div>
-    </section>
-
-    <section class="stage stage-model" id="stage-model" data-stage="model" aria-label="Model" hidden>
-      <aside class="model-explorer" aria-label="Model explorer">
-        <h2>Tables</h2>
-        <ul>
-          <li class="is-selected">Fact Sales</li>
-          <li>Dim Date</li>
-          <li>Dim Product</li>
-        </ul>
-      </aside>
-      <div class="model-workshop">
-        <h2>Relationships / layout</h2>
-        <p class="muted">Diagram + auto-reorganize placeholder. Rune can point at edges and propose layout fixes.</p>
-        <div class="stub-panel model-diagram">Fact Sales —★— Dim Date · Dim Product</div>
       </div>
     </section>
 
@@ -126,28 +153,6 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
         <dt>Bloat score</dt>
         <dd>Medium · <button type="button" class="linkish" disabled>Export CSV</button></dd>
       </dl>
-    </section>
-
-    <section class="stage stage-stub" id="stage-history" data-stage="history" aria-label="History" hidden>
-      <h2>History</h2>
-      <p>Full audit and undo. Undoing a change is itself audited. Type filters and element-scoped history come later.</p>
-      <dl class="stub-panel">
-        <dt>Timeline</dt>
-        <dd>No changes listed yet — <code>undo(change_id)</code> stays on the shell bridge</dd>
-        <dt>Filters</dt>
-        <dd>By change type — later</dd>
-      </dl>
-    </section>
-
-    <section class="stage stage-stub" id="stage-standards" data-stage="standards" aria-label="Standards" hidden>
-      <h2>Standards</h2>
-      <p>Your coding, modeling, and dashboard rules. Rune enforces them while building (cite, warn, or refuse).</p>
-      <ul class="stub-panel standards-list">
-        <li>Measure names use PascalCase with spaces (e.g. Sales Amount)</li>
-        <li>No bi-directional relationships unless documented</li>
-        <li>Visual titles required on every canvas tile</li>
-      </ul>
-      <p class="muted">Editable library stub — not wired to policy yet.</p>
     </section>
   </div>
 

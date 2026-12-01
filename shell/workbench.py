@@ -1,7 +1,7 @@
-"""Workbench window: Rune band (= chat) + stages Code/Canvas/Model/Health/History/Standards.
+"""Workbench window: Rune band (= chat + takeover) atop workflow stages.
 
-T-34 scaffold (row 58). Reuses the chat session and expose surface; the page adds
-window.workbench / window.runeWorkbench for human and agent stage switches.
+T-34 scaffold (rows 58–59). Menu: Standards → Model → Code → History → Canvas → Health.
+Reuses the chat session expose surface; window.workbench adds stage + takeover APIs.
 Standalone chat (`python -m shell`) and editor (`python -m shell.editor`) stay.
 """
 

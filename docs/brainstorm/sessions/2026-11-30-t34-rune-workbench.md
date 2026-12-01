@@ -5,22 +5,21 @@
 
 ## What landed
 
-- Shared Rune palette tokens in `interface/shared/tokens.css` (ice blue accent `#55CCFF`, cool canvas, navy ink, white panels; Segoe UI; no CDN fonts).
-- Hexagon-R mark SVG embedded for CSP / `file://`.
-- `interface/workbench/`: persistent **Rune band as chat** (shared log + composer + New chat across stages) + stage host.
-- **Stages (v1, row 58):** Code, Canvas, Model, Health, History, Standards. Settings is a dialog, not a stage.
-- Code: DAX / calculated column / Power Query M placeholder with result-preview and before/after diff stubs; Copy M.
-- Canvas + Standards: thin stubs. Health: MeasureKiller-style hygiene / CSV export stubs. History: full audit + undo-audited stub.
-- Stage API on `window.workbench` / `window.runeWorkbench`: `switchStage`, `proposeStage`, `newChat`, `setPose`, `openSettings` — ~200 ms crossfade; respects `prefers-reduced-motion`.
-- Shell entry: `python -m shell.workbench --demo`. Existing `python -m shell` (chat page) and `python -m shell.editor` unchanged.
+- Shared Rune palette tokens + hexagon-R mark (`interface/shared/`).
+- `interface/workbench/`: Rune band **always in front** (z-index) atop stages.
+- **Rune band is chat** — shared log + composer across stages; **New chat** clears the log.
+- **Rune takeover:** full-screen chat/brainstorm overlay over stages (`Talk to Rune` / Escape / Back to stage). Not a menu item.
+- **Stages (workflow order, row 59):** Standards → Model → Code → History → Canvas → Health.
+- Code: DAX / column / M with preview + before/after stubs; Copy M.
+- Health: MeasureKiller-style hygiene / CSV stubs. History: full audit + undo-audited stub.
+- Settings dialog (not a stage).
+- API: `switchStage`, `proposeStage`, `enterTakeover`, `exitTakeover`, `newChat`, `setPose`, `openSettings`.
+- Shell: `python -m shell.workbench --demo`. Standalone chat/editor unchanged.
 
 ## Out of scope
 
-- Full Rune animation system (static pose attribute only)
-- Element-scoped History / type filters
-- Live Power Query write-back (copy/paste M is enough for v1)
-- Mounting the full AG-UI bridge inside the workbench composition
+- Full Rune animation; element-scoped History; live PQ write-back; full AG-UI in the band.
 
 ## Checks
 
-Repo validators + `shell` pytest (workbench CSP / Rune / stage-set assertions).
+Repo validators + `shell` pytest (CSP / workflow order / takeover assertions).

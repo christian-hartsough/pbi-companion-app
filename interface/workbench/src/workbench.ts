@@ -1,20 +1,21 @@
-// Workbench shell around Rune: stage host + propose/switch API (ADR-0006 IIFE, file://).
-// Rune band is chat — shared log across stages. Standalone chat stays at interface/chat.
+// Workbench shell around Rune: stage host + propose/switch + takeover (ADR-0006 IIFE).
+// Rune band stays in front; shared chat across stages; takeover is not a stage.
 
-type StageId = "code" | "canvas" | "model" | "health" | "history" | "standards";
+type StageId = "standards" | "model" | "code" | "history" | "canvas" | "health";
 type PoseId = "idle" | "casting" | "celebrating" | "busy";
 
-const STAGES: StageId[] = ["code", "canvas", "model", "health", "history", "standards"];
+/** Workflow / menu order: Standards → Model → Code → History → Canvas → Health */
+const STAGES: StageId[] = ["standards", "model", "code", "history", "canvas", "health"];
 const STAGE_LABELS: Record<StageId, string> = {
-  code: "Code",
-  canvas: "Canvas",
-  model: "Model",
-  health: "Health",
-  history: "History",
   standards: "Standards",
+  model: "Model",
+  code: "Code",
+  history: "History",
+  canvas: "Canvas",
+  health: "Health",
 };
 const WELCOME =
-  "Hi — I'm Rune. This band is our chat; it follows you across Code, Canvas, Model, Health, History, and Standards until you start a New chat.";
+  "Hi — I'm Rune. I stay on top while you work. Use Talk to Rune for full-screen brainstorm; New chat clears this log.";
 const STAGE_MS = 200;
 
 const $ = (id: string) => document.getElementById(id);
@@ -27,7 +28,9 @@ function labelOf(id: StageId): string {
   return STAGE_LABELS[id] || id;
 }
 
-let current: StageId = "code";
+let current: StageId = "standards";
+let lastStageBeforeTakeover: StageId = "standards";
+let takeover = false;
 let switching = false;
 let pendingPropose: StageId | null = null;
 let reduceMotion = false;
@@ -70,6 +73,7 @@ function switchStage(id: StageId, opts?: { force?: boolean }): boolean {
   if (!isStage(id)) return false;
   if (id === current && !opts?.force) return true;
   if (switching) return false;
+  if (takeover) exitTakeover();
   switching = true;
   const from = stageEl(current);
   const to = stageEl(id);
@@ -87,6 +91,7 @@ function switchStage(id: StageId, opts?: { force?: boolean }): boolean {
   to.classList.add("is-active");
   applyNav(id);
   current = id;
+  lastStageBeforeTakeover = id;
   setStatus("Stage: " + labelOf(id));
 
   const done = () => {
@@ -124,6 +129,35 @@ function proposeStage(id: StageId, reason?: string): boolean {
   return true;
 }
 
+function enterTakeover() {
+  if (takeover) return;
+  lastStageBeforeTakeover = current;
+  takeover = true;
+  document.body.classList.add("rune-takeover-active");
+  const bar = document.querySelector(".takeover-bar") as HTMLElement | null;
+  if (bar) bar.hidden = false;
+  const btn = $("rune-takeover");
+  if (btn) btn.setAttribute("aria-pressed", "true");
+  setStatus("Chat / brainstorm");
+  setPose("idle");
+  ($("input") as HTMLTextAreaElement | null)?.focus();
+  document.dispatchEvent(new CustomEvent("rune:takeover", { detail: { active: true } }));
+}
+
+function exitTakeover() {
+  if (!takeover) return;
+  takeover = false;
+  document.body.classList.remove("rune-takeover-active");
+  const bar = document.querySelector(".takeover-bar") as HTMLElement | null;
+  if (bar) bar.hidden = true;
+  const btn = $("rune-takeover");
+  if (btn) btn.setAttribute("aria-pressed", "false");
+  const resume = lastStageBeforeTakeover;
+  applyNav(resume);
+  setStatus("Stage: " + labelOf(resume));
+  document.dispatchEvent(new CustomEvent("rune:takeover", { detail: { active: false, stage: resume } }));
+}
+
 function openSettings() {
   const backdrop = $("settings-backdrop");
   if (backdrop) backdrop.classList.add("is-open");
@@ -150,7 +184,7 @@ function newChat() {
   log.replaceChildren();
   appendBubble("assistant", WELCOME);
   setPose("idle");
-  setStatus("New chat");
+  setStatus(takeover ? "New chat · brainstorm" : "New chat");
   document.dispatchEvent(new CustomEvent("rune:new-chat"));
 }
 
@@ -173,12 +207,12 @@ function wireLocalChat() {
           if (reply && reply.ok === false) {
             appendBubble("assistant", "Not sent: " + (reply.reason || "refused"));
             setPose("idle");
-            setStatus("Ready.");
+            setStatus(takeover ? "Chat / brainstorm" : "Ready.");
           }
         },
         () => {
           setPose("idle");
-          setStatus("Ready.");
+          setStatus(takeover ? "Chat / brainstorm" : "Ready.");
         },
       );
       return;
@@ -186,11 +220,10 @@ function wireLocalChat() {
     window.setTimeout(() => {
       appendBubble(
         "assistant",
-        "Scaffold reply (offline page). Launch with python -m shell.workbench --demo for the bridge. Stage stays " +
-          labelOf(current) + ".",
+        "Scaffold reply (offline page). Launch with python -m shell.workbench --demo for the bridge.",
       );
       setPose("idle");
-      setStatus("Ready.");
+      setStatus(takeover ? "Chat / brainstorm" : "Ready.");
     }, 350);
   }
 
@@ -241,6 +274,11 @@ function wireChrome() {
     });
   });
 
+  $("rune-takeover")?.addEventListener("click", () => {
+    if (takeover) exitTakeover();
+    else enterTakeover();
+  });
+  $("close-takeover")?.addEventListener("click", exitTakeover);
   $("new-chat")?.addEventListener("click", newChat);
   $("open-settings")?.addEventListener("click", openSettings);
   $("settings-close")?.addEventListener("click", closeSettings);
@@ -267,6 +305,10 @@ function wireChrome() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if (takeover) {
+        exitTakeover();
+        return;
+      }
       closeSettings();
       hidePropose();
     }
@@ -276,8 +318,11 @@ function wireChrome() {
 const workbench = {
   stages: STAGES.slice(),
   getStage: () => current,
+  isTakeover: () => takeover,
   switchStage: (id: string) => (isStage(id) ? switchStage(id) : false),
   proposeStage: (id: string, reason?: string) => (isStage(id) ? proposeStage(id, reason) : false),
+  enterTakeover,
+  exitTakeover,
   newChat,
   setPose: (pose: string) => {
     if (pose === "idle" || pose === "casting" || pose === "celebrating" || pose === "busy") {
@@ -303,24 +348,28 @@ const workbench = {
     setPose("idle");
     if (settings.auto) {
       window.setTimeout(() => {
-        proposeStage("code", "Edit a DAX measure");
+        enterTakeover();
         window.setTimeout(() => {
-          if (pendingPropose === "code") {
-            pendingPropose = null;
-            hidePropose();
-            switchStage("code");
-            setPose("celebrating");
-          }
+          exitTakeover();
+          proposeStage("code", "Edit a DAX measure");
           window.setTimeout(() => {
-            setPose("idle");
-            const api = (window as any).pywebview && (window as any).pywebview.api;
-            if (api && typeof api.finish === "function") {
-              setStatus("Finished. The window closes by itself.");
-              api.finish({ ui: "workbench", stage: current });
+            if (pendingPropose === "code") {
+              pendingPropose = null;
+              hidePropose();
+              switchStage("code");
+              setPose("celebrating");
             }
-          }, 600);
-        }, 700);
-      }, 500);
+            window.setTimeout(() => {
+              setPose("idle");
+              const api = (window as any).pywebview && (window as any).pywebview.api;
+              if (api && typeof api.finish === "function") {
+                setStatus("Finished. The window closes by itself.");
+                api.finish({ ui: "workbench", stage: current, takeover: false });
+              }
+            }, 600);
+          }, 700);
+        }, 600);
+      }, 400);
     }
   },
 };

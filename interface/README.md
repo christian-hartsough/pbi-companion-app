@@ -16,7 +16,7 @@ Output lands in `dist/` (gitignored). Classic scripts only: no ES modules at run
 |---|---|
 | `dist/chat/` | `chat/` — marked 18.2.0 and DOMPurify 3.4.18 |
 | `dist/editor/` | `editor/` — Monaco 0.57.0 with a Blob worker |
-| `dist/workbench/` | `workbench/` — Rune band (= chat) + stages Code / Canvas / Model / Health / History / Standards |
+| `dist/workbench/` | `workbench/` — Rune band (= chat, takeover) + stages Standards → Model → Code → History → Canvas → Health |
 | `dist/*/tokens.css` | `shared/tokens.css` — Rune palette variables |
 
 ## Rules that stay here
