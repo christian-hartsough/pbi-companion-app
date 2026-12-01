@@ -142,8 +142,10 @@ def test_workbench_names_rune_and_stages():
     assert "tryDemoFormulaChat" in ts
     assert "isApplyChatIntent" in ts and "tryBindNewCalcChat" in ts
     assert "threadHasMessages" in ts and "refreshModelAfterLayout" in ts
-    assert "pendingNewCalcMeta" in ts
+    assert "pendingNewCalcMeta" in ts and "newCalcAwait" in ts
+    assert "refreshNewCalcAwait" in ts and "isReservedNewCalcChat" in ts
     assert "NEW_CALC_TABLE_TOKEN" in ts and "named|called|name" in ts
+    assert "?!on" in ts  # kind+name compound must not treat “on …” as the name
     assert "getCodeDraft," in ts or "getCodeDraft:" in ts or "getCodeDraft" in ts
     assert "minimizeDock" in ts and "restoreDock" in ts and "rune-dock-minimized" in css
     assert "getRunePermissions" in ts and "fullDataAccess" in ts

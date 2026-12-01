@@ -584,11 +584,7 @@ function sendChatMessage(raw: string) {
   setPose("busy");
   setStatus("Rune is thinking…");
 
-  if (tryBindNewCalcChat(text)) {
-    window.setTimeout(() => setPose("idle"), 500);
-    return;
-  }
-
+  // Demo formula / exact apply intents win over New Calc bare-name binding.
   if (tryDemoFormulaChat(text)) {
     window.setTimeout(() => setPose("idle"), 500);
     return;
@@ -598,6 +594,12 @@ function sendChatMessage(raw: string) {
   if (starter?.stage && isStage(starter.stage)) {
     // Remember where Expand should return; soft-hand toward the related stage after reply.
     lastStageBeforeTakeover = starter.stage;
+  }
+
+  // Starters must not be swallowed as a New Calc name while drafting.
+  if (!starter && tryBindNewCalcChat(text)) {
+    window.setTimeout(() => setPose("idle"), 500);
+    return;
   }
 
   const api = (window as any).pywebview && (window as any).pywebview.api;
@@ -1687,6 +1689,9 @@ let openCodeCalcId: string | null = "sales-amount";
 let draftingNewCalc = false;
 /** Kind / name / home table collected from chat while drafting a new calc. */
 let pendingNewCalcMeta: { kind?: CodeCalcKind; name?: string; table?: string } = {};
+/** What New Calc chat is waiting for next — avoids bare-name greed. */
+type NewCalcAwait = "kind" | "name" | "table" | "ready";
+let newCalcAwait: NewCalcAwait = "ready";
 let codeHistory: string[] = [];
 let codeHistoryIndex = -1;
 let codeHistoryQuiet = false;
@@ -1705,9 +1710,25 @@ const NEW_CALC_TABLE_ALIASES: Record<string, string> = {
   dimproduct: "Dim Product",
 };
 
+const NEW_CALC_TABLE_TOKEN =
+  "Fact\\s+Sales|Dim\\s+Date|Dim\\s+Product|fact-sales|dim-date|dim-product";
+const NEW_CALC_KIND_TOKEN = "measure|calculated\\s*column|calc(?:ulated)?\\s*column|column";
+
 function resolveNewCalcTable(raw: string): string | undefined {
   const key = raw.trim().toLowerCase().replace(/['"]/g, "");
   return NEW_CALC_TABLE_ALIASES[key];
+}
+
+function cleanNewCalcName(value: string): string {
+  return value.trim().replace(/\s+/g, " ");
+}
+
+function refreshNewCalcAwait(): NewCalcAwait {
+  if (!pendingNewCalcMeta.kind) newCalcAwait = "kind";
+  else if (!pendingNewCalcMeta.name) newCalcAwait = "name";
+  else if (pendingNewCalcMeta.kind === "column" && !pendingNewCalcMeta.table) newCalcAwait = "table";
+  else newCalcAwait = "ready";
+  return newCalcAwait;
 }
 
 function syncNewCalcDraftFormula() {
@@ -1720,90 +1741,108 @@ function syncNewCalcDraftFormula() {
   updateCodeCalcTitle(pendingNewCalcMeta.name ? "[" + pendingNewCalcMeta.name + "]" : "New calculation");
 }
 
-const NEW_CALC_TABLE_TOKEN =
-  "Fact\\s+Sales|Dim\\s+Date|Dim\\s+Product|fact-sales|dim-date|dim-product";
-const NEW_CALC_KIND_TOKEN = "measure|calculated\\s*column|calc(?:ulated)?\\s*column|column";
-
-function isNewCalcKindOnly(text: string): boolean {
-  return new RegExp("^\\s*(?:" + NEW_CALC_KIND_TOKEN + ")\\s*$", "i").test(text);
-}
-
-/** While New Calc is open, parse kind / name / table from chat so Apply can bind. */
-function tryBindNewCalcChat(text: string): boolean {
-  if (!draftingNewCalc) return false;
-  const raw = text.trim();
-  if (!raw) return false;
-  // Don't steal a pure Apply intent — that goes through tryDemoFormulaChat.
-  if (isApplyChatIntent(raw.toLowerCase())) return false;
-
-  let matched = false;
-  const cleanName = (value: string) => value.trim().replace(/\s+/g, " ");
-
-  // Table first so “named Sales Amount on Fact Sales” cannot lose the table to a greedy name.
-  const bareTable = resolveNewCalcTable(raw);
-  if (bareTable) {
-    pendingNewCalcMeta.table = bareTable;
-    matched = true;
-  } else {
-    const tableMatch = raw.match(
-      new RegExp(
-        "\\b(?:table|on|in)\\s*[:=]?\\s*[\"']?(" + NEW_CALC_TABLE_TOKEN + ")[\"']?",
-        "i",
-      ),
-    );
-    if (tableMatch) {
-      const table = resolveNewCalcTable(tableMatch[1]);
-      if (table) {
-        pendingNewCalcMeta.table = table;
-        matched = true;
-      }
-    }
-  }
-
+function parseNewCalcKind(raw: string): CodeCalcKind | undefined {
   const kindMatch =
     raw.match(new RegExp("\\b(?:kind|type)\\s*[:=]?\\s*(" + NEW_CALC_KIND_TOKEN + ")\\b", "i")) ||
     raw.match(new RegExp("^\\s*(" + NEW_CALC_KIND_TOKEN + ")\\b", "i")) ||
     raw.match(new RegExp("\\b(?:as|a)\\s+(" + NEW_CALC_KIND_TOKEN + ")\\b", "i"));
-  if (kindMatch) {
-    const k = kindMatch[1].toLowerCase();
-    pendingNewCalcMeta.kind = k.includes("column") ? "column" : "measure";
+  if (!kindMatch) return undefined;
+  return kindMatch[1].toLowerCase().includes("column") ? "column" : "measure";
+}
+
+function parseNewCalcTable(raw: string): string | undefined {
+  const bare = resolveNewCalcTable(raw);
+  if (bare) return bare;
+  const tableMatch = raw.match(
+    new RegExp("\\b(?:table|on|in)\\s*[:=]?\\s*[\"']?(" + NEW_CALC_TABLE_TOKEN + ")[\"']?", "i"),
+  );
+  return tableMatch ? resolveNewCalcTable(tableMatch[1]) : undefined;
+}
+
+function parseNewCalcExplicitName(raw: string): string | undefined {
+  const nameStop = "(?=\\s*[\"']|\\s+(?:on|in|table)\\b|$)";
+  const named = raw.match(
+    new RegExp("\\b(?:named|called|name)\\b\\s*[:=]?\\s*[\"']?([A-Za-z_][\\w %]*?)" + nameStop, "i"),
+  );
+  if (named) return cleanNewCalcName(named[1]);
+  const quoted = raw.match(/^["']([A-Za-z_][\w %]+)["']\s*$/);
+  if (quoted) return cleanNewCalcName(quoted[1]);
+  // kind + name [+ on table], but never treat “on …” as the name (kind+table-only replies).
+  const compound = raw.match(
+    new RegExp(
+      "^\\s*(" +
+        NEW_CALC_KIND_TOKEN +
+        ")\\s+(?!on\\b|in\\b|table\\b)([A-Za-z_][\\w %]+?)(?:\\s+on\\s+(" +
+        NEW_CALC_TABLE_TOKEN +
+        "))?\\s*$",
+      "i",
+    ),
+  );
+  if (compound) return cleanNewCalcName(compound[2]);
+  return undefined;
+}
+
+/** Reserved chat phrases that must not become a New Calc bare name. */
+function isReservedNewCalcChat(raw: string): boolean {
+  const q = raw.trim().toLowerCase();
+  if (!q) return true;
+  if (isApplyChatIntent(q)) return true;
+  if (TAKEOVER_STARTERS.some((s) => s.prompt.toLowerCase() === q)) return true;
+  if (/\bhighlight\b/.test(q) && /\bsum\b/.test(q)) return true;
+  if ((/\brewrite\b/.test(q) || /\bchange\b/.test(q) || /\bconvert\b/.test(q)) && /\bsumx\b/.test(q)) return true;
+  if (/^(?:set|put|use)\s+formula\s*(?:to|=)\s*/i.test(raw.trim())) return true;
+  return false;
+}
+
+/**
+ * While New Calc is open, bind kind / name / table from chat.
+ * Small await state machine: bare values only fill the field we’re waiting for.
+ */
+function tryBindNewCalcChat(text: string): boolean {
+  if (!draftingNewCalc) return false;
+  const raw = text.trim();
+  if (!raw) return false;
+  if (isReservedNewCalcChat(raw)) return false;
+
+  const awaiting = refreshNewCalcAwait();
+  let matched = false;
+
+  const table = parseNewCalcTable(raw);
+  if (table) {
+    // Bare Contoso table, or “… on Fact Sales”, or awaiting table.
+    if (resolveNewCalcTable(raw) || /\b(?:table|on|in)\b/i.test(raw) || awaiting === "table") {
+      pendingNewCalcMeta.table = table;
+      matched = true;
+    }
+  }
+
+  const kind = parseNewCalcKind(raw);
+  if (kind) {
+    pendingNewCalcMeta.kind = kind;
     matched = true;
   }
 
-  // Name: longer keywords first (`named` before `name`); stop before on/in/table.
-  const nameStop = "(?=\\s*[\"']|\\s+(?:on|in|table)\\b|$)";
-  const nameMatch =
-    raw.match(
-      new RegExp(
-        "\\b(?:named|called|name)\\b\\s*[:=]?\\s*[\"']?([A-Za-z_][\\w %]*?)" + nameStop,
-        "i",
-      ),
-    ) ||
-    raw.match(
-      new RegExp(
-        "^\\s*(?:" + NEW_CALC_KIND_TOKEN + ")\\s+[\"']?([A-Za-z_][\\w %]*?)" + nameStop,
-        "i",
-      ),
-    ) ||
-    raw.match(/^["']([A-Za-z_][\w %]+)["']\s*$/);
-  if (nameMatch) {
-    pendingNewCalcMeta.name = cleanName(nameMatch[1]);
+  const explicitName = parseNewCalcExplicitName(raw);
+  if (explicitName) {
+    pendingNewCalcMeta.name = explicitName;
     matched = true;
-  } else if (!bareTable && !isNewCalcKindOnly(raw)) {
-    // Bare calc name as startNewCalc invites (“Sales Amount”) — only when the whole reply is the name.
-    const structured = /\b(?:named|called|name|kind|type|table|on|in)\b/i.test(raw)
-      || new RegExp("^\\s*(?:" + NEW_CALC_KIND_TOKEN + ")\\b", "i").test(raw);
-    if (!structured) {
-      const bareName = raw.match(/^([A-Za-z_][\w %]+)$/);
-      if (bareName && !resolveNewCalcTable(bareName[1])) {
-        pendingNewCalcMeta.name = cleanName(bareName[1]);
-        matched = true;
-      }
+  } else if (
+    !pendingNewCalcMeta.name &&
+    !resolveNewCalcTable(raw) &&
+    !new RegExp("^\\s*(?:" + NEW_CALC_KIND_TOKEN + ")\\s*$", "i").test(raw)
+  ) {
+    // Bare name (e.g. “Sales Amount”) only when name is still missing and the whole
+    // reply is not a Contoso table / kind-only line. Demo formula + starters already ran.
+    const bareName = raw.match(/^([A-Za-z_][\w %]+)$/);
+    if (bareName && (awaiting === "name" || awaiting === "kind")) {
+      pendingNewCalcMeta.name = cleanNewCalcName(bareName[1]);
+      matched = true;
     }
   }
 
   if (!matched) return false;
 
+  refreshNewCalcAwait();
   if (pendingNewCalcMeta.name) syncNewCalcDraftFormula();
   if (current !== "code") switchStage("code");
 
@@ -1812,6 +1851,7 @@ function tryBindNewCalcChat(text: string): boolean {
   if (pendingNewCalcMeta.name) bits.push("name “" + pendingNewCalcMeta.name + "”");
   if (pendingNewCalcMeta.table) bits.push("table " + pendingNewCalcMeta.table);
   const need: string[] = [];
+  if (!pendingNewCalcMeta.kind) need.push("a kind");
   if (!pendingNewCalcMeta.name) need.push("a name");
   if (pendingNewCalcMeta.kind === "column" && !pendingNewCalcMeta.table) need.push("a home table");
   appendBubble(
@@ -2095,6 +2135,7 @@ function openCodeCalc(id: string) {
   if (!calc || !draft) return;
   draftingNewCalc = false;
   pendingNewCalcMeta = {};
+  newCalcAwait = "ready";
   openCodeCalcId = id;
   setCodeDraftValue(calc.formula, true);
   updateCodeCalcTitle(calcDisplayName(calc));
@@ -2124,6 +2165,7 @@ function parseFormulaName(formula: string): string | null {
 function startNewCalc() {
   draftingNewCalc = true;
   pendingNewCalcMeta = {};
+  newCalcAwait = "kind";
   openCodeCalcId = null;
   markOpenCalcRow(null);
   updateCodeCalcTitle("New calculation");
@@ -2133,7 +2175,7 @@ function startNewCalc() {
     "assistant",
     "New calc — tell me the kind (measure or calculated column), the name, and for a column which table it lives on (Fact Sales, Dim Date, or Dim Product). Once that’s set, hit Apply and I’ll bind the formula.",
   );
-  setStatus("New calc — Rune is asking for details");
+  setStatus("New calc — awaiting kind");
 }
 
 function applyCodeCalc(): boolean {
@@ -2182,6 +2224,7 @@ function applyCodeCalc(): boolean {
     CODE_RESULT_STUBS[id] = { prev: "—", curr: "—" };
     draftingNewCalc = false;
     pendingNewCalcMeta = {};
+    newCalcAwait = "ready";
     renderCodeCalcs();
     openCodeCalc(id);
     appendBubble("assistant", "Applied — created " + calcDisplayName(calc) + " in the Contoso demo list.");
