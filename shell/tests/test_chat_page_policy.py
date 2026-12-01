@@ -13,9 +13,11 @@ from shell.chat import page_url, parse_args
 from shell.editor import page_url as editor_page_url
 from shell.editor import parse_args as editor_parse_args
 from shell.paths import REPO
+from shell.workbench import page_url as workbench_page_url
 
 CHAT_SRC = REPO / "interface" / "chat"
 EDITOR_SRC = REPO / "interface" / "editor"
+WORKBENCH_SRC = REPO / "interface" / "workbench"
 CSP_MARK = 'http-equiv="Content-Security-Policy"'
 CONNECT_NONE = "connect-src 'none'"
 
@@ -25,6 +27,8 @@ CONNECT_NONE = "connect-src 'none'"
     CHAT_SRC / "strict.html",
     EDITOR_SRC / "index.html",
     EDITOR_SRC / "strict.html",
+    WORKBENCH_SRC / "index.html",
+    WORKBENCH_SRC / "strict.html",
 ])
 def test_product_pages_declare_strict_csp(path: Path):
     html = path.read_text(encoding="utf-8")
@@ -40,6 +44,34 @@ def test_shell_defaults_to_strict_csp_page():
     editor = editor_parse_args([])
     assert editor.page == "strict"
     assert editor_page_url(editor).endswith("/strict.html")
+    workbench = parse_args([])
+    assert workbench.page == "strict"
+    assert workbench_page_url(workbench).endswith("/workbench/strict.html")
+
+
+def test_workbench_names_rune_and_stages():
+    html = (WORKBENCH_SRC / "strict.html").read_text(encoding="utf-8")
+    assert "Rune" in html
+    assert 'class="rune-chat"' in html  # shared log — not a stage
+    assert 'id="new-chat"' in html
+    assert 'id="rune-takeover"' in html  # full-screen chat overlay, not a menu stage
+    assert 'id="close-takeover"' in html
+    assert 'data-stage="chat"' not in html
+    # Workflow menu order: Standards → Model → Code → History → Canvas → Health
+    order = ["standards", "model", "code", "history", "canvas", "health"]
+    positions = [html.index(f'data-stage="{s}"') for s in order]
+    assert positions == sorted(positions)
+    assert "MeasureKiller" in html or "hygiene" in html.lower()
+    assert 'role="dialog"' in html  # Settings stays a dialog
+    tokens = (REPO / "interface" / "shared" / "tokens.css").read_text(encoding="utf-8")
+    assert "--rune-accent:" in tokens
+    assert "#55ccff" in tokens.lower() or "#55CCFF" in tokens
+    css = (WORKBENCH_SRC / "workbench.css").read_text(encoding="utf-8")
+    assert "z-index: 50" in css  # Rune band in front
+    assert "rune-takeover-active" in css
+    ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
+    assert "enterTakeover" in ts and "exitTakeover" in ts and "newChat" in ts
+    assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
 
 
 def test_markdown_source_forbids_anchor_tags_and_href():

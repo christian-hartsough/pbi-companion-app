@@ -3,7 +3,8 @@
 The product window (T-31, [ADR-0006](../docs/adr/0006-window-shell-and-chat-page.md)): pywebview, `expose()` only, push via `run_js`, pages from [`interface/dist`](../interface/).
 
 ```text
-python -m shell --demo              # offline stand-in Claude + Contoso fake
+python -m shell --demo              # offline stand-in Claude + Contoso fake (chat page)
+python -m shell.workbench --demo    # Rune workbench: band (= chat + takeover) + workflow stages
 python -m shell --profile endpoint.json                  # real Claude + Contoso fake Power BI (default)
 python -m shell --profile endpoint.json --pbi real --file "Throwaway Model"
 python -m shell --demo --data-root %LOCALAPPDATA%\PBICompanion --file-key contoso-demo
