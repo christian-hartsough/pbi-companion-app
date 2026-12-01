@@ -1720,6 +1720,14 @@ function syncNewCalcDraftFormula() {
   updateCodeCalcTitle(pendingNewCalcMeta.name ? "[" + pendingNewCalcMeta.name + "]" : "New calculation");
 }
 
+const NEW_CALC_TABLE_TOKEN =
+  "Fact\\s+Sales|Dim\\s+Date|Dim\\s+Product|fact-sales|dim-date|dim-product";
+const NEW_CALC_KIND_TOKEN = "measure|calculated\\s*column|calc(?:ulated)?\\s*column|column";
+
+function isNewCalcKindOnly(text: string): boolean {
+  return new RegExp("^\\s*(?:" + NEW_CALC_KIND_TOKEN + ")\\s*$", "i").test(text);
+}
+
 /** While New Calc is open, parse kind / name / table from chat so Apply can bind. */
 function tryBindNewCalcChat(text: string): boolean {
   if (!draftingNewCalc) return false;
@@ -1729,30 +1737,68 @@ function tryBindNewCalcChat(text: string): boolean {
   if (isApplyChatIntent(raw.toLowerCase())) return false;
 
   let matched = false;
-  const kindMatch = raw.match(/\b(?:kind|type)\s*[:=]?\s*(measure|calculated\s*column|calc(?:ulated)?\s*column|column)\b/i)
-    || raw.match(/^\s*(measure|calculated\s*column|calc(?:ulated)?\s*column|column)\b/i)
-    || raw.match(/\b(?:as|a)\s+(measure|calculated\s*column|column)\b/i);
+  const cleanName = (value: string) => value.trim().replace(/\s+/g, " ");
+
+  // Table first so “named Sales Amount on Fact Sales” cannot lose the table to a greedy name.
+  const bareTable = resolveNewCalcTable(raw);
+  if (bareTable) {
+    pendingNewCalcMeta.table = bareTable;
+    matched = true;
+  } else {
+    const tableMatch = raw.match(
+      new RegExp(
+        "\\b(?:table|on|in)\\s*[:=]?\\s*[\"']?(" + NEW_CALC_TABLE_TOKEN + ")[\"']?",
+        "i",
+      ),
+    );
+    if (tableMatch) {
+      const table = resolveNewCalcTable(tableMatch[1]);
+      if (table) {
+        pendingNewCalcMeta.table = table;
+        matched = true;
+      }
+    }
+  }
+
+  const kindMatch =
+    raw.match(new RegExp("\\b(?:kind|type)\\s*[:=]?\\s*(" + NEW_CALC_KIND_TOKEN + ")\\b", "i")) ||
+    raw.match(new RegExp("^\\s*(" + NEW_CALC_KIND_TOKEN + ")\\b", "i")) ||
+    raw.match(new RegExp("\\b(?:as|a)\\s+(" + NEW_CALC_KIND_TOKEN + ")\\b", "i"));
   if (kindMatch) {
     const k = kindMatch[1].toLowerCase();
     pendingNewCalcMeta.kind = k.includes("column") ? "column" : "measure";
     matched = true;
   }
 
+  // Name: longer keywords first (`named` before `name`); stop before on/in/table.
+  const nameStop = "(?=\\s*[\"']|\\s+(?:on|in|table)\\b|$)";
   const nameMatch =
-    raw.match(/\b(?:name|named|call(?:ed)?)\s*[:=]?\s*["']?([A-Za-z_][\w %]*)["']?/i) ||
-    raw.match(/^["']([A-Za-z_][\w %]*)["']\s*$/);
+    raw.match(
+      new RegExp(
+        "\\b(?:named|called|name)\\b\\s*[:=]?\\s*[\"']?([A-Za-z_][\\w %]*?)" + nameStop,
+        "i",
+      ),
+    ) ||
+    raw.match(
+      new RegExp(
+        "^\\s*(?:" + NEW_CALC_KIND_TOKEN + ")\\s+[\"']?([A-Za-z_][\\w %]*?)" + nameStop,
+        "i",
+      ),
+    ) ||
+    raw.match(/^["']([A-Za-z_][\w %]+)["']\s*$/);
   if (nameMatch) {
-    pendingNewCalcMeta.name = nameMatch[1].trim();
+    pendingNewCalcMeta.name = cleanName(nameMatch[1]);
     matched = true;
-  }
-
-  const tableMatch =
-    raw.match(/\b(?:table|on|in)\s*[:=]?\s*["']?(Fact\s*Sales|Dim\s*Date|Dim\s*Product|fact-sales|dim-date|dim-product)["']?/i);
-  if (tableMatch) {
-    const table = resolveNewCalcTable(tableMatch[1]);
-    if (table) {
-      pendingNewCalcMeta.table = table;
-      matched = true;
+  } else if (!bareTable && !isNewCalcKindOnly(raw)) {
+    // Bare calc name as startNewCalc invites (“Sales Amount”) — only when the whole reply is the name.
+    const structured = /\b(?:named|called|name|kind|type|table|on|in)\b/i.test(raw)
+      || new RegExp("^\\s*(?:" + NEW_CALC_KIND_TOKEN + ")\\b", "i").test(raw);
+    if (!structured) {
+      const bareName = raw.match(/^([A-Za-z_][\w %]+)$/);
+      if (bareName && !resolveNewCalcTable(bareName[1])) {
+        pendingNewCalcMeta.name = cleanName(bareName[1]);
+        matched = true;
+      }
     }
   }
 

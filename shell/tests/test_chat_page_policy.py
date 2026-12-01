@@ -143,6 +143,7 @@ def test_workbench_names_rune_and_stages():
     assert "isApplyChatIntent" in ts and "tryBindNewCalcChat" in ts
     assert "threadHasMessages" in ts and "refreshModelAfterLayout" in ts
     assert "pendingNewCalcMeta" in ts
+    assert "NEW_CALC_TABLE_TOKEN" in ts and "named|called|name" in ts
     assert "getCodeDraft," in ts or "getCodeDraft:" in ts or "getCodeDraft" in ts
     assert "minimizeDock" in ts and "restoreDock" in ts and "rune-dock-minimized" in css
     assert "getRunePermissions" in ts and "fullDataAccess" in ts
