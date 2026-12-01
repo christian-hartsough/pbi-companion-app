@@ -174,6 +174,15 @@ let discoverySource: "demo" | "bridge" | "config" = "demo";
 let dockWidthPct = DOCK_DEFAULT_PCT;
 /** Dock collapsed to a floating Rune on the left edge. */
 let dockMinimized = false;
+/** Expand takeover has begun a chat (hides empty hero thread state). */
+let takeoverChatting = false;
+
+const TAKEOVER_STARTERS: { id: string; label: string; prompt: string; stage?: StageId }[] = [
+  { id: "app-tour", label: "App tour", prompt: "App tour" },
+  { id: "workshop-calc", label: "Workshop a calc", prompt: "Workshop a calc", stage: "code" },
+  { id: "review-model", label: "Review data model", prompt: "Review data model", stage: "model" },
+  { id: "health-check", label: "Health Check", prompt: "Health Check", stage: "health" },
+];
 /** Demo permission toggles — Full data access off by default blocks DAX query / Trace avenues. */
 const runePermissions = {
   readOnly: true,
@@ -305,7 +314,17 @@ function syncExpandControl() {
   if (newChat) newChat.hidden = !takeover || dockMinimized;
   const edge = $("rune-edge") as HTMLButtonElement | null;
   if (edge) edge.hidden = !dockMinimized;
+  const hero = $("takeover-hero");
+  if (hero) hero.hidden = !takeover || dockMinimized;
   document.body.classList.toggle("rune-dock-minimized", dockMinimized);
+  document.body.classList.toggle("rune-takeover-chatting", takeover && takeoverChatting);
+  const tag = $("takeover-tagline");
+  if (tag) {
+    const project = openProjects.find((p) => p.id === selectedProjectId) || null;
+    tag.textContent = project
+      ? "What should we transmute in " + project.name + "?"
+      : "What should we transmute first?";
+  }
 }
 
 function closeDockMenus() {
@@ -388,7 +407,9 @@ function enterTakeover() {
   if (dockMinimized) restoreDock();
   lastStageBeforeTakeover = current;
   takeover = true;
+  takeoverChatting = false;
   document.body.classList.add("rune-takeover-active");
+  applyDockWidth(dockWidthPct);
   syncExpandControl();
   setStatus("Chat with Rune");
   setPose("idle");
@@ -400,6 +421,13 @@ function exitTakeover() {
   if (!takeover) return;
   takeover = false;
   document.body.classList.remove("rune-takeover-active");
+  document.body.classList.remove("rune-takeover-chatting");
+  const log = $("log");
+  if (log && !log.querySelector(".bubble")) {
+    const project = openProjects.find((p) => p.id === selectedProjectId) || null;
+    appendBubble("assistant", sessionOpenerFor(project));
+  }
+  applyDockWidth(dockWidthPct);
   syncExpandControl();
   const resume = lastStageBeforeTakeover;
   applyNav(resume);
@@ -432,10 +460,85 @@ function newChat() {
   if (!log) return;
   const project = openProjects.find((p) => p.id === selectedProjectId) || null;
   log.replaceChildren();
-  appendBubble("assistant", sessionOpenerFor(project));
+  takeoverChatting = false;
+  if (takeover) {
+    syncExpandControl();
+  } else {
+    appendBubble("assistant", sessionOpenerFor(project));
+  }
   setPose("idle");
   setStatus(takeover ? "New chat · with Rune" : "New chat");
   document.dispatchEvent(new CustomEvent("rune:new-chat"));
+}
+
+function offlineStarterReply(text: string): string | null {
+  const q = text.trim().toLowerCase();
+  if (q === "app tour") {
+    return "Tour stub — Standards holds your rules, Model shows Contoso tables, Code is where we forge DAX, History/Canvas/Health follow. Pick another starter or ask anything.";
+  }
+  if (q === "workshop a calc") {
+    return "Opening Code — open a calc from the dock or say New Calc, then we can rewrite, highlight, and Apply from chat.";
+  }
+  if (q === "review data model") {
+    return "Opening Model — search tables, click a relationship for the details strip, and tell me what looks cursed.";
+  }
+  if (q === "health check") {
+    return "Opening Health — stub surface for now; tell me what you want checked first (refresh, credentials, or model hygiene).";
+  }
+  return null;
+}
+
+function sendChatMessage(raw: string) {
+  const text = String(raw || "").trim();
+  if (!text) return;
+  const input = $("input") as HTMLTextAreaElement | null;
+  if (input) input.value = "";
+  if (takeover && !takeoverChatting) {
+    takeoverChatting = true;
+    syncExpandControl();
+  }
+  appendBubble("user", text);
+  setPose("busy");
+  setStatus("Rune is thinking…");
+
+  if (tryDemoFormulaChat(text)) {
+    window.setTimeout(() => setPose("idle"), 500);
+    return;
+  }
+
+  const starter = TAKEOVER_STARTERS.find((s) => s.prompt.toLowerCase() === text.toLowerCase());
+  if (starter?.stage && isStage(starter.stage)) {
+    // Remember where Expand should return; soft-hand toward the related stage after reply.
+    lastStageBeforeTakeover = starter.stage;
+  }
+
+  const api = (window as any).pywebview && (window as any).pywebview.api;
+  if (api && typeof api.send === "function") {
+    Promise.resolve(api.send(text)).then(
+      (reply: any) => {
+        if (reply && reply.ok === false) {
+          appendBubble("assistant", "Not sent: " + (reply.reason || "refused"));
+          setPose("idle");
+          setStatus(takeover ? "Chat with Rune" : "Ready.");
+        }
+      },
+      () => {
+        setPose("idle");
+        setStatus(takeover ? "Chat with Rune" : "Ready.");
+      },
+    );
+    return;
+  }
+  window.setTimeout(() => {
+    const starterReply = offlineStarterReply(text);
+    appendBubble(
+      "assistant",
+      starterReply ||
+        "Scaffold reply (offline page). Try “highlight the SUM”, “rewrite to SUMX”, or “apply” on the Code stage — or launch with python -m shell.workbench --demo.",
+    );
+    setPose("idle");
+    setStatus(takeover ? "Chat with Rune" : "Ready.");
+  }, 350);
 }
 
 function normalizeProjects(raw: unknown): OpenProject[] {
@@ -618,11 +721,9 @@ function launchSession(projectId?: string): boolean {
   sessionActive = true;
 
   const log = $("log");
-  if (log) {
-    log.replaceChildren();
-    appendBubble("assistant", sessionOpenerFor(project));
-  }
+  if (log) log.replaceChildren();
   // Owner-locked: Launch session opens full-size Rune chat (takeover), not Standards-first.
+  // Expand hero carries the greeting; thread stays empty until a starter or typed send.
   enterTakeover();
   setStatus("Session · " + project.name);
   setPose("celebrating");
@@ -729,53 +830,20 @@ function wireLocalChat() {
   const send = $("send") as HTMLButtonElement | null;
   if (!input || !send) return;
 
-  function sendMessage() {
-    const text = String(input!.value || "").trim();
-    if (!text) return;
-    input!.value = "";
-    appendBubble("user", text);
-    setPose("busy");
-    setStatus("Rune is thinking…");
-
-    // Demo formula intents run client-side so offline + --demo pages can drive the editor.
-    if (tryDemoFormulaChat(text)) {
-      window.setTimeout(() => setPose("idle"), 500);
-      return;
-    }
-
-    const api = (window as any).pywebview && (window as any).pywebview.api;
-    if (api && typeof api.send === "function") {
-      Promise.resolve(api.send(text)).then(
-        (reply: any) => {
-          if (reply && reply.ok === false) {
-            appendBubble("assistant", "Not sent: " + (reply.reason || "refused"));
-            setPose("idle");
-            setStatus(takeover ? "Chat with Rune" : "Ready.");
-          }
-        },
-        () => {
-          setPose("idle");
-          setStatus(takeover ? "Chat with Rune" : "Ready.");
-        },
-      );
-      return;
-    }
-    window.setTimeout(() => {
-      appendBubble(
-        "assistant",
-        "Scaffold reply (offline page). Try “highlight the SUM”, “rewrite to SUMX”, or “apply” on the Code stage — or launch with python -m shell.workbench --demo.",
-      );
-      setPose("idle");
-      setStatus(takeover ? "Chat with Rune" : "Ready.");
-    }, 350);
-  }
-
-  send.addEventListener("click", sendMessage);
+  send.addEventListener("click", () => sendChatMessage(input.value));
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      sendMessage();
+      sendChatMessage(input.value);
     }
+  });
+  $("takeover-starters")?.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest("[data-starter]") as HTMLElement | null;
+    if (!btn) return;
+    const id = btn.getAttribute("data-starter") || "";
+    const starter = TAKEOVER_STARTERS.find((s) => s.id === id);
+    if (!starter) return;
+    sendChatMessage(starter.prompt);
   });
 }
 
@@ -1572,8 +1640,16 @@ function applyDockWidth(pct: number) {
   const chat = $("rune-chat");
   if (chat) {
     chat.style.setProperty("--rune-dock-width", clamped + "%");
-    chat.style.flexBasis = clamped + "%";
-    chat.style.width = clamped + "%";
+    if (takeover) {
+      // Expand is full-bleed; don't pin the dock's inline width over fixed layout.
+      chat.style.flexBasis = "";
+      chat.style.width = "";
+      chat.style.maxWidth = "";
+    } else {
+      chat.style.flexBasis = clamped + "%";
+      chat.style.width = clamped + "%";
+      chat.style.maxWidth = "";
+    }
   }
   const handle = $("dock-resize");
   if (handle) handle.setAttribute("aria-valuenow", String(Math.round(clamped)));

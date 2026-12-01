@@ -17,7 +17,8 @@
 - Left dock header drops the redundant “Rune” label (app title stays top-left); mascot + Ask away + Expand remain.
 - **Code stage:** selected-calc full name as editor title; New Calc / Apply (New Calc prompts via Rune chat); copy / undo / redo + Standards chip; Calculations/Compare dock; Previous|Current results.
 - **Rune → formula box (demo):** public `window.workbench` APIs `getCodeDraft`, `setCodeDraft`, `selectCodeRange`, `highlightCodeText`, `applyCodeCalc`. Offline/demo chat intercepts “rewrite to SUMX”, “highlight the SUM”, “apply”, and `set formula to …` before `api.send`. `setCodeDraft` records undo history like typed edits. Evidence: store media `workbench-code-stage-v7.png`.
-- **Rune dock chrome:** Permissions + Skills menus; Minimize → floating left-edge Rune (click restores); Full data access defaults off and gates Current Result (no fake live data). Dock + minimized float use the facing-user mascot crop (no looking-away portrait). Evidence: `workbench-rune-permissions-v2.png`, `workbench-rune-minimized-v2.png`.
+- **Rune dock chrome:** Permissions + Skills menus; Minimize → floating left-edge Rune at 50% opacity (click restores); Full data access defaults off and gates Current Result (no fake live data). Dock + minimized float use the facing-user mascot crop. Evidence: `workbench-rune-permissions-v2.png`, `workbench-rune-minimized-v3.png`.
+- **Expand takeover:** big centered Rune + starter prompts (App tour / Workshop a calc / Review data model / Health Check) that send that prompt. Chat dock uses one sleek gradient with no hairline splits between header / thread / composer. Evidence: `workbench-rune-expand-v1.png`.
 
 ## Out of scope
 

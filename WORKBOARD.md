@@ -84,6 +84,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-12-01 | **T-35 (scaffold):** Rune launch entry — ≥5s hover splash; greeting + Tutorial stub + demo open projects; Launch session → workbench; `list_open_projects` hook; Model searchable tables + relationship strip; updated mascot sheet | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), rows 60–62 |
 | 2026-12-01 | **T-35 (Code formula APIs):** Rune can set/highlight/apply the formula box from demo chat (`setCodeDraft`, `selectCodeRange`, `highlightCodeText`, `applyCodeCalc`); undo-coherent | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 64 |
 | 2026-12-01 | **T-35 (Rune dock chrome):** Permissions + Skills; Minimize → floating left-edge Rune; Full data access gates Current Result | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 65 |
+| 2026-12-01 | **T-35 (Expand takeover):** centered Rune + starter prompts; minimized float at 50% opacity | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 66 |
 
 ## 2. Decisions waiting
 

@@ -137,6 +137,14 @@ def test_workbench_names_rune_and_stages():
     assert 'id="rune-minimize"' in html and 'id="rune-edge"' in html
     assert "Read only" in html and "Auto approve" in html and "Full data access" in html
     assert "DAX query and Trace ops stay blocked" not in html
+    assert 'id="takeover-hero"' in html and 'id="takeover-starters"' in html
+    assert "App tour" in html and "Workshop a calc" in html
+    assert "Review data model" in html and "Health Check" in html
+    assert "TAKEOVER_STARTERS" in ts and "sendChatMessage" in ts
+    assert "opacity: 0.5" in css
+    assert "rune-takeover-chatting" in css
+    assert "linear-gradient(" in css and ".rune-chat .composer" in css
+    assert "border-top: none" in css
     assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
     assert "Hands-on" not in ts or 'mode.textContent' not in ts
     # Expanded stage click minimizes onto that stage
