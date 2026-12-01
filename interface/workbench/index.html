@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Rune — PBI Companion</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="workbench.css">
+</head>
+<body>
+  <header class="rune-band" role="banner">
+    <img class="rune-mark" src="rune-mark.svg" width="32" height="32" alt="">
+    <div class="rune-identity">
+      <p class="rune-name">Rune</p>
+      <span id="status" class="rune-status">Loading…</span>
+    </div>
+    <div class="rune-expression" id="rune-expression" data-pose="idle" aria-hidden="true" title="Idle">
+      <svg class="rune-face" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+        <rect class="screen" x="6" y="10" width="28" height="20" rx="6"/>
+        <rect class="glow eye eye-left" x="12" y="16" width="6" height="6" rx="1"/>
+        <rect class="glow eye eye-right" x="22" y="16" width="6" height="6" rx="1"/>
+        <path class="glow mouth" d="M14 26 Q20 30 26 26" fill="none" stroke="#55ccff" stroke-width="1.5"/>
+        <path class="brow" d="M11 14 L18 13" fill="none"/>
+        <path class="brow" d="M29 14 L22 13" fill="none"/>
+      </svg>
+    </div>
+    <nav class="stage-nav" aria-label="Stages">
+      <button type="button" data-stage="standards" aria-current="page">Standards</button>
+      <button type="button" data-stage="model">Model</button>
+      <button type="button" data-stage="code">Code</button>
+      <button type="button" data-stage="history">History</button>
+      <button type="button" data-stage="canvas">Canvas</button>
+      <button type="button" data-stage="health">Health</button>
+    </nav>
+    <div class="band-actions">
+      <button type="button" id="rune-takeover" aria-pressed="false" title="Full-screen chat with Rune">Talk to Rune</button>
+      <button type="button" id="new-chat">New chat</button>
+      <button type="button" id="open-settings" aria-haspopup="dialog">Settings</button>
+    </div>
+    <span id="mode" hidden></span>
+  </header>
+
+  <!-- Shared chat: compact under band, or Rune takeover overlay over stages -->
+  <section class="rune-chat" id="rune-chat" aria-label="Conversation with Rune">
+    <div class="takeover-bar" hidden>
+      <span class="takeover-label">Chat / brainstorm</span>
+      <button type="button" id="close-takeover">Back to stage</button>
+    </div>
+    <section id="instructions" hidden>
+      <strong>Hands-on check.</strong>
+      <ol>
+        <li>Stage menu order: Standards → Model → Code → History → Canvas → Health.</li>
+        <li>Talk to Rune expands chat over the stages; Escape returns.</li>
+        <li>New chat clears the shared log. Settings stays a dialog.</li>
+      </ol>
+    </section>
+    <main id="log" class="thread" aria-live="polite">
+      <div class="bubble assistant">Hi — I&rsquo;m Rune. I stay on top while you work. Use Talk to Rune for full-screen brainstorm; New chat clears this log.</div>
+    </main>
+    <footer class="composer">
+      <textarea id="input" rows="2" placeholder="Talk to Rune, then press Enter"></textarea>
+      <button id="send" class="send" type="button">Send</button>
+      <button id="meter" type="button" hidden>Check the meter</button>
+      <button id="finish" type="button" hidden>Finish</button>
+    </footer>
+  </section>
+
+  <div class="stage-host" id="stage-host">
+    <section class="stage stage-stub is-active" id="stage-standards" data-stage="standards" aria-label="Standards">
+      <h2>Standards</h2>
+      <p>Your coding, modeling, and dashboard rules. Rune enforces them while building (cite, warn, or refuse).</p>
+      <ul class="stub-panel standards-list">
+        <li>Measure names use PascalCase with spaces (e.g. Sales Amount)</li>
+        <li>No bi-directional relationships unless documented</li>
+        <li>Visual titles required on every canvas tile</li>
+      </ul>
+      <p class="muted">Editable library stub — not wired to policy yet.</p>
+    </section>
+
+    <section class="stage stage-model" id="stage-model" data-stage="model" aria-label="Model" hidden>
+      <aside class="model-explorer" aria-label="Model explorer">
+        <h2>Tables</h2>
+        <ul>
+          <li class="is-selected">Fact Sales</li>
+          <li>Dim Date</li>
+          <li>Dim Product</li>
+        </ul>
+      </aside>
+      <div class="model-workshop">
+        <h2>Relationships / layout</h2>
+        <p class="muted">Diagram + auto-reorganize placeholder. Rune can point at edges and propose layout fixes.</p>
+        <div class="stub-panel model-diagram">Fact Sales —★— Dim Date · Dim Product</div>
+      </div>
+    </section>
+
+    <section class="stage stage-code" id="stage-code" data-stage="code" aria-label="Code" hidden>
+      <div class="code-toolbar">
+        <label for="code-kind">Kind</label>
+        <select id="code-kind">
+          <option value="dax-measure">DAX measure</option>
+          <option value="dax-column">Calculated column</option>
+          <option value="power-query-m">Power Query M</option>
+        </select>
+        <button type="button" id="copy-m" class="ghost">Copy M</button>
+      </div>
+      <div class="code-split">
+        <div class="code-editor-pane">
+          <label for="code-draft">Formula / Advanced Editor</label>
+          <textarea id="code-draft" spellcheck="false">Sales Amount =
+SUM ( 'Fact Sales'[Amount] )</textarea>
+        </div>
+        <aside class="code-side">
+          <h2>Result preview</h2>
+          <p class="muted">Stub — shows when data access allows.</p>
+          <div class="stub-panel preview-box">—</div>
+          <h2>Before / after</h2>
+          <p class="muted">Stub — formula diff when Rune proposes an edit.</p>
+          <pre class="diff-stub">- SUM ( 'Fact Sales'[Amount] )
++ SUMX ( 'Fact Sales', 'Fact Sales'[Amount] )</pre>
+        </aside>
+      </div>
+    </section>
+
+    <section class="stage stage-stub" id="stage-history" data-stage="history" aria-label="History" hidden>
+      <h2>History</h2>
+      <p>Full audit and undo. Undoing a change is itself audited. Type filters and element-scoped history come later.</p>
+      <dl class="stub-panel">
+        <dt>Timeline</dt>
+        <dd>No changes listed yet — <code>undo(change_id)</code> stays on the shell bridge</dd>
+        <dt>Filters</dt>
+        <dd>By change type — later</dd>
+      </dl>
+    </section>
+
+    <section class="stage stage-stub" id="stage-canvas" data-stage="canvas" aria-label="Canvas" hidden>
+      <h2>Canvas</h2>
+      <p>Dashboards and visuals — layout and style surface for building reports. Stub for the first scaffold.</p>
+      <div class="stub-panel canvas-board" aria-hidden="true">
+        <div class="viz-slot">Title</div>
+        <div class="viz-slot">KPI</div>
+        <div class="viz-slot wide">Chart</div>
+      </div>
+    </section>
+
+    <section class="stage stage-stub" id="stage-health" data-stage="health" aria-label="Health" hidden>
+      <h2>Health</h2>
+      <p>MeasureKiller-style hygiene: unused / undocumented / bloat scorecards, with CSV exports by category.</p>
+      <dl class="stub-panel">
+        <dt>Unused measures</dt>
+        <dd>12 · <button type="button" class="linkish" disabled>Export CSV</button></dd>
+        <dt>Undocumented</dt>
+        <dd>5 · <button type="button" class="linkish" disabled>Export CSV</button></dd>
+        <dt>Bloat score</dt>
+        <dd>Medium · <button type="button" class="linkish" disabled>Export CSV</button></dd>
+      </dl>
+    </section>
+  </div>
+
+  <div class="settings-backdrop" id="settings-backdrop" role="presentation">
+    <div class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <h2 id="settings-title">Settings</h2>
+      <p>Settings stays a dialog, not a stage — endpoint, MCP, theme, and New chat defaults land here later.</p>
+      <div class="dialog-actions">
+        <button type="button" id="settings-close">Close</button>
+        <button type="button" class="primary" id="settings-done">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="propose-toast" id="propose-toast" role="status">
+    <span id="propose-text">Rune suggests switching stage.</span>
+    <button type="button" class="accept" id="propose-accept">Switch</button>
+    <button type="button" id="propose-dismiss">Stay</button>
+  </div>
+
+  <script src="meters.js"></script>
+  <script src="workbench.js"></script>
+</body>
+</html>
