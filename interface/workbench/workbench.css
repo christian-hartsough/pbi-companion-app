@@ -72,13 +72,13 @@ body.launch-boot {
 }
 .launch-spark {
   position: absolute;
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--rune-accent);
   opacity: 0;
   z-index: 3;
-  box-shadow: 0 0 6px rgba(85, 204, 255, 0.45);
+  box-shadow: 0 0 8px rgba(85, 204, 255, 0.55);
 }
 .launch-spark-a {
   top: 10px;
@@ -168,9 +168,9 @@ body.launch-boot {
 }
 .launch-mascot {
   display: block;
-  width: min(180px, 48vw);
+  width: min(220px, 56vw);
   height: auto;
-  margin: 0 auto 2px;
+  margin: 0 auto 4px;
   animation: launch-mascot-bob 3.6s ease-in-out infinite;
 }
 .launch-hero-copy {
