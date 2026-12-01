@@ -2,8 +2,8 @@
 
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
-- **Current phase:** 0, closing blockers ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-11-30 (Windows Desktop product confirmation)
+- **Current phase:** 3, interface MVP (phase 2 exited; minimum Desktop product path confirmed) ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
+- **Last updated:** 2026-11-30 (T-27 public landing draft)
 
 ## How to use this board
 
@@ -29,7 +29,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 | ID | Task | Pri | Status | Needs | Links |
 |---|---|---|---|---|---|
-| T-27 | Ready the repo to go public as a demo (decision log row 44). A landing README for public readers: what it is, what's worth a look, its status and how to run it. The files no longer refer to any earlier work (decision log row 45), but older commits still do, so choose how it goes public: a fresh public repo from a clean snapshot, or this one with its history rewritten. Screenshots once the app runs | P1 | Todo | Your choice of how it goes public | [Row 44](docs/decisions.md) |
+| T-27 | Ready the repo to go public as a demo (decision log row 44). **Landing README drafted** (what it is, status after Windows confirmation, offline run, screenshot placeholders). History rewrite already done on this private repo. **Left for owner:** flip this repo public vs a fresh public repo from a clean snapshot (not forced). Polished screenshots after UI polish | P1 | Done | Owner publish-venue choice; screenshots after UI polish | [Row 44](docs/decisions.md), [row 56](docs/decisions.md), [README](README.md) |
 | T-03 | Tag every feature in the feature list as v1, later or cut | P1 | Todo | | [Feature list](docs/feature-list.md) |
 | T-26 | Accessibility of the interface: keyboard and screen reader use of the chat page, the approval cards and the DAX editor. First an automated scan in the headless check (axe-core 4.14.0, dev-only, MPL-2.0), then a pass with Windows Narrator. Not part of the D-22 comparison: the approval card is our own component on either page | P2 | Todo | Your go-ahead to add axe-core as a dev-only dependency | [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md) |
 | T-16 | Vet keyless enterprise sign-in end to end: Entra ID through the Windows broker (MSAL) to a real Claude deployment in Microsoft Foundry, with the endpoint locked by machine policy | P2 | Later: enterprise | An Azure tenant with a Foundry Claude deployment, and admin rights for the app registration | [Brief §6.1](docs/enterprise/enterprise-readiness-brief.md#61-who-holds-the-keys) |
@@ -65,7 +65,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-28 | **T-14:** Pydantic AI limit tests. Offline: 49 of 49 on Linux, 46 of 46 on Windows. Live: 3 of 3 on Windows. No walls | [Limit tests](spikes/pydantic-ai-limits/README.md), [catalog](docs/testing/README.md) |
 | 2026-11-27 | Brief corrected from Microsoft's MCP server package: usage data to Microsoft (§1, §7.1), its own audit log (§10, §11), GA status, license and launcher (§12), row limits (§4.2) | PH-11, decision log rows 22-23 |
 | 2026-11-29 | **T-04:** the window-shell spike. pywebview passed all four pass/fail tests (row 39), and step 4 chose our own chat page over assistant-ui (row 43). The shell, the bridge, the page policy, the chat page and the editor are recorded in ADR-0006 | [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md), [spike results](spikes/window-shell/README.md#results) |
-| 2026-11-29 | The repo stands on its own: no names, paths or details of any earlier work, in any tracked file (decision log row 45). Older commits still hold them (T-27) | [Session notes](docs/brainstorm/sessions/2026-11-28-live-tier-passes.md#the-project-stands-on-its-own) |
+| 2026-11-29 | The repo stands on its own: no names, paths or details of any earlier work, in any tracked file (decision log row 45). History rewrite later scrubbed older commits; publish venue still an owner choice (T-27 / row 56) | [Session notes](docs/brainstorm/sessions/2026-11-28-live-tier-passes.md#the-project-stands-on-its-own) |
 | 2026-11-29 | **T-12 (first slice):** the core exists. The spike's governance, endpoint adapter and Power BI policy moved into `core/`, with prompt caching on every request (row 30), a pinned and quiet launch of Microsoft's server (rows 23 and 29), the session the window talks to (rows 36 and 38) and the contract-test rig. 77 offline tests. What's left is T-28 to T-30 | [core README](core/README.md), decision log row 46 |
 | 2026-11-29 | **T-28:** endpoint profile from a file, key from Credential Manager (or `env:` for personal/dev), preflight capability card, and real mode instructions. 101 offline tests. Next: T-29 | [core README](core/README.md), [endpoint spec](docs/architecture/llm-endpoint.md) |
 | 2026-11-29 | **T-05:** GitHub Actions runs the three repo checks, the core offline suite, and the window-shell offline suite on every push and PR. Cursor practices documented; PR automation prompt versioned for paste into the UI. Live/OIDC left as T-05b | [Workflow](.github/workflows/checks.yml), [cursor practices](docs/dev/cursor-practices.md), decision log row 47 |
@@ -77,6 +77,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-29 | **T-32:** chat shell exposes `undo`; `build_session` wires durable `data_root` / `file_key` and `mcp` for reverse writes. 31 shell offline tests. History UI still phase 4; real MCP binary still Windows-only | [Session note](docs/brainstorm/sessions/2026-11-29-shell-undo-expose.md), decision log row 53 |
 | 2026-11-29 | **T-33:** product chat Session selects Contoso fake or Microsoft's pinned MCP (`--pbi real`); soft Connect-on-start (miss keeps MCP up; send retries; Connect errors refuse cleanly); editor uses the same core launcher. 39 shell / 153 core offline tests. Starting the binary and Desktop proof remain Windows-only | [Session note](docs/brainstorm/sessions/2026-11-29-t33-product-mcp-wiring.md), decision log row 55 |
 | 2026-11-30 | **Windows Desktop product confirmation:** product shell + live Claude + `--pbi real` against throwaway **Throwaway**; Approve Update Fact[Test Value 2]; `Session.undo` restored; drift refuse when Desktop set to 6. Unblocked by [#11](https://github.com/christian-hartsough/pbi-companion-app/pull/11)/[#12](https://github.com/christian-hartsough/pbi-companion-app/pull/12) snapshot Get fixes. Contoso/Throwaway only; no secrets | [Session note](docs/brainstorm/sessions/2026-11-30-windows-desktop-confirmation.md), [catalog](docs/testing/README.md) |
+| 2026-11-30 | **T-27:** public landing README — what it is, status after Desktop confirmation, offline run, screenshot placeholders, owner publish-venue note (no forced migration). History rewrite already done | [README](README.md), decision log row 56, [Session note](docs/brainstorm/sessions/2026-11-30-t27-public-landing.md) |
 
 ## 2. Decisions waiting
 

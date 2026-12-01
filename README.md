@@ -6,9 +6,69 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 
 **What this is:** a show-and-tell personal project, built in the open as a demo. Every decision, test and security check is recorded with its reasons, so you can follow how it was built and check the work. It's designed so an enterprise could adopt it later, but that comes second ([decision log row 44](docs/decisions.md)).
 
-**Status:** the first product code is in. The model layer, the window shell and the chat page are chosen and tested ([ADR-0005](docs/adr/0005-model-layer-pydantic-ai.md), [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md)). [`core/`](core/README.md) holds governance and the session; [`interface/`](interface/README.md) holds the chat and DAX pages; [`shell/`](shell/README.md) opens the window and pushes events. Offline demo: `python -m shell --demo` after building `interface/`. Windows WebView2 evidence for the product paths is still separate.
-
 *An independent project, not affiliated with or endorsed by Microsoft or Anthropic.*
+
+## Status
+
+| Layer | Where it stands |
+|---|---|
+| **Core** | Governance, one Claude endpoint, audit JSONL, snapshots, and `Session.undo` — tested offline on Linux ([`core/`](core/README.md)). |
+| **Window** | Chat + DAX editor in [`interface/`](interface/README.md); pywebview shell in [`shell/`](shell/README.md). Offline demo and contract tests on Linux. |
+| **Desktop product path** | Confirmed on Windows (2026-11-30) against a throwaway Contoso-style model: product shell + live Claude + Microsoft's pinned MCP (`--pbi real`), one approved measure update, undo restore, and drift refuse when Desktop changed underneath. Evidence: [session note](docs/brainstorm/sessions/2026-11-30-windows-desktop-confirmation.md), [catalog](docs/testing/README.md). |
+| **Not done** | Polished UI screenshots; History / Undo chrome (phase 4); delete-impact cards and second-confirm for risky ops; packaged installer; product and agent names ([D-03](docs/brainstorm/open-questions.md#d-03)). |
+
+This is a working pilot, not a finished product. Claims about Desktop / WebView2 / Microsoft's binary come from Windows evidence in the repo — not from Linux CI alone.
+
+### Screenshots
+
+*Screenshots after UI polish.* Placeholder slots for a later pass (chat with an approval card, DAX editor, and Settings / endpoint):
+
+| Surface | Placeholder |
+|---|---|
+| Chat + approval card | `docs/media/screenshots/chat-approval.png` *(not yet)* |
+| DAX Workshop | `docs/media/screenshots/dax-editor.png` *(not yet)* |
+| Endpoint / Settings | `docs/media/screenshots/endpoint.png` *(not yet)* |
+
+## What's worth a look
+
+- **Governance in code, not prompts.** Allowlist, approval, snapshot, audit, and undo sit in Python ([security checks index](docs/testing/README.md#security-and-safety-checks-at-a-glance)).
+- **One LLM endpoint, no fallback** ([ADR-0001](docs/adr/0001-single-llm-endpoint-no-fallback.md)).
+- **Native window, no listening port** ([ADR-0002](docs/adr/0002-ui-architecture-python-core-webview2.md)).
+- **The decision trail.** [WORKBOARD](WORKBOARD.md), [decision log](docs/decisions.md), ADRs, and dated [session notes](docs/brainstorm/sessions/).
+
+## Run it offline
+
+Offline path uses a stand-in Claude and the Contoso fake Power BI backend. No API key, no Desktop, no Microsoft's MCP binary.
+
+**Needs:** Python 3.11+, Node.js (to build the pages).
+
+```text
+# From the repo root
+pip install -r shell/requirements.txt
+cd interface && npm ci && npm run build && cd ..
+
+# Offline demo window (stand-in model + Contoso fake)
+PYTHONPATH=core python -m shell --demo
+```
+
+Useful checks without a window:
+
+```text
+pip install "jsonschema>=4.18"
+python tools/validate_config.py
+python tools/check_links.py
+python tools/check_test_catalog.py
+cd core && python -m pytest
+cd ../shell && python -m pytest
+```
+
+**Live Claude + real Desktop** needs Windows, Power BI Desktop with a throwaway model, a personal key (Credential Manager or `env:`), and a person-accepted Microsoft MCP license. See [`shell/README.md`](shell/README.md). Do not start Microsoft's MCP binary in a cloud Linux session ([decision log row 22](docs/decisions.md)).
+
+## Going public
+
+Tracked files stand alone ([decision log row 45](docs/decisions.md)). Git history on this private repo was already rewritten to drop earlier-work strings.
+
+**Owner choice (not decided here):** flip *this* repo public when ready, or publish a fresh public repo from a clean snapshot. Either works; this landing does not force a migration.
 
 ## Principles
 
@@ -41,6 +101,7 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 | [`docs/adr/`](docs/adr/) | Architecture decision records, one decision per file. |
 | [`docs/brainstorm/open-questions.md`](docs/brainstorm/open-questions.md) | Decision backlog with options, recommendations and status. |
 | [`docs/brainstorm/sessions/`](docs/brainstorm/sessions/) | Dated notes from each working session. |
+| [`docs/media/screenshots/`](docs/media/screenshots/) | Screenshot placeholders for the public landing (files land after UI polish). |
 | [`config/`](config/) | JSON Schemas and commented examples for endpoint profiles and endpoint policy. |
 | [`tools/validate_config.py`](tools/validate_config.py) | Checks the examples against the schemas and proves bad configs (including fallbacks) are rejected. |
 | [`tools/check_links.py`](tools/check_links.py) | Checks that every relative link and anchor in the docs resolves. |
