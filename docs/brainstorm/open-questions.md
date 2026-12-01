@@ -8,7 +8,7 @@ The decision backlog. Each item lists options, a recommendation and a status. Wh
 |---|---|---|---|
 | [D-01](#d-01) | Which endpoints can be plugged in: Claude on any host, or any LLM? | Claude now; ChatGPT version later | Decided: [ADR-0004](../adr/0004-claude-first-chatgpt-later.md) |
 | [D-02](#d-02) | Allow same-endpoint model fallback when the model refuses? | No, keep it off | Open |
-| [D-03](#d-03) | Product and agent names | Decide before the first build | Open |
+| [D-03](#d-03) | Product and agent names | Agent: **Rune** (row 57). Product window title still open | Partial |
 | [D-04](#d-04) | UI shell: Streamlit or a desktop shell? | A native desktop app: Python core + TypeScript interface in a WebView2 window | Decided: [ADR-0002](../adr/0002-ui-architecture-python-core-webview2.md) |
 | [D-05](#d-05) | How does the app talk to the model: official SDKs with our own loop, or Pydantic AI on top of them? | Pydantic AI on the official SDKs: every check passed (2026-11-28) | Decided: [ADR-0005](../adr/0005-model-layer-pydantic-ai.md) |
 | [D-06](#d-06) | Machine policy delivery: ProgramData JSON, registry/ADMX, or both? | JSON first | Proposed |
@@ -56,7 +56,7 @@ The Claude API, and the Anthropic-operated cloud hosts, can reroute a refused re
 <a id="d-03"></a>
 ### D-03: Names
 
-The working title is *PBI Companion*, and this repo is *pbi-companion-app*. The agent has no name yet. A name should read well in a demo, and at a change advisory board if an enterprise adopts it later. Options: keep PBI Companion; something new.
+The working title is *PBI Companion*, and this repo is *pbi-companion-app*. **Agent name: Rune** (decision log row 57, T-34 workbench). Product / marketing name for the window is still open: keep PBI Companion, or something new that pairs with Rune.
 
 <a id="d-04"></a>
 ### D-04: UI shell

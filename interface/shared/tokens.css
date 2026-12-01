@@ -1,0 +1,31 @@
+/* Rune workbench palette — CSP / file:// safe; Segoe UI; no CDN fonts.
+   Source: docs/workbench-stage-map (ice blue accent, cool canvas, navy ink, white panels). */
+:root {
+  --rune-accent: #55ccff;
+  --rune-accent-strong: #2b9fd4;
+  --rune-accent-soft: #d9f4ff;
+  --rune-ink: #0f1b2d;
+  --rune-ink-muted: #4a5568;
+  --rune-canvas: #f2f6fa;
+  --rune-panel: #ffffff;
+  --rune-hairline: #d5dde6;
+  --rune-hairline-strong: #b8c4d1;
+  --rune-warning-bg: #fff8e1;
+  --rune-warning-border: #f0d58c;
+  --rune-warning-ink: #8a4b08;
+  --rune-tool-rail: #e8eef4;
+  --rune-radius: 8px;
+  --rune-radius-sm: 4px;
+  --rune-stage-ms: 200ms;
+  --rune-font: "Segoe UI", sans-serif;
+  --rune-mono: Consolas, "Cascadia Mono", monospace;
+  --rune-band-height: 52px;
+
+  /* Aliases kept for pages migrating off hard-coded hex */
+  --ink: var(--rune-ink);
+  --canvas: var(--rune-canvas);
+  --accent: var(--rune-accent-strong);
+  --panel: var(--rune-panel);
+  --hairline: var(--rune-hairline);
+  --muted: var(--rune-ink-muted);
+}
