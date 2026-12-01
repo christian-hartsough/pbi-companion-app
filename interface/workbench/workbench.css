@@ -653,85 +653,219 @@ body.rune-takeover-active .composer {
 }
 
 /* Code stage */
-.code-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--rune-hairline);
-  background: var(--rune-panel);
-  flex-shrink: 0;
-}
-.code-toolbar label { font-size: 12px; color: var(--rune-ink-muted); }
-.code-toolbar select {
-  font: inherit;
-  padding: 4px 8px;
-  border: 1px solid var(--rune-hairline);
-  border-radius: var(--rune-radius-sm);
-}
-.code-toolbar .ghost {
-  margin-left: auto;
-  font: inherit;
-  font-size: 12px;
-  padding: 4px 10px;
-  border: 1px solid var(--rune-hairline);
-  border-radius: var(--rune-radius-sm);
-  background: var(--rune-panel);
-  cursor: pointer;
-}
 .code-split {
   flex: 1;
   min-height: 0;
   display: flex;
   gap: 0;
 }
-.code-editor-pane {
+.code-workshop {
   flex: 1;
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.code-editor-pane {
+  flex: 1;
+  min-height: 160px;
   display: flex;
   flex-direction: column;
   padding: 10px 14px;
   gap: 6px;
 }
-.code-editor-pane label { font-size: 12px; color: var(--rune-ink-muted); }
+.code-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.code-editor-pane label {
+  font-size: 12px;
+  color: var(--rune-ink-muted);
+}
+.code-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-panel);
+  color: var(--rune-ink-muted);
+  cursor: pointer;
+}
+.code-copy:hover {
+  border-color: var(--rune-accent);
+  color: var(--rune-accent-strong);
+}
 .code-editor-pane textarea {
   flex: 1;
-  min-height: 80px;
+  min-height: 120px;
   font-family: var(--rune-mono);
   font-size: 13px;
   padding: 10px;
   border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius-sm);
   background: var(--rune-panel);
+  color: var(--rune-ink);
   resize: none;
 }
-.code-side {
-  width: 260px;
-  flex-shrink: 0;
-  border-left: 1px solid var(--rune-hairline);
+.code-stubs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border-top: 1px solid var(--rune-hairline);
   background: var(--rune-panel);
-  padding: 12px 14px;
-  overflow-y: auto;
+  flex-shrink: 0;
 }
-.code-side h2 {
-  margin: 12px 0 4px;
-  font-size: 12px;
+.code-stub-block {
+  padding: 10px 14px 12px;
+  min-width: 0;
+}
+.code-stub-block + .code-stub-block {
+  border-left: 1px solid var(--rune-hairline);
+}
+.code-stub-block h2 {
+  margin: 0 0 4px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--rune-ink-muted);
 }
-.code-side h2:first-child { margin-top: 0; }
-.preview-box { min-height: 48px; font-family: var(--rune-mono); font-size: 12px; }
+.code-stub-block .muted {
+  margin: 0 0 6px;
+  font-size: 11px;
+}
+.preview-box {
+  min-height: 40px;
+  font-family: var(--rune-mono);
+  font-size: 12px;
+}
 .diff-stub {
   margin: 0;
-  padding: 10px 12px;
+  padding: 8px 10px;
   background: var(--rune-tool-rail);
   border-radius: var(--rune-radius-sm);
   font-family: var(--rune-mono);
   font-size: 11px;
   white-space: pre-wrap;
   border: 1px solid var(--rune-hairline);
+}
+.code-calcs {
+  width: 280px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--rune-hairline);
+  background: var(--rune-panel);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: hidden;
+}
+.code-calcs-head h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--rune-ink);
+}
+.code-calc-search-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.code-calc-search {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 8px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-canvas);
+  color: var(--rune-ink);
+}
+.code-calc-search:focus {
+  outline: none;
+  border-color: var(--rune-accent);
+  box-shadow: 0 0 0 2px var(--rune-accent-soft);
+}
+.code-calc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.code-calc-item {
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-canvas);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.code-calc-item[hidden] {
+  display: none !important;
+}
+.code-calc-item.is-open {
+  border-color: var(--rune-accent);
+  background: var(--rune-accent-soft);
+}
+.code-calc-meta {
+  min-width: 0;
+}
+.code-calc-name {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rune-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.code-calc-kind {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--rune-ink-muted);
+}
+.code-calc-actions {
+  display: flex;
+  gap: 6px;
+}
+.code-calc-actions button {
+  flex: 1;
+  font: inherit;
+  font-size: 11px;
+  padding: 4px 6px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-panel);
+  color: var(--rune-ink);
+  cursor: pointer;
+}
+.code-calc-actions button:hover {
+  border-color: var(--rune-accent);
+}
+.code-calc-empty {
+  margin: 0;
+  font-size: 12px;
 }
 
 /* Model */

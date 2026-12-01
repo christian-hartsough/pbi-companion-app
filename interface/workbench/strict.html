@@ -182,29 +182,43 @@
     </section>
 
     <section class="stage stage-code" id="stage-code" data-stage="code" aria-label="Code" hidden>
-      <div class="code-toolbar">
-        <label for="code-kind">Kind</label>
-        <select id="code-kind">
-          <option value="dax-measure">DAX measure</option>
-          <option value="dax-column">Calculated column</option>
-          <option value="power-query-m">Power Query M</option>
-        </select>
-        <button type="button" id="copy-m" class="ghost">Copy M</button>
-      </div>
       <div class="code-split">
-        <div class="code-editor-pane">
-          <label for="code-draft">Formula / Advanced Editor</label>
-          <textarea id="code-draft" spellcheck="false">Sales Amount =
+        <div class="code-workshop">
+          <div class="code-editor-pane">
+            <div class="code-editor-head">
+              <label for="code-draft">Formula</label>
+              <button type="button" id="code-copy" class="code-copy" title="Copy formula" aria-label="Copy formula">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                  <rect x="5" y="5" width="8" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                  <path d="M3.5 11V3.5A1.5 1.5 0 0 1 5 2h5.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+            <textarea id="code-draft" spellcheck="false">Sales Amount =
 SUM ( 'Fact Sales'[Amount] )</textarea>
-        </div>
-        <aside class="code-side">
-          <h2>Result preview</h2>
-          <p class="muted">Stub — shows when data access allows.</p>
-          <div class="stub-panel preview-box">—</div>
-          <h2>Before / after</h2>
-          <p class="muted">Stub — formula diff when Rune proposes an edit.</p>
-          <pre class="diff-stub">- SUM ( 'Fact Sales'[Amount] )
+          </div>
+          <div class="code-stubs">
+            <div class="code-stub-block">
+              <h2>Result preview</h2>
+              <p class="muted">Stub — shows when data access allows.</p>
+              <div class="stub-panel preview-box">—</div>
+            </div>
+            <div class="code-stub-block">
+              <h2>Before / after</h2>
+              <p class="muted">Stub — formula diff when Rune proposes an edit.</p>
+              <pre class="diff-stub">- SUM ( 'Fact Sales'[Amount] )
 + SUMX ( 'Fact Sales', 'Fact Sales'[Amount] )</pre>
+            </div>
+          </div>
+        </div>
+        <aside class="code-calcs" id="code-calcs" aria-label="Calculations">
+          <div class="code-calcs-head">
+            <h2>Calculations</h2>
+          </div>
+          <label class="code-calc-search-label" for="code-calc-search">Search calculations</label>
+          <input type="search" id="code-calc-search" class="code-calc-search" placeholder="Search calculations…" autocomplete="off">
+          <ul class="code-calc-list" id="code-calc-list"></ul>
+          <p class="muted code-calc-empty" id="code-calc-empty" hidden>No matching calculations.</p>
         </aside>
       </div>
     </section>

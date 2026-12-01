@@ -847,33 +847,177 @@ function wireModelStage() {
   }) as EventListener);
 }
 
-function wireCodeStage() {
-  const kind = $("code-kind") as HTMLSelectElement | null;
+type CodeCalcKind = "measure" | "column";
+type CodeCalc = {
+  id: string;
+  kind: CodeCalcKind;
+  name: string;
+  table?: string;
+  formula: string;
+  ref: string;
+};
+
+/** Demo Contoso calculations for the Code stage dock. */
+const CODE_CALCS: CodeCalc[] = [
+  {
+    id: "sales-amount",
+    kind: "measure",
+    name: "Sales Amount",
+    formula: "Sales Amount =\nSUM ( 'Fact Sales'[Amount] )",
+    ref: "[Sales Amount]",
+  },
+  {
+    id: "cost-amount",
+    kind: "measure",
+    name: "Cost Amount",
+    formula: "Cost Amount =\nSUM ( 'Fact Sales'[Cost] )",
+    ref: "[Cost Amount]",
+  },
+  {
+    id: "margin-pct",
+    kind: "measure",
+    name: "Margin %",
+    formula: "Margin % =\nDIVIDE ( [Sales Amount] - [Cost Amount], [Sales Amount] )",
+    ref: "[Margin %]",
+  },
+  {
+    id: "order-count",
+    kind: "measure",
+    name: "Order Count",
+    formula: "Order Count =\nDISTINCTCOUNT ( 'Fact Sales'[OrderId] )",
+    ref: "[Order Count]",
+  },
+  {
+    id: "fact-margin",
+    kind: "column",
+    name: "Margin",
+    table: "Fact Sales",
+    formula: "Margin =\n'Fact Sales'[Amount] - 'Fact Sales'[Cost]",
+    ref: "'Fact Sales'[Margin]",
+  },
+  {
+    id: "dim-date-year",
+    kind: "column",
+    name: "Year",
+    table: "Dim Date",
+    formula: "Year =\nYEAR ( 'Dim Date'[Date] )",
+    ref: "'Dim Date'[Year]",
+  },
+  {
+    id: "dim-product-brand",
+    kind: "column",
+    name: "Brand",
+    table: "Dim Product",
+    formula: "Brand =\n'Dim Product'[BrandName]",
+    ref: "'Dim Product'[Brand]",
+  },
+];
+
+let openCodeCalcId: string | null = "sales-amount";
+
+function copyCodeDraft() {
   const draft = $("code-draft") as HTMLTextAreaElement | null;
-  const copyM = $("copy-m");
-  const samples: Record<string, string> = {
-    "dax-measure": "Sales Amount =\nSUM ( 'Fact Sales'[Amount] )",
-    "dax-column": "Margin % =\nDIVIDE ( [Sales Amount] - [Cost Amount], [Sales Amount] )",
-    "power-query-m":
-      "let\n    Source = Excel.Workbook(File.Contents(\"Contoso.xlsx\"), null, true),\n    Sales = Source{[Item=\"Sales\",Kind=\"Sheet\"]}[Data]\nin\n    Sales",
-  };
-  kind?.addEventListener("change", () => {
-    if (!draft || !kind) return;
-    draft.value = samples[kind.value] || draft.value;
+  if (!draft) return;
+  const text = draft.value;
+  const nav = navigator as any;
+  if (nav.clipboard && typeof nav.clipboard.writeText === "function") {
+    nav.clipboard.writeText(text).then(
+      () => setStatus("Copied formula"),
+      () => setStatus("Copy failed — select and copy manually"),
+    );
+  } else {
+    draft.select();
+    setStatus("Select and copy (clipboard API unavailable on file://)");
+  }
+}
+
+function insertAtCursor(textarea: HTMLTextAreaElement, text: string) {
+  const start = textarea.selectionStart ?? textarea.value.length;
+  const end = textarea.selectionEnd ?? start;
+  const before = textarea.value.slice(0, start);
+  const after = textarea.value.slice(end);
+  textarea.value = before + text + after;
+  const next = start + text.length;
+  textarea.focus();
+  textarea.setSelectionRange(next, next);
+}
+
+function openCodeCalc(id: string) {
+  const calc = CODE_CALCS.find((c) => c.id === id);
+  const draft = $("code-draft") as HTMLTextAreaElement | null;
+  if (!calc || !draft) return;
+  openCodeCalcId = id;
+  draft.value = calc.formula;
+  draft.focus();
+  draft.setSelectionRange(draft.value.length, draft.value.length);
+  document.querySelectorAll<HTMLElement>(".code-calc-item[data-calc]").forEach((row) => {
+    row.classList.toggle("is-open", row.getAttribute("data-calc") === id);
   });
-  copyM?.addEventListener("click", () => {
-    if (!draft) return;
-    const text = draft.value;
-    const nav = navigator as any;
-    if (nav.clipboard && typeof nav.clipboard.writeText === "function") {
-      nav.clipboard.writeText(text).then(
-        () => setStatus("Copied to clipboard"),
-        () => setStatus("Copy failed — select and copy manually"),
-      );
-    } else {
-      draft.select();
-      setStatus("Select and copy (clipboard API unavailable on file://)");
-    }
+  setStatus("Opened " + calc.name);
+}
+
+function refCodeCalc(id: string) {
+  const calc = CODE_CALCS.find((c) => c.id === id);
+  const draft = $("code-draft") as HTMLTextAreaElement | null;
+  if (!calc || !draft) return;
+  insertAtCursor(draft, calc.ref);
+  setStatus("Inserted " + calc.ref);
+}
+
+function filterCodeCalcs(query: string) {
+  const q = query.trim().toLowerCase();
+  let visible = 0;
+  document.querySelectorAll<HTMLLIElement>("#code-calc-list > li").forEach((li) => {
+    const hay = (li.getAttribute("data-search") || "").toLowerCase();
+    const show = !q || hay.includes(q);
+    li.hidden = !show;
+    if (show) visible += 1;
+  });
+  const empty = $("code-calc-empty");
+  if (empty) empty.hidden = visible > 0;
+}
+
+function renderCodeCalcs() {
+  const list = $("code-calc-list");
+  if (!list) return;
+  list.innerHTML = CODE_CALCS.map((calc) => {
+    const kindLabel =
+      calc.kind === "measure"
+        ? "Measure"
+        : "Column · " + (calc.table || "table");
+    const search = [calc.name, calc.kind, calc.table || "", calc.ref].join(" ");
+    const openCls = calc.id === openCodeCalcId ? " is-open" : "";
+    return (
+      '<li class="code-calc-item' + openCls + '" data-calc="' + calc.id +
+      '" data-search="' + search.replace(/"/g, "&quot;") + '">' +
+      '<div class="code-calc-meta">' +
+      '<span class="code-calc-name">' + calc.name + "</span>" +
+      '<span class="code-calc-kind">' + kindLabel + "</span>" +
+      "</div>" +
+      '<div class="code-calc-actions">' +
+      '<button type="button" data-calc-open="' + calc.id + '">Open</button>' +
+      '<button type="button" data-calc-ref="' + calc.id + '">Ref</button>' +
+      "</div>" +
+      "</li>"
+    );
+  }).join("");
+}
+
+function wireCodeStage() {
+  renderCodeCalcs();
+
+  $("code-copy")?.addEventListener("click", () => copyCodeDraft());
+
+  const search = $("code-calc-search") as HTMLInputElement | null;
+  search?.addEventListener("input", () => filterCodeCalcs(search.value));
+
+  $("code-calc-list")?.addEventListener("click", (e) => {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+    const openId = target.getAttribute("data-calc-open");
+    const refId = target.getAttribute("data-calc-ref");
+    if (openId) openCodeCalc(openId);
+    else if (refId) refCodeCalc(refId);
   });
 }
 

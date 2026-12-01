@@ -85,6 +85,9 @@ def test_workbench_names_rune_and_stages():
     assert 'id="model-table-search"' in html
     assert 'id="model-rel-strip"' in html
     assert 'data-table="fact-sales"' in html
+    assert 'id="code-draft"' in html and 'id="code-copy"' in html
+    assert 'id="code-calc-search"' in html and 'id="code-calc-list"' in html
+    assert 'id="code-kind"' not in html and 'id="copy-m"' not in html
     assert 'role="dialog"' in html  # Settings stays a dialog
     tokens = (REPO / "interface" / "shared" / "tokens.css").read_text(encoding="utf-8")
     assert "--rune-accent:" in tokens
@@ -110,6 +113,8 @@ def test_workbench_names_rune_and_stages():
     assert "selectStandardsSection" in ts and "wireStandardsEditor" in ts
     assert "wireModelStage" in ts and "drawModelEdges" in ts and "selectModelTable" in ts
     assert "selectModelEdge" in ts and "filterModelTables" in ts
+    assert "wireCodeStage" in ts and "openCodeCalc" in ts and "refCodeCalc" in ts
+    assert "filterCodeCalcs" in ts and "CODE_CALCS" in ts
     assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
     assert "Hands-on" not in ts or 'mode.textContent' not in ts
     # Expanded stage click minimizes onto that stage
