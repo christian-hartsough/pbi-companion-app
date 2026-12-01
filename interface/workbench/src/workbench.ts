@@ -1003,6 +1003,19 @@ function renderCodeCalcs() {
   }).join("");
 }
 
+type CodeDockTab = "calcs" | "compare";
+
+function selectCodeDockTab(tab: CodeDockTab) {
+  document.querySelectorAll<HTMLButtonElement>("[data-code-tab]").forEach((btn) => {
+    const id = btn.getAttribute("data-code-tab") || "";
+    btn.setAttribute("aria-selected", id === tab ? "true" : "false");
+  });
+  const calcs = $("code-panel-calcs");
+  const compare = $("code-panel-compare");
+  if (calcs) calcs.hidden = tab !== "calcs";
+  if (compare) compare.hidden = tab !== "compare";
+}
+
 function wireCodeStage() {
   renderCodeCalcs();
 
@@ -1019,6 +1032,14 @@ function wireCodeStage() {
     if (openId) openCodeCalc(openId);
     else if (refId) refCodeCalc(refId);
   });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-code-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.getAttribute("data-code-tab");
+      if (tab === "calcs" || tab === "compare") selectCodeDockTab(tab);
+    });
+  });
+  selectCodeDockTab("calcs");
 }
 
 function isStandardsSection(value: string): value is StandardsSectionId {

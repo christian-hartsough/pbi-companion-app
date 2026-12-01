@@ -203,22 +203,24 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
               <p class="muted">Stub — shows when data access allows.</p>
               <div class="stub-panel preview-box">—</div>
             </div>
-            <div class="code-stub-block">
-              <h2>Before / after</h2>
-              <p class="muted">Stub — formula diff when Rune proposes an edit.</p>
-              <pre class="diff-stub">- SUM ( 'Fact Sales'[Amount] )
-+ SUMX ( 'Fact Sales', 'Fact Sales'[Amount] )</pre>
-            </div>
           </div>
         </div>
-        <aside class="code-calcs" id="code-calcs" aria-label="Calculations">
-          <div class="code-calcs-head">
-            <h2>Calculations</h2>
+        <aside class="code-side-dock" id="code-side-dock" aria-label="Code tools">
+          <div class="code-dock-tabs" role="tablist" aria-label="Code dock">
+            <button type="button" role="tab" id="code-tab-calcs" data-code-tab="calcs" aria-controls="code-panel-calcs" aria-selected="true">Calculations</button>
+            <button type="button" role="tab" id="code-tab-compare" data-code-tab="compare" aria-controls="code-panel-compare" aria-selected="false">Compare</button>
           </div>
-          <label class="code-calc-search-label" for="code-calc-search">Search calculations</label>
-          <input type="search" id="code-calc-search" class="code-calc-search" placeholder="Search calculations…" autocomplete="off">
-          <ul class="code-calc-list" id="code-calc-list"></ul>
-          <p class="muted code-calc-empty" id="code-calc-empty" hidden>No matching calculations.</p>
+          <div class="code-dock-panel" id="code-panel-calcs" role="tabpanel" aria-labelledby="code-tab-calcs">
+            <label class="code-calc-search-label" for="code-calc-search">Search calculations</label>
+            <input type="search" id="code-calc-search" class="code-calc-search" placeholder="Search calculations…" autocomplete="off">
+            <ul class="code-calc-list" id="code-calc-list"></ul>
+            <p class="muted code-calc-empty" id="code-calc-empty" hidden>No matching calculations.</p>
+          </div>
+          <div class="code-dock-panel" id="code-panel-compare" role="tabpanel" aria-labelledby="code-tab-compare" hidden>
+            <p class="muted code-compare-note">Stub — formula diff when Rune proposes an edit.</p>
+            <pre class="diff-stub" id="code-compare-diff">- SUM ( 'Fact Sales'[Amount] )
++ SUMX ( 'Fact Sales', 'Fact Sales'[Amount] )</pre>
+          </div>
         </aside>
       </div>
     </section>

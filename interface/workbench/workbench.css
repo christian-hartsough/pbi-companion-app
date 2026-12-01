@@ -714,22 +714,16 @@ body.rune-takeover-active .composer {
   resize: none;
 }
 .code-stubs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
   border-top: 1px solid var(--rune-hairline);
   background: var(--rune-panel);
   flex-shrink: 0;
 }
 .code-stub-block {
-  padding: 10px 14px 12px;
+  padding: 8px 14px 10px;
   min-width: 0;
 }
-.code-stub-block + .code-stub-block {
-  border-left: 1px solid var(--rune-hairline);
-}
 .code-stub-block h2 {
-  margin: 0 0 4px;
+  margin: 0 0 2px;
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -741,39 +735,70 @@ body.rune-takeover-active .composer {
   font-size: 11px;
 }
 .preview-box {
-  min-height: 40px;
+  min-height: 36px;
   font-family: var(--rune-mono);
   font-size: 12px;
 }
 .diff-stub {
   margin: 0;
-  padding: 8px 10px;
+  padding: 10px 12px;
   background: var(--rune-tool-rail);
   border-radius: var(--rune-radius-sm);
   font-family: var(--rune-mono);
   font-size: 11px;
   white-space: pre-wrap;
   border: 1px solid var(--rune-hairline);
+  flex: 1;
+  overflow: auto;
 }
-.code-calcs {
-  width: 280px;
+.code-side-dock {
+  width: 288px;
   flex-shrink: 0;
   border-left: 1px solid var(--rune-hairline);
   background: var(--rune-panel);
-  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
   min-height: 0;
   overflow: hidden;
 }
-.code-calcs-head h2 {
-  margin: 0;
+.code-dock-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--rune-hairline);
+  flex-shrink: 0;
+  background: var(--rune-canvas);
+}
+.code-dock-tabs button {
+  flex: 1;
+  font: inherit;
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
+  padding: 8px 6px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--rune-ink-muted);
+  cursor: pointer;
+}
+.code-dock-tabs button[aria-selected="true"] {
+  color: var(--rune-accent-strong);
+  border-bottom-color: var(--rune-accent);
+  background: var(--rune-panel);
+}
+.code-dock-tabs button:hover {
   color: var(--rune-ink);
+}
+.code-dock-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  overflow: hidden;
+}
+.code-dock-panel[hidden] {
+  display: none !important;
 }
 .code-calc-search-label {
   position: absolute;
@@ -787,11 +812,12 @@ body.rune-takeover-active .composer {
   box-sizing: border-box;
   font: inherit;
   font-size: 12px;
-  padding: 6px 8px;
+  padding: 5px 8px;
   border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius-sm);
   background: var(--rune-canvas);
   color: var(--rune-ink);
+  flex-shrink: 0;
 }
 .code-calc-search:focus {
   outline: none;
@@ -807,16 +833,18 @@ body.rune-takeover-active .composer {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
 }
 .code-calc-item {
-  border: 1px solid var(--rune-hairline);
+  border: 1px solid transparent;
   border-radius: var(--rune-radius-sm);
-  background: var(--rune-canvas);
-  padding: 8px;
+  background: transparent;
+  padding: 3px 4px 3px 6px;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: center;
   gap: 6px;
+  min-height: 0;
 }
 .code-calc-item[hidden] {
   display: none !important;
@@ -827,6 +855,11 @@ body.rune-takeover-active .composer {
 }
 .code-calc-meta {
   min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.15;
 }
 .code-calc-name {
   display: block;
@@ -839,21 +872,22 @@ body.rune-takeover-active .composer {
 }
 .code-calc-kind {
   display: block;
-  margin-top: 2px;
-  font-size: 10px;
+  font-size: 9px;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--rune-ink-muted);
 }
 .code-calc-actions {
   display: flex;
-  gap: 6px;
+  gap: 3px;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 .code-calc-actions button {
-  flex: 1;
   font: inherit;
-  font-size: 11px;
-  padding: 4px 6px;
+  font-size: 10px;
+  line-height: 1;
+  padding: 3px 6px;
   border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius-sm);
   background: var(--rune-panel);
@@ -866,6 +900,11 @@ body.rune-takeover-active .composer {
 .code-calc-empty {
   margin: 0;
   font-size: 12px;
+}
+.code-compare-note {
+  margin: 0;
+  font-size: 11px;
+  flex-shrink: 0;
 }
 
 /* Model */
