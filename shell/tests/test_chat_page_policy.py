@@ -68,9 +68,12 @@ def test_workbench_names_rune_and_stages():
     assert 'class="workbench-body"' in html
     assert 'class="takeover-bar"' not in html
     assert html.index('id="rune-expand"') > html.index('class="dock-head"')
-    assert 'class="standards-sections"' in html
-    for section in ("General", "Model", "Code", "History", "Canvas", "Health"):
-        assert f">{section}</h3>" in html or f'id="std-{section.lower()}"' in html
+    assert 'id="dock-resize"' in html
+    assert 'class="standards-section-nav"' in html
+    assert 'id="standards-editor"' in html
+    assert 'class="standards-sections"' not in html
+    for section in ("general", "model", "code", "history", "canvas", "health"):
+        assert f'data-std-section="{section}"' in html
     assert 'data-stage="chat"' not in html
     # Workflow menu order: Standards → Model → Code → History → Canvas → Health
     order = ["standards", "model", "code", "history", "canvas", "health"]
@@ -85,13 +88,22 @@ def test_workbench_names_rune_and_stages():
     assert "z-index: 50" in css  # Rune band in front
     assert "rune-takeover-active" in css
     assert "grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)" in css  # centered stages
-    assert ".workbench-body" in css and "flex: 0 0 300px" in css  # left chat dock
+    assert ".workbench-body" in css
+    assert "--rune-dock-width" in css or "dock-resize" in css
+    assert "DOCK_MIN_PCT" not in css
+    assert "body.rune-takeover-active .stage-nav" not in css  # tabs stay clickable when expanded
+    assert ".standards-section-nav" in css and ".standards-editor" in css
     assert (REPO / "interface" / "shared" / "rune-mascot-dock.png").is_file()
     ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
     assert "enterTakeover" in ts and "exitTakeover" in ts and "newChat" in ts
     assert "syncExpandControl" in ts
+    assert "wireDockResize" in ts and "DOCK_MIN_PCT = 15" in ts and "DOCK_MAX_PCT = 75" in ts
+    assert "selectStandardsSection" in ts and "wireStandardsEditor" in ts
     assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
     assert "Hands-on" not in ts or 'mode.textContent' not in ts
+    # Expanded stage click minimizes onto that stage
+    switch_fn = ts.split("function switchStage", 1)[1].split("function hidePropose", 1)[0]
+    assert "if (takeover)" in switch_fn and "exitTakeover()" in switch_fn
 
 
 def test_workbench_launch_entry_scaffold():

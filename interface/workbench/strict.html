@@ -99,56 +99,35 @@
       <button id="finish" type="button" hidden>Finish</button>
     </footer>
   </section>
+  <div
+    class="dock-resize"
+    id="dock-resize"
+    role="separator"
+    aria-orientation="vertical"
+    aria-label="Resize chat dock"
+    aria-valuemin="15"
+    aria-valuemax="75"
+    aria-valuenow="28"
+    tabindex="0"
+  ></div>
 
   <div class="stage-host" id="stage-host">
     <section class="stage stage-standards is-active" id="stage-standards" data-stage="standards" aria-label="Standards">
       <h2>Standards</h2>
       <p>Your coding, modeling, and dashboard rules. Rune enforces them while building (cite, warn, or refuse).</p>
-      <div class="standards-sections">
-        <section class="standards-group stub-panel" aria-labelledby="std-general">
-          <h3 id="std-general">General</h3>
-          <ul class="standards-list">
-            <li>Cite the standard you apply; warn or refuse when a request conflicts</li>
-            <li>Prefer Contoso examples in demos — no real customer content</li>
-          </ul>
-        </section>
-        <section class="standards-group stub-panel" aria-labelledby="std-model">
-          <h3 id="std-model">Model</h3>
-          <ul class="standards-list">
-            <li>Measure names use PascalCase with spaces (e.g. Sales Amount)</li>
-            <li>No bi-directional relationships unless documented</li>
-          </ul>
-        </section>
-        <section class="standards-group stub-panel" aria-labelledby="std-code">
-          <h3 id="std-code">Code</h3>
-          <ul class="standards-list">
-            <li>DAX measures include a description and format string</li>
-            <li>Avoid CALCULATE with filter arguments that blank the table</li>
-          </ul>
-        </section>
-        <section class="standards-group stub-panel" aria-labelledby="std-history">
-          <h3 id="std-history">History</h3>
-          <ul class="standards-list">
-            <li>Every applied change leaves a snapshot you can undo</li>
-            <li>History entries name the stage and the rule that applied</li>
-          </ul>
-        </section>
-        <section class="standards-group stub-panel" aria-labelledby="std-canvas">
-          <h3 id="std-canvas">Canvas</h3>
-          <ul class="standards-list">
-            <li>Visual titles required on every canvas tile</li>
-            <li>One primary message per page; avoid chart junk</li>
-          </ul>
-        </section>
-        <section class="standards-group stub-panel" aria-labelledby="std-health">
-          <h3 id="std-health">Health</h3>
-          <ul class="standards-list">
-            <li>Flag unused measures and orphaned relationships before ship</li>
-            <li>Bloat findings stay actionable — name the object and the fix</li>
-          </ul>
-        </section>
-      </div>
-      <p class="muted">Editable library stub — not wired to policy yet.</p>
+      <nav class="standards-section-nav" aria-label="Standards sections">
+        <button type="button" data-std-section="general" aria-current="true">General</button>
+        <button type="button" data-std-section="model">Model</button>
+        <button type="button" data-std-section="code">Code</button>
+        <button type="button" data-std-section="history">History</button>
+        <button type="button" data-std-section="canvas">Canvas</button>
+        <button type="button" data-std-section="health">Health</button>
+      </nav>
+      <label class="standards-editor-label" for="standards-editor">
+        Rules · <span id="standards-section-label">General</span>
+      </label>
+      <textarea id="standards-editor" class="standards-editor" rows="14" spellcheck="false"></textarea>
+      <p class="muted">Editable library stub — not wired to policy yet. Pick a section above; the box swaps content.</p>
     </section>
 
     <section class="stage stage-model" id="stage-model" data-stage="model" aria-label="Model" hidden>

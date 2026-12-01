@@ -24,6 +24,48 @@ const STAGE_LABELS: Record<StageId, string> = {
   canvas: "Canvas",
   health: "Health",
 };
+
+type StandardsSectionId = "general" | "model" | "code" | "history" | "canvas" | "health";
+const STANDARDS_SECTIONS: StandardsSectionId[] = [
+  "general",
+  "model",
+  "code",
+  "history",
+  "canvas",
+  "health",
+];
+const STANDARDS_SECTION_LABELS: Record<StandardsSectionId, string> = {
+  general: "General",
+  model: "Model",
+  code: "Code",
+  history: "History",
+  canvas: "Canvas",
+  health: "Health",
+};
+const DEFAULT_STANDARDS_TEXT: Record<StandardsSectionId, string> = {
+  general:
+    "- Cite the standard you apply; warn or refuse when a request conflicts\n" +
+    "- Prefer Contoso examples in demos — no real customer content\n",
+  model:
+    "- Measure names use PascalCase with spaces (e.g. Sales Amount)\n" +
+    "- No bi-directional relationships unless documented\n",
+  code:
+    "- DAX measures include a description and format string\n" +
+    "- Avoid CALCULATE with filter arguments that blank the table\n",
+  history:
+    "- Every applied change leaves a snapshot you can undo\n" +
+    "- History entries name the stage and the rule that applied\n",
+  canvas:
+    "- Visual titles required on every canvas tile\n" +
+    "- One primary message per page; avoid chart junk\n",
+  health:
+    "- Flag unused measures and orphaned relationships before ship\n" +
+    "- Bloat findings stay actionable — name the object and the fix\n",
+};
+
+const DOCK_MIN_PCT = 15;
+const DOCK_MAX_PCT = 75;
+const DOCK_DEFAULT_PCT = 28;
 const STAGE_MS = 200;
 /** Show the hover splash only when readiness takes at least this long. */
 const DEFAULT_SPLASH_MS = 5000;
@@ -71,6 +113,16 @@ let splashThresholdMs = DEFAULT_SPLASH_MS;
 let selectedProjectId: string | null = null;
 let openProjects: OpenProject[] = DEMO_OPEN_PROJECTS.slice();
 let discoverySource: "demo" | "bridge" | "config" = "demo";
+let dockWidthPct = DOCK_DEFAULT_PCT;
+let standardsSection: StandardsSectionId = "general";
+const standardsDrafts: Record<StandardsSectionId, string> = {
+  general: DEFAULT_STANDARDS_TEXT.general,
+  model: DEFAULT_STANDARDS_TEXT.model,
+  code: DEFAULT_STANDARDS_TEXT.code,
+  history: DEFAULT_STANDARDS_TEXT.history,
+  canvas: DEFAULT_STANDARDS_TEXT.canvas,
+  health: DEFAULT_STANDARDS_TEXT.health,
+};
 
 try {
   reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -108,9 +160,14 @@ function applyNav(id: StageId) {
 
 function switchStage(id: StageId, opts?: { force?: boolean }): boolean {
   if (!isStage(id)) return false;
-  if (id === current && !opts?.force) return true;
   if (switching) return false;
-  if (takeover) exitTakeover();
+  // Clicking a stage while expanded minimizes and lands on that stage.
+  if (takeover) {
+    lastStageBeforeTakeover = id;
+    exitTakeover();
+    if (id === current && !opts?.force) return true;
+  }
+  if (id === current && !opts?.force) return true;
   switching = true;
   const from = stageEl(current);
   const to = stageEl(id);
@@ -536,6 +593,108 @@ function wireCodeStage() {
   });
 }
 
+function isStandardsSection(value: string): value is StandardsSectionId {
+  return (STANDARDS_SECTIONS as string[]).includes(value);
+}
+
+function applyDockWidth(pct: number) {
+  const clamped = Math.min(DOCK_MAX_PCT, Math.max(DOCK_MIN_PCT, pct));
+  dockWidthPct = clamped;
+  const chat = $("rune-chat");
+  if (chat) {
+    chat.style.setProperty("--rune-dock-width", clamped + "%");
+    chat.style.flexBasis = clamped + "%";
+    chat.style.width = clamped + "%";
+  }
+  const handle = $("dock-resize");
+  if (handle) handle.setAttribute("aria-valuenow", String(Math.round(clamped)));
+}
+
+function wireDockResize() {
+  const handle = $("dock-resize");
+  const body = document.querySelector(".workbench-body") as HTMLElement | null;
+  if (!handle || !body) return;
+
+  applyDockWidth(dockWidthPct);
+
+  const setFromClientX = (clientX: number) => {
+    const rect = body.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    applyDockWidth(((clientX - rect.left) / rect.width) * 100);
+  };
+
+  handle.addEventListener("pointerdown", (e) => {
+    if (takeover) return;
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    document.body.classList.add("dock-resizing");
+    setFromClientX(e.clientX);
+  });
+  handle.addEventListener("pointermove", (e) => {
+    if (!document.body.classList.contains("dock-resizing")) return;
+    setFromClientX(e.clientX);
+  });
+  const endResize = (e: PointerEvent) => {
+    if (!document.body.classList.contains("dock-resizing")) return;
+    document.body.classList.remove("dock-resizing");
+    try {
+      handle.releasePointerCapture(e.pointerId);
+    } catch {
+      /* already released */
+    }
+  };
+  handle.addEventListener("pointerup", endResize);
+  handle.addEventListener("pointercancel", endResize);
+
+  handle.addEventListener("keydown", (e) => {
+    if (takeover) return;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      applyDockWidth(dockWidthPct - 2);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      applyDockWidth(dockWidthPct + 2);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      applyDockWidth(DOCK_MIN_PCT);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      applyDockWidth(DOCK_MAX_PCT);
+    }
+  });
+}
+
+function selectStandardsSection(id: StandardsSectionId) {
+  const editor = $("standards-editor") as HTMLTextAreaElement | null;
+  if (editor) standardsDrafts[standardsSection] = editor.value;
+  standardsSection = id;
+  document.querySelectorAll<HTMLButtonElement>(".standards-section-nav [data-std-section]").forEach((btn) => {
+    const section = btn.getAttribute("data-std-section");
+    if (section === id) btn.setAttribute("aria-current", "true");
+    else btn.removeAttribute("aria-current");
+  });
+  const label = $("standards-section-label");
+  if (label) label.textContent = STANDARDS_SECTION_LABELS[id];
+  if (editor) editor.value = standardsDrafts[id];
+}
+
+function wireStandardsEditor() {
+  const editor = $("standards-editor") as HTMLTextAreaElement | null;
+  if (editor) editor.value = standardsDrafts[standardsSection];
+  const label = $("standards-section-label");
+  if (label) label.textContent = STANDARDS_SECTION_LABELS[standardsSection];
+
+  document.querySelectorAll<HTMLButtonElement>(".standards-section-nav [data-std-section]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const section = btn.getAttribute("data-std-section") || "";
+      if (isStandardsSection(section)) selectStandardsSection(section);
+    });
+  });
+  editor?.addEventListener("input", () => {
+    standardsDrafts[standardsSection] = editor.value;
+  });
+}
+
 function wireChrome() {
   navButtons().forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -582,6 +741,9 @@ function wireChrome() {
       hidePropose();
     }
   });
+
+  wireDockResize();
+  wireStandardsEditor();
 }
 
 function runAutoDemo() {

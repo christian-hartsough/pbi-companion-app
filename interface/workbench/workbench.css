@@ -424,15 +424,45 @@ body.launch-boot {
 .rune-chat {
   display: flex;
   flex-direction: column;
-  flex: 0 0 300px;
-  width: 300px;
-  max-width: 38vw;
-  min-width: 240px;
+  flex: 0 0 var(--rune-dock-width, 28%);
+  width: var(--rune-dock-width, 28%);
+  max-width: 75%;
+  min-width: 15%;
   min-height: 0;
-  border-right: 1px solid var(--rune-hairline);
+  border-right: none;
   background: var(--rune-panel);
   position: relative;
   z-index: 20;
+}
+.dock-resize {
+  flex: 0 0 6px;
+  width: 6px;
+  cursor: col-resize;
+  background: var(--rune-hairline);
+  position: relative;
+  z-index: 25;
+  touch-action: none;
+}
+.dock-resize::after {
+  content: "";
+  position: absolute;
+  inset: 0 -4px;
+}
+.dock-resize:hover,
+.dock-resize:focus-visible,
+body.dock-resizing .dock-resize {
+  background: var(--rune-accent);
+  outline: none;
+}
+body.dock-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+body.dock-resizing .stage-host {
+  pointer-events: none;
+}
+body.rune-takeover-active .dock-resize {
+  display: none;
 }
 .dock-head {
   display: flex;
@@ -519,10 +549,7 @@ body.rune-takeover-active .stage-host {
   visibility: hidden;
   pointer-events: none;
 }
-body.rune-takeover-active .stage-nav {
-  opacity: 0.45;
-  pointer-events: none;
-}
+/* Stage tabs stay fully clickable while Expand/Minimize is highlighted */
 body.rune-takeover-active #rune-expand {
   border-color: var(--rune-accent);
   background: var(--rune-accent-soft);
@@ -781,29 +808,62 @@ button.linkish {
 .stage-standards {
   overflow-y: auto;
   padding: 16px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
-.standards-sections {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 12px;
-  margin: 12px 0 16px;
+.standards-section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  margin: 4px 0 2px;
+  background: linear-gradient(180deg, #eef6fb 0%, #e4eef6 100%);
+  border: 1px dashed var(--rune-accent);
+  border-radius: var(--rune-radius);
 }
-.standards-group {
-  margin: 0;
-  padding: 12px 14px;
+.standards-section-nav button {
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 11px;
+  border: 1px solid transparent;
+  border-radius: var(--rune-radius-sm);
+  background: transparent;
+  color: var(--rune-ink-muted);
+  cursor: pointer;
 }
-.standards-group h3 {
-  margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 700;
+.standards-section-nav button:hover {
+  background: var(--rune-panel);
   color: var(--rune-ink);
-  letter-spacing: 0.01em;
 }
-.standards-list {
-  margin: 0;
-  padding-left: 18px;
-  line-height: 1.55;
+.standards-section-nav button[aria-current="true"] {
+  background: var(--rune-panel);
+  border-color: var(--rune-accent-strong);
+  color: var(--rune-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 0 rgba(15, 27, 45, 0.06);
+}
+.standards-editor-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rune-ink-muted);
+  letter-spacing: 0.02em;
+}
+.standards-editor {
+  flex: 1;
+  min-height: 220px;
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-family: ui-monospace, "Cascadia Code", "Segoe UI Mono", Menlo, Consolas, monospace;
   font-size: 13px;
+  line-height: 1.5;
+  padding: 12px 14px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius);
+  background: var(--rune-panel);
+  color: var(--rune-ink);
+  resize: vertical;
 }
 .canvas-board {
   display: grid;
