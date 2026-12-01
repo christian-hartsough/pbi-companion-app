@@ -55,7 +55,13 @@ def test_workbench_names_rune_and_stages():
     assert 'class="rune-chat"' in html  # shared log — not a stage
     assert 'id="new-chat"' in html
     assert 'id="rune-takeover"' in html  # full-screen chat overlay, not a menu stage
-    assert 'id="close-takeover"' in html
+    assert 'id="close-takeover"' not in html  # exit takeover by untoggling Talk to Rune
+    assert "Back to stage" not in html
+    assert 'id="rune-expression"' not in html  # no little head icon in the band
+    assert 'aria-label="Settings"' in html and "settings-cog" in html
+    assert 'id="mode"' not in html
+    assert 'id="instructions"' not in html
+    assert html.index('id="new-chat"') > html.index('class="takeover-bar"')
     assert 'data-stage="chat"' not in html
     # Workflow menu order: Standards → Model → Code → History → Canvas → Health
     order = ["standards", "model", "code", "history", "canvas", "health"]
@@ -69,9 +75,11 @@ def test_workbench_names_rune_and_stages():
     css = (WORKBENCH_SRC / "workbench.css").read_text(encoding="utf-8")
     assert "z-index: 50" in css  # Rune band in front
     assert "rune-takeover-active" in css
+    assert "grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)" in css  # centered stages
     ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
     assert "enterTakeover" in ts and "exitTakeover" in ts and "newChat" in ts
     assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
+    assert "Hands-on" not in ts or 'mode.textContent' not in ts
 
 
 def test_workbench_launch_entry_scaffold():

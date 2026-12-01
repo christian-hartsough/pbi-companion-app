@@ -543,7 +543,6 @@ function wireChrome() {
     if (takeover) exitTakeover();
     else enterTakeover();
   });
-  $("close-takeover")?.addEventListener("click", exitTakeover);
   $("new-chat")?.addEventListener("click", newChat);
   $("open-settings")?.addEventListener("click", openSettings);
   $("settings-close")?.addEventListener("click", closeSettings);
@@ -639,17 +638,6 @@ const workbench = {
     readyDelayMs?: number;
     openProjects?: OpenProject[];
   }) => {
-    const mode = $("mode");
-    if (mode) {
-      mode.textContent =
-        (settings.auto ? "Automatic" : "Hands-on") +
-        " · workbench" +
-        (settings.page === "strict" ? " · strict page policy" : "");
-      mode.hidden = false;
-    }
-    const instructions = $("instructions");
-    if (instructions && !settings.auto) instructions.hidden = false;
-
     if (typeof settings.splashThresholdMs === "number" && settings.splashThresholdMs >= 0) {
       splashThresholdMs = settings.splashThresholdMs;
     }

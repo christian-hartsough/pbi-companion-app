@@ -306,9 +306,10 @@ body.launch-boot {
 
 /* ---- Rune band (always in front atop stages + takeover) ------------------ */
 .rune-band {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  column-gap: 12px;
   min-height: var(--rune-band-height);
   padding: 0 12px;
   background: var(--rune-panel);
@@ -316,6 +317,13 @@ body.launch-boot {
   flex-shrink: 0;
   position: relative;
   z-index: 50;
+}
+.band-start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  justify-self: start;
 }
 .rune-mark {
   width: 32px;
@@ -342,29 +350,14 @@ body.launch-boot {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.rune-expression {
-  width: 36px;
-  height: 36px;
-  margin-left: 2px;
-  border-radius: 50%;
-  border: 1.5px solid var(--rune-ink);
-  background: var(--rune-panel);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-.rune-face { width: 28px; height: 28px; }
-.rune-face .screen { fill: #0a1220; }
-.rune-face .glow { fill: var(--rune-accent); }
-.rune-face .brow { stroke: var(--rune-accent); stroke-width: 1.5; opacity: 0; }
-.rune-expression[data-pose="casting"] .brow { opacity: 1; }
 
 .stage-nav {
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
-  margin-left: auto;
   align-items: center;
+  justify-content: center;
+  justify-self: center;
 }
 .stage-nav button {
   font: inherit;
@@ -389,7 +382,8 @@ body.launch-boot {
 .band-actions {
   display: flex;
   gap: 6px;
-  margin-left: 6px;
+  align-items: center;
+  justify-self: end;
 }
 .band-actions button {
   font: inherit;
@@ -402,6 +396,21 @@ body.launch-boot {
   cursor: pointer;
 }
 .band-actions button:hover { border-color: var(--rune-accent); }
+.band-actions .icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--rune-ink-muted);
+}
+.band-actions .icon-button:hover {
+  color: var(--rune-ink);
+  border-color: var(--rune-accent);
+}
+.band-actions .settings-cog {
+  display: block;
+}
 
 /* ---- Shared Rune chat (not a stage; expands in takeover) ----------------- */
 .rune-chat {
@@ -485,16 +494,6 @@ body.rune-takeover-active #rune-takeover {
   border-color: var(--rune-accent);
   background: var(--rune-accent-soft);
   font-weight: 600;
-}
-body.rune-takeover-active .rune-expression {
-  width: 44px;
-  height: 44px;
-  border-color: var(--rune-accent);
-  box-shadow: 0 0 0 3px var(--rune-accent-soft);
-}
-body.rune-takeover-active .rune-expression .rune-face {
-  width: 34px;
-  height: 34px;
 }
 body.rune-takeover-active .thread {
   padding: 16px 20px;
