@@ -54,24 +54,181 @@ def test_workbench_names_rune_and_stages():
     assert "Rune" in html
     assert 'class="rune-chat"' in html  # shared log — not a stage
     assert 'id="new-chat"' in html
-    assert 'id="rune-takeover"' in html  # full-screen chat overlay, not a menu stage
-    assert 'id="close-takeover"' in html
+    assert 'id="rune-expand"' in html  # dock Expand / Minimize — not a top-band control
+    assert "Talk to Rune" not in html or html.count("Talk to Rune") == 1  # composer placeholder only
+    assert 'id="rune-takeover"' not in html
+    assert 'id="close-takeover"' not in html
+    assert "Back to stage" not in html
+    assert 'id="rune-expression"' not in html  # no little head icon in the band
+    assert 'aria-label="Settings"' in html and "settings-cog" in html
+    assert 'id="mode"' not in html
+    assert 'id="instructions"' not in html
+    assert 'class="dock-head"' in html
+    assert "rune-mascot-dock.png" in html
+    assert 'class="workbench-body"' in html
+    assert 'class="takeover-bar"' not in html
+    assert html.index('id="rune-expand"') > html.index('class="dock-head"')
+    assert 'id="dock-resize"' in html
+    assert 'class="standards-section-nav"' in html
+    assert 'id="standards-editor"' in html
+    assert 'class="standards-sections"' not in html
+    for section in ("general", "model", "code", "history", "canvas", "health"):
+        assert f'data-std-section="{section}"' in html
     assert 'data-stage="chat"' not in html
     # Workflow menu order: Standards → Model → Code → History → Canvas → Health
     order = ["standards", "model", "code", "history", "canvas", "health"]
     positions = [html.index(f'data-stage="{s}"') for s in order]
     assert positions == sorted(positions)
     assert "MeasureKiller" in html or "hygiene" in html.lower()
+    assert 'id="model-diagram"' in html and 'id="model-layout"' in html
+    assert 'id="model-fit"' in html and 'id="model-minimap"' in html
+    assert 'id="model-viewport"' in html
+    assert 'id="model-explorer-toggle"' in html
+    assert 'id="model-table-search"' in html
+    assert 'id="model-rel-strip"' in html
+    assert 'id="model-rel-propose"' in html and 'id="model-rel-apply"' in html
+    assert 'id="fields-fact-sales"' in html and "model-node-fields" in html
+    assert 'data-table="fact-sales"' in html
+    assert "rune-mascot-full.png" in html
+    assert 'id="code-dock-collapse"' in html and 'id="code-dock-restore"' in html
+    assert (REPO / "interface" / "shared" / "rune-mascot-full.png").is_file()
+    assert 'id="code-draft"' in html and 'id="code-copy"' in html
+    assert 'id="code-undo"' in html and 'id="code-redo"' in html
+    assert 'id="code-standards"' in html
+    assert 'id="code-calc-title"' in html
+    assert 'id="code-new-calc"' in html and 'id="code-apply"' in html
+    assert 'id="code-result-prev"' in html and 'id="code-result-curr"' in html
+    assert 'id="code-result-refresh"' in html
+    assert 'id="code-calc-search"' in html and 'id="code-calc-list"' in html
+    assert 'id="code-tab-calcs"' in html and 'id="code-tab-compare"' in html
+    assert 'id="code-panel-compare"' in html and 'id="code-compare-diff"' in html
+    assert 'id="code-kind"' not in html and 'id="copy-m"' not in html
     assert 'role="dialog"' in html  # Settings stays a dialog
     tokens = (REPO / "interface" / "shared" / "tokens.css").read_text(encoding="utf-8")
     assert "--rune-accent:" in tokens
-    assert "#55ccff" in tokens.lower() or "#55CCFF" in tokens
+    assert "#33e6ff" in tokens.lower() or "#33E6FF" in tokens
     css = (WORKBENCH_SRC / "workbench.css").read_text(encoding="utf-8")
     assert "z-index: 50" in css  # Rune band in front
     assert "rune-takeover-active" in css
+    assert "grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)" in css  # centered stages
+    assert ".workbench-body" in css
+    assert "--rune-dock-width" in css or "dock-resize" in css
+    assert "DOCK_MIN_PCT" not in css
+    assert "body.rune-takeover-active .stage-nav" not in css  # tabs stay clickable when expanded
+    assert ".standards-section-nav" in css and ".standards-editor" in css
+    assert ".stage[hidden]" in css and "display: none !important" in css  # stages must hard-hide
+    assert "visibility: hidden" not in css.split(".stage {", 1)[1].split(".stage.is-active", 1)[0]
+    assert ".model-table-search" in css and ".model-rel-strip" in css
+    assert (REPO / "interface" / "shared" / "rune-mascot-dock.png").is_file()
+    assert (REPO / "interface" / "shared" / "rune-mascot-greet.png").is_file()
     ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
     assert "enterTakeover" in ts and "exitTakeover" in ts and "newChat" in ts
+    assert "syncExpandControl" in ts
+    assert "wireDockResize" in ts and "DOCK_MIN_PCT = 15" in ts and "DOCK_MAX_PCT = 75" in ts
+    assert "selectStandardsSection" in ts and "wireStandardsEditor" in ts
+    assert "wireModelStage" in ts and "drawModelEdges" in ts and "selectModelTable" in ts
+    assert "selectModelEdge" in ts and "filterModelTables" in ts
+    assert "fitModelCamera" in ts and "updateModelMinimap" in ts and "zoomModelAt" in ts
+    assert "MODEL_FIELD_VISIBLE" in ts and "proposeFieldRelationship" in ts
+    assert "wireModelFieldDrag" in ts and "showRelationshipPropose" in ts
+    assert "wireCodeStage" in ts and "openCodeCalc" in ts and "refCodeCalc" in ts
+    assert "code-dock-collapse" in ts or "setCodeDockCollapsed" in ts or "code-side-dock" in ts
+    assert "filterCodeCalcs" in ts and "CODE_CALCS" in ts
+    assert "selectCodeDockTab" in ts
+    assert "scoreCodeStandards" in ts and "undoCodeDraft" in ts and "redoCodeDraft" in ts
+    assert "startNewCalc" in ts and "applyCodeCalc" in ts and "calcDisplayName" in ts
+    assert "refreshCurrentResult" in ts
+    assert "setCodeDraft" in ts and "selectCodeRange" in ts and "highlightCodeText" in ts
+    assert "tryDemoFormulaChat" in ts
+    assert "isApplyChatIntent" in ts and "tryBindNewCalcChat" in ts
+    assert "threadHasMessages" in ts and "refreshModelAfterLayout" in ts
+    assert "pendingNewCalcMeta" in ts and "newCalcAwait" in ts
+    assert "refreshNewCalcAwait" in ts and "isReservedNewCalcChat" in ts
+    assert "NEW_CALC_TABLE_TOKEN" in ts and "named|called|name" in ts
+    assert "?!on" in ts  # kind+name compound must not treat “on …” as the name
+    assert "getCodeDraft," in ts or "getCodeDraft:" in ts or "getCodeDraft" in ts
+    assert "minimizeDock" in ts and "restoreDock" in ts and "rune-dock-minimized" in css
+    assert "getRunePermissions" in ts and "fullDataAccess" in ts
+    assert "FULL_DATA_REQUIRED_MSG" in ts and "renderCurrentResult" in ts
+    assert 'id="rune-permissions"' in html and 'id="rune-skills"' in html
+    assert 'id="rune-minimize"' in html and 'id="rune-edge"' in html
+    assert "Read only" in html and "Auto approve" in html and "Full data access" in html
+    assert "DAX query and Trace ops stay blocked" not in html
+    assert 'id="takeover-hero"' in html and 'id="takeover-starters"' in html
+    assert "App tour" in html and "Workshop a calc" in html
+    assert "Review data model" in html and "Health Check" in html
+    assert "TAKEOVER_STARTERS" in ts and "sendChatMessage" in ts
+    assert "opacity: 0.5" in css
+    assert "rune-takeover-chatting" in css
+    assert "linear-gradient(" in css and ".rune-chat .composer" in css
+    assert "border-top: none" in css
     assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
+    assert "Hands-on" not in ts or 'mode.textContent' not in ts
+    # Expand preserves existing thread; exitTakeover refits Model
+    enter_fn = ts.split("function enterTakeover", 1)[1].split("function refreshModelAfterLayout", 1)[0]
+    assert "threadHasMessages()" in enter_fn
+    exit_fn = ts.split("function exitTakeover", 1)[1].split("function openSettings", 1)[0]
+    assert "refreshModelAfterLayout()" in exit_fn
+    # Expanded stage click minimizes onto that stage
+    switch_fn = ts.split("function switchStage", 1)[1].split("function hidePropose", 1)[0]
+    assert "if (takeover)" in switch_fn and "exitTakeover()" in switch_fn
+
+
+def test_workbench_launch_entry_scaffold():
+    """Launch: delayed splash, Rune greeting, tutorial stub, demo open projects, session handoff."""
+    html = (WORKBENCH_SRC / "strict.html").read_text(encoding="utf-8")
+    assert 'id="launch-splash"' in html
+    assert 'id="launch-welcome"' in html
+    assert 'id="launch-tutorial"' in html
+    assert 'id="launch-project-list"' in html
+    assert 'id="launch-session"' in html
+    assert 'id="workbench-chrome"' in html
+    assert "we'll build this out later" in html.lower() or "we&rsquo;ll build this out later" in html.lower()
+    assert 'src="rune-mascot-greet.png"' in html  # whole-mascot greeting
+    assert 'class="launch-kicker"' not in html  # no PBI Companion eyebrow
+    assert "launch-splash-brand" not in html  # splash is logo + bar only
+    assert "Getting ready" not in html
+    assert (REPO / "interface" / "shared" / "rune-mascot-greet.png").is_file()
+    css = (WORKBENCH_SRC / "workbench.css").read_text(encoding="utf-8")
+    assert ".launch-splash" in css and ".launch-welcome" in css
+    assert "z-index: 100" in css  # splash above welcome/workbench
+    assert "launch-ring-spin" in css and "launch-spark-drift" in css
+    ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
+    assert "DEFAULT_SPLASH_MS = 5000" in ts
+    assert "DEMO_OPEN_PROJECTS" in ts
+    assert "discoverOpenProjects" in ts
+    assert "list_open_projects" in ts  # bridge hook name
+    assert "launchSession" in ts and "markLoadReady" in ts
+    assert "enterTakeover" in ts
+    assert "sessionOpenerFor" in ts or "SESSION_OPENER" in ts
+    # Launch session must open full-size Rune chat (takeover), not Standards-first only
+    launch_fn = ts.split("function launchSession", 1)[1].split("function markLoadReady", 1)[0]
+    assert "enterTakeover()" in launch_fn
+    persona = (REPO / "docs" / "rune-persona.md").read_text(encoding="utf-8")
+    assert "session-opener:begin" in persona and "session-opener:end" in persona
+    assert "System Persona: Rune" in persona
+    assert (WORKBENCH_SRC / "src" / "session-opener.generated.ts").is_file()
+    assert 'class="dock-mascot"' in html and 'id="rune-expand"' in html
+    from shell.workbench import DEMO_OPEN_PROJECTS, workbench_functions, workbench_page_config
+    from shell.chat import ChatApp, parse_args
+    from shell.reporter import Reporter
+
+    opts = parse_args(["--demo"])
+    opts.force_splash = False
+    cfg = workbench_page_config(opts)
+    assert cfg["demo"] is True
+    assert len(cfg["openProjects"]) >= 2
+    assert cfg["openProjects"][0]["name"] == "Contoso Sales"
+    assert "Contoso" in DEMO_OPEN_PROJECTS[0]["path"]
+    opts_force = parse_args(["--demo"])
+    opts_force.force_splash = True
+    forced = workbench_page_config(opts_force)
+    assert forced["readyDelayMs"] >= 5000
+    assert forced["splashThresholdMs"] == 5000
+    app = ChatApp(session=object(), reporter=Reporter(None))
+    names = [fn.__name__ for fn in workbench_functions(app, opts)]
+    assert "list_open_projects" in names
+    assert "send" in names and "undo" in names
 
 
 def test_markdown_source_forbids_anchor_tags_and_href():
