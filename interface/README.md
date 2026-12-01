@@ -16,6 +16,8 @@ Output lands in `dist/` (gitignored). Classic scripts only: no ES modules at run
 |---|---|
 | `dist/chat/` | `chat/` — marked 18.2.0 and DOMPurify 3.4.18 |
 | `dist/editor/` | `editor/` — Monaco 0.57.0 with a Blob worker |
+| `dist/workbench/` | `workbench/` — Rune band + stage host (Chat / Model / Health / History) |
+| `dist/*/tokens.css` | `shared/tokens.css` — Rune palette variables |
 
 ## Rules that stay here
 
@@ -29,7 +31,8 @@ Output lands in `dist/` (gitignored). Classic scripts only: no ES modules at run
 From the repo root, after a build and with `core/` on `PYTHONPATH` (or an installed companion):
 
 ```text
-python -m shell --demo          # stand-in Claude + Contoso fake, offline
+python -m shell --demo          # stand-in Claude + Contoso fake, offline (chat page)
+python -m shell.workbench --demo   # Rune workbench shell (band + stages)
 python -m shell --profile path/to/endpoint.json
 python -m shell.editor --source fake --auto
 ```

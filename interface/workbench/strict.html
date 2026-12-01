@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Rune — PBI Companion</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="workbench.css">
+</head>
+<body>
+  <header class="rune-band" role="banner">
+    <img class="rune-mark" src="rune-mark.svg" width="32" height="32" alt="">
+    <div class="rune-identity">
+      <p class="rune-name">Rune</p>
+      <span id="status" class="rune-status">Loading…</span>
+    </div>
+    <div class="rune-expression" id="rune-expression" data-pose="idle" aria-hidden="true" title="Idle">
+      <svg class="rune-face" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+        <rect class="screen" x="6" y="10" width="28" height="20" rx="6"/>
+        <rect class="glow eye eye-left" x="12" y="16" width="6" height="6" rx="1"/>
+        <rect class="glow eye eye-right" x="22" y="16" width="6" height="6" rx="1"/>
+        <path class="glow mouth" d="M14 26 Q20 30 26 26" fill="none" stroke="#55ccff" stroke-width="1.5"/>
+        <path class="brow" d="M11 14 L18 13" fill="none"/>
+        <path class="brow" d="M29 14 L22 13" fill="none"/>
+      </svg>
+    </div>
+    <nav class="stage-nav" aria-label="Stages">
+      <button type="button" data-stage="chat" aria-current="page">Chat</button>
+      <button type="button" data-stage="model">Model</button>
+      <button type="button" data-stage="health">Health</button>
+      <button type="button" data-stage="history">History</button>
+    </nav>
+    <div class="band-actions">
+      <button type="button" id="open-settings" aria-haspopup="dialog">Settings</button>
+    </div>
+    <span id="mode" hidden></span>
+  </header>
+
+  <div class="stage-host" id="stage-host">
+    <section class="stage stage-chat is-active" id="stage-chat" data-stage="chat" aria-label="Chat">
+      <section id="instructions" hidden>
+        <strong>Hands-on check.</strong>
+        <ol>
+          <li>Switch stages with the band buttons; Rune can also propose a switch.</li>
+          <li>Type a request and press Enter when connected through the shell.</li>
+          <li>Open Settings from the band (stub dialog).</li>
+        </ol>
+      </section>
+      <main id="log" class="thread" aria-live="polite">
+        <div class="bubble assistant">Hi — I&rsquo;m Rune. Chat is the governed conversation stage. Ask for a model change when the shell is connected.</div>
+      </main>
+      <footer class="composer">
+        <textarea id="input" rows="2" placeholder="Ask Rune for a change, then press Enter"></textarea>
+        <button id="send" class="send" type="button">Send</button>
+        <button id="meter" type="button" hidden>Check the meter</button>
+        <button id="finish" type="button" hidden>Finish</button>
+      </footer>
+    </section>
+
+    <section class="stage stage-model" id="stage-model" data-stage="model" aria-label="Model" hidden>
+      <aside class="model-explorer" aria-label="Model explorer">
+        <h2>Explorer</h2>
+        <ul>
+          <li class="is-selected">Fact Sales</li>
+          <li>Dim Date</li>
+          <li>Dim Product</li>
+          <li>Measures</li>
+        </ul>
+      </aside>
+      <div class="model-workshop">
+        <label for="measure-draft">Workshop / measure focus (placeholder)</label>
+        <textarea id="measure-draft" spellcheck="false">Sales Amount =
+SUM ( 'Fact Sales'[Amount] )</textarea>
+        <p class="rune-status" style="color: var(--rune-ink-muted)">Full Monaco editor remains at <code>python -m shell.editor</code>; this stage hosts structure + Workshop next.</p>
+      </div>
+    </section>
+
+    <section class="stage stage-stub" id="stage-health" data-stage="health" aria-label="Health" hidden>
+      <h2>Health</h2>
+      <p>Connect, freshness, and MCP / endpoint status. Thin stub for the first scaffold.</p>
+      <dl class="stub-panel">
+        <dt>Desktop</dt>
+        <dd>Not connected (scaffold)</dd>
+        <dt>MCP</dt>
+        <dd>Idle</dd>
+        <dt>Endpoint</dt>
+        <dd>See profile when launched with the shell</dd>
+      </dl>
+    </section>
+
+    <section class="stage stage-stub" id="stage-history" data-stage="history" aria-label="History" hidden>
+      <h2>History</h2>
+      <p>Audit / undo / drift timeline. Thin stub — <code>undo(change_id)</code> stays on the shell bridge until this UI lands.</p>
+      <dl class="stub-panel">
+        <dt>Recent changes</dt>
+        <dd>None listed yet</dd>
+      </dl>
+    </section>
+  </div>
+
+  <div class="settings-backdrop" id="settings-backdrop" role="presentation">
+    <div class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <h2 id="settings-title">Settings</h2>
+      <p>Settings stays a dialog, not a stage. Endpoint profile, permission mode, and machine policy hooks land here later.</p>
+      <div class="dialog-actions">
+        <button type="button" id="settings-close">Close</button>
+        <button type="button" class="primary" id="settings-done">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="propose-toast" id="propose-toast" role="status">
+    <span id="propose-text">Rune suggests switching stage.</span>
+    <button type="button" class="accept" id="propose-accept">Switch</button>
+    <button type="button" id="propose-dismiss">Stay</button>
+  </div>
+
+  <script src="meters.js"></script>
+  <script src="workbench.js"></script>
+</body>
+</html>

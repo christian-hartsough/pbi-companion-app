@@ -15,5 +15,5 @@ def resource_dir() -> Path:
 
 
 def interface_dist() -> Path:
-    """Built pages under interface/dist (chat/ and editor/)."""
+    """Built pages under interface/dist (chat/, editor/, workbench/)."""
     return resource_dir() / "interface" / "dist"

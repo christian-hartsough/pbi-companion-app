@@ -10,8 +10,10 @@ rmSync(dist, { recursive: true, force: true });
 
 const chatOut = join(dist, "chat");
 const editorOut = join(dist, "editor");
+const workbenchOut = join(dist, "workbench");
 mkdirSync(chatOut, { recursive: true });
 mkdirSync(editorOut, { recursive: true });
+mkdirSync(workbenchOut, { recursive: true });
 
 const common = {
   bundle: true,
@@ -68,6 +70,27 @@ for (const name of ["index.html", "strict.html"]) {
   copyFileSync(join(here, "editor", name), join(editorOut, name));
 }
 
+// ---- Workbench (Rune band + stage host; shared tokens) ----------------------------------------------------
+await esbuild.build({
+  ...common,
+  entryPoints: [join(here, "workbench/src/workbench.ts")],
+  outfile: join(workbenchOut, "workbench.js"),
+});
+copyFileSync(join(here, "editor/src/meters.ts"), join(workbenchOut, "meters.js"));
+copyFileSync(join(here, "shared/tokens.css"), join(workbenchOut, "tokens.css"));
+copyFileSync(join(here, "shared/rune-mark.svg"), join(workbenchOut, "rune-mark.svg"));
+copyFileSync(join(here, "workbench/workbench.css"), join(workbenchOut, "workbench.css"));
+for (const name of ["index.html", "strict.html"]) {
+  copyFileSync(join(here, "workbench", name), join(workbenchOut, name));
+}
+// Shared tokens also land next to chat/editor for gradual adoption.
+copyFileSync(join(here, "shared/tokens.css"), join(chatOut, "tokens.css"));
+copyFileSync(join(here, "shared/tokens.css"), join(editorOut, "tokens.css"));
+
 const chatBytes = statSync(join(chatOut, "custom.js")).size;
 const editorBytes = statSync(join(editorOut, "editor.js")).size;
-console.log(`Built interface/dist: chat custom.js ${chatBytes} bytes, editor.js ${editorBytes} bytes`);
+const workbenchBytes = statSync(join(workbenchOut, "workbench.js")).size;
+console.log(
+  `Built interface/dist: chat custom.js ${chatBytes} bytes, editor.js ${editorBytes} bytes, ` +
+    `workbench.js ${workbenchBytes} bytes`,
+);
