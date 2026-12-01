@@ -4,7 +4,8 @@ The product window (T-31, [ADR-0006](../docs/adr/0006-window-shell-and-chat-page
 
 ```text
 python -m shell --demo              # offline stand-in Claude + Contoso fake (chat page)
-python -m shell.workbench --demo    # Rune workbench: band (= chat + takeover) + workflow stages
+python -m shell.workbench --demo    # Rune workbench: launch greeting → band (= chat + takeover) + stages
+python -m shell.workbench --demo --force-splash   # delay ready past 5s so the hover splash appears
 python -m shell --profile endpoint.json                  # real Claude + Contoso fake Power BI (default)
 python -m shell --profile endpoint.json --pbi real --file "Throwaway Model"
 python -m shell --demo --data-root %LOCALAPPDATA%\PBICompanion --file-key contoso-demo
@@ -14,7 +15,7 @@ python -m shell.editor --source real --file "Throwaway Model"   # Windows; pinne
 
 `--pbi real` (with `--profile`) starts Microsoft's pinned modeling server through `companion.powerbi.server` and Connects via `ConnectionHolder` (rows 28, 55). Needs a person-accepted license (`PBI_MODELING_MCP_ACCEPT_EULA=true`), the pinned platform package under `--mcp-node-modules` / `$PBI_MCP_NODE_MODULES` / `.mcp-server/node_modules`, and Power BI Desktop with the model. Never run that binary in the cloud (row 22). `--demo` and `--pbi fake` stay Contoso-only for offline/CI.
 
-Chat expose surface: `ready`, `ping`, `send`, `respond`, `undo`, `mark`, `finish`. `undo(change_id)` is a thin bridge to `Session.undo` for Desktop confirmation until History UI (phase 4). Audit/snapshots go under `--data-root` (default `%LOCALAPPDATA%\PBICompanion`).
+Chat expose surface: `ready`, `ping`, `send`, `respond`, `undo`, `mark`, `finish`. Workbench also exposes `list_open_projects` (demo Contoso stand-ins today; hook for Desktop discovery). `undo(change_id)` is a thin bridge to `Session.undo` for Desktop confirmation until History UI (phase 4). Audit/snapshots go under `--data-root` (default `%LOCALAPPDATA%\PBICompanion`).
 
 Build the pages first: `cd interface && npm ci && npm run build`. Pages load under ADR-0006 CSP (default `--page strict`). Chat markdown never emits `<a href>`; `navigation.py` injects a click/`window.open` guard on load.
 

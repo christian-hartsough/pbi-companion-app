@@ -7,22 +7,58 @@
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="workbench.css">
 </head>
-<body>
-  <header class="rune-band" role="banner">
-    <img class="rune-mark" src="rune-mark.svg" width="32" height="32" alt="">
-    <div class="rune-identity">
-      <p class="rune-name">Rune</p>
-      <span id="status" class="rune-status">Loading…</span>
+<body class="launch-boot">
+  <!-- Launch splash: shown only when load ≥ splash threshold (default 5s). -->
+  <div id="launch-splash" class="launch-splash" hidden role="status" aria-live="polite" aria-busy="true">
+    <div class="launch-splash-card">
+      <div class="launch-splash-orb" aria-hidden="true">
+        <span class="launch-spark launch-spark-a"></span>
+        <span class="launch-spark launch-spark-b"></span>
+        <span class="launch-spark launch-spark-c"></span>
+        <div class="launch-splash-ring"></div>
+        <img class="launch-splash-mark" src="rune-mark.svg" width="56" height="56" alt="">
+      </div>
+      <div class="launch-splash-pulse" aria-hidden="true"></div>
     </div>
-    <div class="rune-expression" id="rune-expression" data-pose="idle" aria-hidden="true" title="Idle">
-      <svg class="rune-face" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
-        <rect class="screen" x="6" y="10" width="28" height="20" rx="6"/>
-        <rect class="glow eye eye-left" x="12" y="16" width="6" height="6" rx="1"/>
-        <rect class="glow eye eye-right" x="22" y="16" width="6" height="6" rx="1"/>
-        <path class="glow mouth" d="M14 26 Q20 30 26 26" fill="none" stroke="#55ccff" stroke-width="1.5"/>
-        <path class="brow" d="M11 14 L18 13" fill="none"/>
-        <path class="brow" d="M29 14 L22 13" fill="none"/>
-      </svg>
+  </div>
+
+  <!-- Greeting: Tutorial stub + open Power BI projects → Launch session -->
+  <div id="launch-welcome" class="launch-welcome" hidden>
+    <div class="launch-welcome-panel" role="dialog" aria-modal="true" aria-labelledby="launch-greeting-title">
+      <div class="launch-hero">
+        <img class="launch-mascot" src="rune-mascot-greet.png" width="220" height="203" alt="">
+        <div class="launch-hero-copy">
+          <h1 id="launch-greeting-title" class="launch-greeting-title">Hi — I&rsquo;m Rune</h1>
+          <p class="launch-greeting-sub">Your governed AI companion for Power BI Desktop. Pick a path to begin.</p>
+        </div>
+      </div>
+
+      <div class="launch-choices">
+        <button type="button" id="launch-tutorial" class="launch-tutorial" title="We&rsquo;ll build this out later">
+          Tutorial
+          <span class="launch-tutorial-note">Stub — we&rsquo;ll build this out later</span>
+        </button>
+
+        <section class="launch-projects" aria-labelledby="launch-projects-title">
+          <h2 id="launch-projects-title">Open Power BI projects</h2>
+          <p id="launch-projects-hint" class="muted">Demo list — real Desktop discovery hooks in later.</p>
+          <ul id="launch-project-list" class="launch-project-list" role="listbox" aria-label="Opened projects"></ul>
+          <p id="launch-projects-empty" class="launch-projects-empty" hidden>No open projects found.</p>
+        </section>
+
+        <button type="button" id="launch-session" class="launch-session" disabled>Launch session</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="workbench-chrome" class="workbench-chrome" hidden>
+  <header class="rune-band" role="banner">
+    <div class="band-start">
+      <img class="rune-mark" src="rune-mark.svg" width="32" height="32" alt="">
+      <div class="rune-identity">
+        <p class="rune-name">Rune</p>
+        <span id="status" class="rune-status">Loading…</span>
+      </div>
     </div>
     <nav class="stage-nav" aria-label="Stages">
       <button type="button" data-stage="standards" aria-current="page">Standards</button>
@@ -33,29 +69,66 @@
       <button type="button" data-stage="health">Health</button>
     </nav>
     <div class="band-actions">
-      <button type="button" id="rune-takeover" aria-pressed="false" title="Full-screen chat with Rune">Talk to Rune</button>
-      <button type="button" id="new-chat">New chat</button>
-      <button type="button" id="open-settings" aria-haspopup="dialog">Settings</button>
+      <button type="button" id="open-settings" class="icon-button" aria-haspopup="dialog" aria-label="Settings" title="Settings">
+        <svg class="settings-cog" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.07 7.07 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.58.22-1.13.53-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 14.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.68.22l2.39-.96c.5.41 1.05.72 1.63.94l.36 2.54c.05.24.26.42.49.42h3.8c.24 0 .44-.18.49-.42l.36-2.54c.58-.22 1.13-.53 1.63-.94l2.39.96c.25.12.54.02.68-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/>
+        </svg>
+      </button>
     </div>
-    <span id="mode" hidden></span>
   </header>
 
-  <!-- Shared chat: compact under band, or Rune takeover overlay over stages -->
+  <div class="workbench-body">
+  <!-- Shared chat: left dock beside stages, or full overlay when Expand is on -->
   <section class="rune-chat" id="rune-chat" aria-label="Conversation with Rune">
-    <div class="takeover-bar" hidden>
-      <span class="takeover-label">Chat / brainstorm</span>
-      <button type="button" id="close-takeover">Back to stage</button>
+    <div class="dock-head">
+      <img class="dock-mascot" src="rune-mascot-dock.png" width="56" height="64" alt="">
+      <div class="dock-presence">
+        <span class="dock-sub muted">Ask away</span>
+      </div>
+      <div class="dock-actions">
+        <div class="dock-menu-wrap" id="permissions-wrap">
+          <button type="button" id="rune-permissions" aria-haspopup="menu" aria-expanded="false" title="Permissions">Permissions</button>
+          <div class="dock-menu" id="permissions-menu" role="menu" hidden>
+            <label class="dock-menu-item" role="menuitemcheckbox" aria-checked="true">
+              <input type="checkbox" id="perm-read-only" checked>
+              <span>Read only</span>
+            </label>
+            <label class="dock-menu-item" role="menuitemcheckbox" aria-checked="false">
+              <input type="checkbox" id="perm-auto-approve">
+              <span>Auto approve</span>
+            </label>
+            <label class="dock-menu-item" role="menuitemcheckbox" aria-checked="false">
+              <input type="checkbox" id="perm-full-data">
+              <span>Full data access</span>
+            </label>
+          </div>
+        </div>
+        <div class="dock-menu-wrap" id="skills-wrap">
+          <button type="button" id="rune-skills" aria-haspopup="menu" aria-expanded="false" title="Skills">Skills</button>
+          <div class="dock-menu" id="skills-menu" role="menu" hidden>
+            <button type="button" class="dock-menu-item" role="menuitem" data-skill-stub="dax-rewrite" disabled>DAX rewrite <span class="muted">stub</span></button>
+            <button type="button" class="dock-menu-item" role="menuitem" data-skill-stub="model-explain" disabled>Model explain <span class="muted">stub</span></button>
+            <button type="button" class="dock-menu-item" role="menuitem" data-skill-stub="standards-check" disabled>Standards check <span class="muted">stub</span></button>
+            <p class="dock-menu-note muted">Placeholder list — wiring comes later.</p>
+          </div>
+        </div>
+        <button type="button" id="new-chat" hidden>New chat</button>
+        <button type="button" id="rune-expand" aria-pressed="false" title="Expand chat">Expand</button>
+        <button type="button" id="rune-minimize" title="Minimize chat to the left edge">Minimize</button>
+      </div>
     </div>
-    <section id="instructions" hidden>
-      <strong>Hands-on check.</strong>
-      <ol>
-        <li>Stage menu order: Standards → Model → Code → History → Canvas → Health.</li>
-        <li>Talk to Rune expands chat over the stages; Escape returns.</li>
-        <li>New chat clears the shared log. Settings stays a dialog.</li>
-      </ol>
-    </section>
+    <div class="takeover-hero" id="takeover-hero" hidden>
+      <img class="takeover-mascot" src="rune-mascot-full.png" width="280" height="332" alt="">
+      <p class="takeover-tagline" id="takeover-tagline">What should we transmute first?</p>
+      <div class="takeover-starters" id="takeover-starters" role="group" aria-label="Starter prompts">
+        <button type="button" class="takeover-starter" data-starter="app-tour">App tour</button>
+        <button type="button" class="takeover-starter" data-starter="workshop-calc">Workshop a calc</button>
+        <button type="button" class="takeover-starter" data-starter="review-model">Review data model</button>
+        <button type="button" class="takeover-starter" data-starter="health-check">Health Check</button>
+      </div>
+    </div>
     <main id="log" class="thread" aria-live="polite">
-      <div class="bubble assistant">Hi — I&rsquo;m Rune. I stay on top while you work. Use Talk to Rune for full-screen brainstorm; New chat clears this log.</div>
+      <div class="bubble assistant">Rune online. Launch a session to begin.</div>
     </main>
     <footer class="composer">
       <textarea id="input" rows="2" placeholder="Talk to Rune, then press Enter"></textarea>
@@ -64,59 +137,206 @@
       <button id="finish" type="button" hidden>Finish</button>
     </footer>
   </section>
+  <button type="button" id="rune-edge" class="rune-edge" hidden title="Restore Rune chat" aria-label="Restore Rune chat">
+    <img src="rune-mascot-dock.png" width="34" height="40" alt="">
+  </button>
+  <div
+    class="dock-resize"
+    id="dock-resize"
+    role="separator"
+    aria-orientation="vertical"
+    aria-label="Resize chat dock"
+    aria-valuemin="15"
+    aria-valuemax="75"
+    aria-valuenow="28"
+    tabindex="0"
+  ></div>
 
   <div class="stage-host" id="stage-host">
-    <section class="stage stage-stub is-active" id="stage-standards" data-stage="standards" aria-label="Standards">
+    <section class="stage stage-standards is-active" id="stage-standards" data-stage="standards" aria-label="Standards">
       <h2>Standards</h2>
       <p>Your coding, modeling, and dashboard rules. Rune enforces them while building (cite, warn, or refuse).</p>
-      <ul class="stub-panel standards-list">
-        <li>Measure names use PascalCase with spaces (e.g. Sales Amount)</li>
-        <li>No bi-directional relationships unless documented</li>
-        <li>Visual titles required on every canvas tile</li>
-      </ul>
-      <p class="muted">Editable library stub — not wired to policy yet.</p>
+      <nav class="standards-section-nav" aria-label="Standards sections">
+        <button type="button" data-std-section="general" aria-current="true">General</button>
+        <button type="button" data-std-section="model">Model</button>
+        <button type="button" data-std-section="code">Code</button>
+        <button type="button" data-std-section="history">History</button>
+        <button type="button" data-std-section="canvas">Canvas</button>
+        <button type="button" data-std-section="health">Health</button>
+      </nav>
+      <label class="standards-editor-label" for="standards-editor">
+        Rules · <span id="standards-section-label">General</span>
+      </label>
+      <textarea id="standards-editor" class="standards-editor" rows="14" spellcheck="false"></textarea>
+      <p class="muted">Editable library stub — not wired to policy yet. Pick a section above; the box swaps content.</p>
     </section>
 
     <section class="stage stage-model" id="stage-model" data-stage="model" aria-label="Model" hidden>
-      <aside class="model-explorer" aria-label="Model explorer">
-        <h2>Tables</h2>
-        <ul>
-          <li class="is-selected">Fact Sales</li>
-          <li>Dim Date</li>
-          <li>Dim Product</li>
+      <aside class="model-explorer" id="model-explorer" aria-label="Model explorer">
+        <div class="model-explorer-head">
+          <h2>Tables</h2>
+          <button type="button" id="model-explorer-toggle" aria-expanded="true" aria-controls="model-table-list" title="Collapse tables">Collapse</button>
+        </div>
+        <label class="model-table-search-label" for="model-table-search">Search tables</label>
+        <input type="search" id="model-table-search" class="model-table-search" placeholder="Search tables…" autocomplete="off">
+        <ul id="model-table-list" class="model-table-list">
+          <li><button type="button" data-table="fact-sales" class="is-selected">Fact Sales</button></li>
+          <li><button type="button" data-table="dim-date">Dim Date</button></li>
+          <li><button type="button" data-table="dim-product">Dim Product</button></li>
         </ul>
+        <p class="model-table-empty muted" id="model-table-empty" hidden>No tables match.</p>
       </aside>
       <div class="model-workshop">
-        <h2>Relationships / layout</h2>
-        <p class="muted">Diagram + auto-reorganize placeholder. Rune can point at edges and propose layout fixes.</p>
-        <div class="stub-panel model-diagram">Fact Sales —★— Dim Date · Dim Product</div>
+        <div class="model-toolbar">
+          <label for="model-layout">Layout</label>
+          <select id="model-layout" title="Table placement">
+            <option value="star" selected>Star (hub)</option>
+            <option value="left-right">Left to right</option>
+            <option value="top-bottom">Top to bottom</option>
+          </select>
+          <button type="button" id="model-fit" class="model-fit" title="Fit all tables in view">Fit</button>
+          <span class="muted model-toolbar-hint">Scroll to zoom · double-click to focus</span>
+        </div>
+        <div class="model-canvas" id="model-canvas">
+          <div class="model-viewport" id="model-viewport">
+          <div class="model-diagram" id="model-diagram" role="img" aria-label="Model diagram">
+            <svg class="model-edges" id="model-edges" aria-hidden="true"></svg>
+            <div class="model-node is-selected" data-table="fact-sales" id="node-fact-sales">
+              <button type="button" class="model-node-head" data-table="fact-sales" aria-expanded="false" title="Fact Sales">
+                <span class="model-node-kind">Fact</span>
+                <span class="model-node-name">Fact Sales</span>
+                <span class="model-node-chevron" aria-hidden="true"></span>
+              </button>
+              <ul class="model-node-fields" id="fields-fact-sales" hidden></ul>
+            </div>
+            <div class="model-node" data-table="dim-date" id="node-dim-date">
+              <button type="button" class="model-node-head" data-table="dim-date" aria-expanded="false" title="Dim Date">
+                <span class="model-node-kind">Dim</span>
+                <span class="model-node-name">Dim Date</span>
+                <span class="model-node-chevron" aria-hidden="true"></span>
+              </button>
+              <ul class="model-node-fields" id="fields-dim-date" hidden></ul>
+            </div>
+            <div class="model-node" data-table="dim-product" id="node-dim-product">
+              <button type="button" class="model-node-head" data-table="dim-product" aria-expanded="false" title="Dim Product">
+                <span class="model-node-kind">Dim</span>
+                <span class="model-node-name">Dim Product</span>
+                <span class="model-node-chevron" aria-hidden="true"></span>
+              </button>
+              <ul class="model-node-fields" id="fields-dim-product" hidden></ul>
+            </div>
+          </div>
+          </div>
+          <div class="model-minimap" id="model-minimap" role="img" aria-label="Model mini-map" title="Click to snap the camera">
+            <div class="model-minimap-world" id="model-minimap-world" aria-hidden="true"></div>
+            <div class="model-minimap-view" id="model-minimap-view" aria-hidden="true"></div>
+          </div>
+          <aside class="model-rel-propose" id="model-rel-propose" hidden aria-live="polite">
+            <div class="model-rel-propose-head">
+              <strong>Proposed relationship</strong>
+              <span class="muted" id="model-rel-propose-eval">Rune will evaluate this link</span>
+            </div>
+            <p class="model-rel-propose-line" id="model-rel-propose-line"></p>
+            <div class="model-rel-propose-actions">
+              <button type="button" id="model-rel-apply" class="model-rel-apply">Apply</button>
+              <button type="button" id="model-rel-cancel" class="ghost">Cancel</button>
+            </div>
+          </aside>
+          <aside class="model-rel-strip" id="model-rel-strip" hidden aria-live="polite">
+            <div class="model-rel-strip-head">
+              <strong>Relationship</strong>
+              <button type="button" id="model-rel-close" class="ghost" title="Close">Close</button>
+            </div>
+            <dl class="model-rel-details" id="model-rel-details"></dl>
+          </aside>
+        </div>
       </div>
     </section>
 
     <section class="stage stage-code" id="stage-code" data-stage="code" aria-label="Code" hidden>
-      <div class="code-toolbar">
-        <label for="code-kind">Kind</label>
-        <select id="code-kind">
-          <option value="dax-measure">DAX measure</option>
-          <option value="dax-column">Calculated column</option>
-          <option value="power-query-m">Power Query M</option>
-        </select>
-        <button type="button" id="copy-m" class="ghost">Copy M</button>
-      </div>
       <div class="code-split">
-        <div class="code-editor-pane">
-          <label for="code-draft">Formula / Advanced Editor</label>
-          <textarea id="code-draft" spellcheck="false">Sales Amount =
+        <div class="code-workshop">
+          <div class="code-editor-pane">
+            <div class="code-editor-head">
+              <label for="code-draft" id="code-calc-title" class="code-calc-title">[Sales Amount]</label>
+              <div class="code-editor-actions">
+                <button type="button" id="code-new-calc" class="code-action">New Calc</button>
+                <button type="button" id="code-apply" class="code-action code-action-primary">Apply</button>
+              </div>
+              <div class="code-editor-tools">
+                <span
+                  id="code-standards"
+                  class="code-standards is-good"
+                  title="Standards: good"
+                  aria-label="Standards status: good"
+                  role="img"
+                ></span>
+                <button type="button" id="code-undo" class="code-tool" title="Undo" aria-label="Undo formula edit" disabled>
+                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                    <path d="M4.5 7.5H11a2.5 2.5 0 1 1 0 5H9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                    <path d="M6.5 5.5 4 7.5l2.5 2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+                <button type="button" id="code-redo" class="code-tool" title="Redo" aria-label="Redo formula edit" disabled>
+                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                    <path d="M11.5 7.5H5a2.5 2.5 0 1 0 0 5H6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                    <path d="M9.5 5.5 12 7.5l-2.5 2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+                <button type="button" id="code-copy" class="code-tool" title="Copy formula" aria-label="Copy formula">
+                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                    <rect x="5" y="5" width="8" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                    <path d="M3.5 11V3.5A1.5 1.5 0 0 1 5 2h5.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <textarea id="code-draft" spellcheck="false">Sales Amount =
 SUM ( 'Fact Sales'[Amount] )</textarea>
+          </div>
+          <div class="code-stubs">
+            <div class="code-result-split">
+              <div class="code-stub-block">
+                <h2>Previous result</h2>
+                <p class="muted">Stub — last evaluated value</p>
+                <div class="stub-panel preview-box" id="code-result-prev">$1,248,310</div>
+              </div>
+              <div class="code-stub-block">
+                <div class="code-result-head">
+                  <h2>Current result</h2>
+                  <button type="button" id="code-result-refresh" class="code-result-refresh" title="Refresh current result" aria-label="Refresh current result">
+                    <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
+                      <path d="M13 8a5 5 0 1 1-1.4-3.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                      <path d="M13 3.5V6.5H10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </button>
+                </div>
+                <p class="muted" id="code-result-curr-hint">Needs Full data access to evaluate</p>
+                <div class="stub-panel preview-box is-gated" id="code-result-curr">Full data access required</div>
+              </div>
+            </div>
+          </div>
         </div>
-        <aside class="code-side">
-          <h2>Result preview</h2>
-          <p class="muted">Stub — shows when data access allows.</p>
-          <div class="stub-panel preview-box">—</div>
-          <h2>Before / after</h2>
-          <p class="muted">Stub — formula diff when Rune proposes an edit.</p>
-          <pre class="diff-stub">- SUM ( 'Fact Sales'[Amount] )
+        <aside class="code-side-dock" id="code-side-dock" aria-label="Code tools">
+          <button type="button" id="code-dock-collapse" class="code-dock-collapse" title="Collapse code dock" aria-label="Collapse code dock" aria-expanded="true">⟫</button>
+          <button type="button" id="code-dock-restore" class="code-dock-restore" title="Expand code dock" aria-label="Expand code dock" hidden>⟪</button>
+          <div class="code-dock-body" id="code-dock-body">
+          <div class="code-dock-tabs" role="tablist" aria-label="Code dock">
+            <button type="button" role="tab" id="code-tab-calcs" data-code-tab="calcs" aria-controls="code-panel-calcs" aria-selected="true">Calculations</button>
+            <button type="button" role="tab" id="code-tab-compare" data-code-tab="compare" aria-controls="code-panel-compare" aria-selected="false">Compare</button>
+          </div>
+          <div class="code-dock-panel" id="code-panel-calcs" role="tabpanel" aria-labelledby="code-tab-calcs">
+            <label class="code-calc-search-label" for="code-calc-search">Search calculations</label>
+            <input type="search" id="code-calc-search" class="code-calc-search" placeholder="Search calculations…" autocomplete="off">
+            <ul class="code-calc-list" id="code-calc-list"></ul>
+            <p class="muted code-calc-empty" id="code-calc-empty" hidden>No matching calculations.</p>
+          </div>
+          <div class="code-dock-panel" id="code-panel-compare" role="tabpanel" aria-labelledby="code-tab-compare" hidden>
+            <p class="muted code-compare-note">Stub — formula diff when Rune proposes an edit.</p>
+            <pre class="diff-stub" id="code-compare-diff">- SUM ( 'Fact Sales'[Amount] )
 + SUMX ( 'Fact Sales', 'Fact Sales'[Amount] )</pre>
+          </div>
+          </div>
         </aside>
       </div>
     </section>
@@ -155,6 +375,7 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
       </dl>
     </section>
   </div>
+  </div><!-- /workbench-body -->
 
   <div class="settings-backdrop" id="settings-backdrop" role="presentation">
     <div class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
@@ -172,6 +393,7 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
     <button type="button" class="accept" id="propose-accept">Switch</button>
     <button type="button" id="propose-dismiss">Stay</button>
   </div>
+  </div><!-- /workbench-chrome -->
 
   <script src="meters.js"></script>
   <script src="workbench.js"></script>

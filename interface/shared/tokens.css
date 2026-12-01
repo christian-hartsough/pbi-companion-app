@@ -1,10 +1,11 @@
 /* Rune workbench palette — CSP / file:// safe; Segoe UI; no CDN fonts.
    Source: docs/workbench-stage-map (ice blue accent, cool canvas, navy ink, white panels). */
 :root {
-  --rune-accent: #55ccff;
-  --rune-accent-strong: #2b9fd4;
-  --rune-accent-soft: #d9f4ff;
-  --rune-ink: #0f1b2d;
+  /* Ice cyan from updated Rune sheet (navy visor + cyan glow) */
+  --rune-accent: #33e6ff;
+  --rune-accent-strong: #00c8e6;
+  --rune-accent-soft: #d7f8ff;
+  --rune-ink: #0a0e1a;
   --rune-ink-muted: #4a5568;
   --rune-canvas: #f2f6fa;
   --rune-panel: #ffffff;
