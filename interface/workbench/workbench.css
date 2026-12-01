@@ -412,17 +412,59 @@ body.launch-boot {
   display: block;
 }
 
-/* ---- Shared Rune chat (not a stage; expands in takeover) ----------------- */
+/* ---- Body row: left chat dock + stage ------------------------------------ */
+.workbench-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* ---- Shared Rune chat: left dock in stage mode; full overlay in takeover - */
 .rune-chat {
   display: flex;
   flex-direction: column;
-  flex: 0 0 auto;
-  max-height: 32vh;
-  min-height: 120px;
-  border-bottom: 1px solid var(--rune-hairline);
-  background: var(--rune-canvas);
+  flex: 0 0 300px;
+  width: 300px;
+  max-width: 38vw;
+  min-width: 240px;
+  min-height: 0;
+  border-right: 1px solid var(--rune-hairline);
+  background: var(--rune-panel);
   position: relative;
   z-index: 20;
+}
+.dock-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rune-hairline);
+  background:
+    radial-gradient(90% 140% at 0% 40%, var(--rune-accent-soft) 0%, transparent 60%),
+    var(--rune-panel);
+  flex-shrink: 0;
+}
+.dock-mascot {
+  width: 56px;
+  height: auto;
+  flex-shrink: 0;
+  display: block;
+}
+.dock-presence {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dock-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--rune-ink);
+}
+.dock-sub {
+  font-size: 11px;
+  margin: 0;
 }
 .takeover-bar {
   display: flex;
@@ -471,16 +513,21 @@ body.launch-boot {
 .takeover-bar button:hover { border-color: var(--rune-accent); }
 
 /* Full-screen chat / brainstorm over stages; band stays above */
+body.rune-takeover-active .dock-head {
+  display: none;
+}
 body.rune-takeover-active .rune-chat {
   position: fixed;
   top: var(--rune-band-height);
   left: 0;
   right: 0;
   bottom: 0;
-  max-height: none;
-  min-height: 0;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  flex: none;
   z-index: 40;
-  border-bottom: none;
+  border-right: none;
 }
 body.rune-takeover-active .stage-host {
   visibility: hidden;
@@ -517,7 +564,16 @@ body.rune-takeover-active .composer {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 10px 16px;
+  padding: 10px 12px;
+}
+.rune-chat .composer {
+  padding: 8px 10px 10px;
+  flex-wrap: wrap;
+}
+.rune-chat .composer textarea {
+  min-width: 0;
+  width: 100%;
+  flex: 1 1 140px;
 }
 .bubble {
   max-width: 85%;

@@ -78,8 +78,16 @@
     </div>
   </header>
 
-  <!-- Shared chat: compact under band, or Rune takeover overlay over stages -->
+  <div class="workbench-body">
+  <!-- Shared chat: left dock beside stages, or full takeover overlay when Talk to Rune is on -->
   <section class="rune-chat" id="rune-chat" aria-label="Conversation with Rune">
+    <div class="dock-head">
+      <img class="dock-mascot" src="rune-mascot-dock.png" width="56" height="64" alt="">
+      <div class="dock-presence">
+        <span class="dock-label">Rune</span>
+        <span class="dock-sub muted">Ask away</span>
+      </div>
+    </div>
     <div class="takeover-bar" hidden>
       <img class="takeover-mascot" src="rune-mascot-greet.png" width="72" height="66" alt="">
       <div class="takeover-presence">
@@ -189,6 +197,7 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
       </dl>
     </section>
   </div>
+  </div><!-- /workbench-body -->
 
   <div class="settings-backdrop" id="settings-backdrop" role="presentation">
     <div class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">

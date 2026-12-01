@@ -61,6 +61,9 @@ def test_workbench_names_rune_and_stages():
     assert 'aria-label="Settings"' in html and "settings-cog" in html
     assert 'id="mode"' not in html
     assert 'id="instructions"' not in html
+    assert 'class="dock-head"' in html
+    assert "rune-mascot-dock.png" in html
+    assert 'class="workbench-body"' in html
     assert html.index('id="new-chat"') > html.index('class="takeover-bar"')
     assert 'data-stage="chat"' not in html
     # Workflow menu order: Standards → Model → Code → History → Canvas → Health
@@ -76,6 +79,8 @@ def test_workbench_names_rune_and_stages():
     assert "z-index: 50" in css  # Rune band in front
     assert "rune-takeover-active" in css
     assert "grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)" in css  # centered stages
+    assert ".workbench-body" in css and "flex: 0 0 300px" in css  # left chat dock
+    assert (REPO / "interface" / "shared" / "rune-mascot-dock.png").is_file()
     ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
     assert "enterTakeover" in ts and "exitTakeover" in ts and "newChat" in ts
     assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
