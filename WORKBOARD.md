@@ -82,6 +82,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-30 | **T-27:** public landing README — what it is, status after Desktop confirmation, offline run, screenshot placeholders, owner publish-venue note (no forced migration). History rewrite already done | [README](README.md), decision log row 56, [Session note](docs/brainstorm/sessions/2026-11-30-t27-public-landing.md) |
 | 2026-11-30 | **T-34 (scaffold):** Rune workbench — tokens; band (= chat) in front; takeover overlay; stages Standards→Model→Code→History→Canvas→Health; Settings dialog | [Session note](docs/brainstorm/sessions/2026-11-30-t34-rune-workbench.md), rows 57–59 |
 | 2026-12-01 | **T-35 (scaffold):** Rune launch entry — ≥5s hover splash; greeting + Tutorial stub + demo open projects; Launch session → workbench; `list_open_projects` hook; Model searchable tables + relationship strip; updated mascot sheet | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), rows 60–62 |
+| 2026-12-01 | **T-35 (Code formula APIs):** Rune can set/highlight/apply the formula box from demo chat (`setCodeDraft`, `selectCodeRange`, `highlightCodeText`, `applyCodeCalc`); undo-coherent | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 64 |
 
 ## 2. Decisions waiting
 

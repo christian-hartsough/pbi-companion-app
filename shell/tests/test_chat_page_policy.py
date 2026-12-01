@@ -127,6 +127,9 @@ def test_workbench_names_rune_and_stages():
     assert "scoreCodeStandards" in ts and "undoCodeDraft" in ts and "redoCodeDraft" in ts
     assert "startNewCalc" in ts and "applyCodeCalc" in ts and "calcDisplayName" in ts
     assert "refreshCurrentResult" in ts
+    assert "setCodeDraft" in ts and "selectCodeRange" in ts and "highlightCodeText" in ts
+    assert "tryDemoFormulaChat" in ts
+    assert "getCodeDraft," in ts or "getCodeDraft:" in ts or "getCodeDraft" in ts
     assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
     assert "Hands-on" not in ts or 'mode.textContent' not in ts
     # Expanded stage click minimizes onto that stage

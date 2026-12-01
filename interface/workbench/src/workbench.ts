@@ -568,6 +568,71 @@ function wireLaunch() {
   armSplashTimer();
 }
 
+/** Demo/offline: Rune drives the formula box from chat phrases. */
+function tryDemoFormulaChat(text: string): boolean {
+  const q = text.trim().toLowerCase();
+  if (!q) return false;
+
+  if (/\bapply\b/.test(q) && !/\bdon't apply\b|\bdo not apply\b/.test(q)) {
+    if (current !== "code") switchStage("code");
+    applyCodeCalc();
+    appendBubble("assistant", "Applied the formula in the editor.");
+    setPose("celebrating");
+    setStatus("Applied from chat");
+    return true;
+  }
+
+  if (/\bhighlight\b/.test(q) && /\bsum\b/.test(q)) {
+    if (current !== "code") switchStage("code");
+    const ok = highlightCodeText("SUM");
+    appendBubble(
+      "assistant",
+      ok
+        ? "Highlighted SUM in the formula box — tweak it or ask me to rewrite to SUMX."
+        : "I couldn't find SUM in the open formula. Open a calc that uses it, then ask again.",
+    );
+    setPose(ok ? "casting" : "idle");
+    setStatus(ok ? "Highlighted SUM" : "Highlight missed");
+    return true;
+  }
+
+  if ((/\brewrite\b/.test(q) || /\bchange\b/.test(q) || /\bconvert\b/.test(q)) && /\bsumx\b/.test(q)) {
+    if (current !== "code") switchStage("code");
+    const before = getCodeDraft();
+    const rewritten = rewriteSalesAmountToSumx(before);
+    if (!rewritten) {
+      appendBubble(
+        "assistant",
+        "I need a Contoso-style SUM ( 'Fact Sales'[Amount] ) pattern open to rewrite to SUMX. Open Sales Amount, then ask again.",
+      );
+      setPose("idle");
+      setStatus("Rewrite missed");
+      return true;
+    }
+    setCodeDraft(rewritten, { focus: true });
+    highlightCodeText("SUMX");
+    appendBubble(
+      "assistant",
+      "Rewrote SUM → SUMX in the formula box (on the undo stack). Say “apply” when you want it committed to the calc list.",
+    );
+    setPose("casting");
+    setStatus("Formula rewritten");
+    return true;
+  }
+
+  const setMatch = text.match(/^(?:set|put|use)\s+formula\s*(?:to|=)\s*([\s\S]+)$/i);
+  if (setMatch) {
+    if (current !== "code") switchStage("code");
+    setCodeDraft(setMatch[1].trim(), { focus: true });
+    appendBubble("assistant", "Dropped that into the formula box. Undo works if you hate it; say “apply” to keep it.");
+    setPose("casting");
+    setStatus("Formula set from chat");
+    return true;
+  }
+
+  return false;
+}
+
 function wireLocalChat() {
   const input = $("input") as HTMLTextAreaElement | null;
   const send = $("send") as HTMLButtonElement | null;
@@ -580,6 +645,13 @@ function wireLocalChat() {
     appendBubble("user", text);
     setPose("busy");
     setStatus("Rune is thinking…");
+
+    // Demo formula intents run client-side so offline + --demo pages can drive the editor.
+    if (tryDemoFormulaChat(text)) {
+      window.setTimeout(() => setPose("idle"), 500);
+      return;
+    }
+
     const api = (window as any).pywebview && (window as any).pywebview.api;
     if (api && typeof api.send === "function") {
       Promise.resolve(api.send(text)).then(
@@ -600,7 +672,7 @@ function wireLocalChat() {
     window.setTimeout(() => {
       appendBubble(
         "assistant",
-        "Scaffold reply (offline page). Launch with python -m shell.workbench --demo for the bridge.",
+        "Scaffold reply (offline page). Try “highlight the SUM”, “rewrite to SUMX”, or “apply” on the Code stage — or launch with python -m shell.workbench --demo.",
       );
       setPose("idle");
       setStatus(takeover ? "Chat with Rune" : "Ready.");
@@ -975,6 +1047,72 @@ function setCodeDraftValue(value: string, recordHistory: boolean) {
   if (recordHistory) pushCodeHistory(value);
   refreshCodeStandards(value);
   syncCodeHistoryButtons();
+}
+
+/** Public: Rune / shell inject or replace the formula editor text (undo-coherent). */
+function setCodeDraft(value: string, opts?: { selectAll?: boolean; focus?: boolean }) {
+  const draft = $("code-draft") as HTMLTextAreaElement | null;
+  if (!draft) return false;
+  if (current !== "code") switchStage("code");
+  setCodeDraftValue(String(value ?? ""), true);
+  if (opts?.focus !== false) draft.focus();
+  if (opts?.selectAll) {
+    draft.setSelectionRange(0, draft.value.length);
+  } else {
+    const end = draft.value.length;
+    draft.setSelectionRange(end, end);
+  }
+  flashCodeDraft();
+  return true;
+}
+
+function getCodeDraft(): string {
+  const draft = $("code-draft") as HTMLTextAreaElement | null;
+  return draft ? draft.value : "";
+}
+
+function flashCodeDraft() {
+  const pane = document.querySelector(".code-editor-pane");
+  if (!pane) return;
+  pane.classList.remove("is-rune-flash");
+  void (pane as HTMLElement).offsetWidth;
+  pane.classList.add("is-rune-flash");
+}
+
+/** Public: select/highlight a character range in the formula box. */
+function selectCodeRange(start: number, end?: number) {
+  const draft = $("code-draft") as HTMLTextAreaElement | null;
+  if (!draft) return false;
+  if (current !== "code") switchStage("code");
+  const len = draft.value.length;
+  const a = Math.max(0, Math.min(len, Math.floor(start)));
+  const b = Math.max(a, Math.min(len, Math.floor(end == null ? a : end)));
+  draft.focus();
+  draft.setSelectionRange(a, b);
+  flashCodeDraft();
+  return true;
+}
+
+/** Public: find needle (case-insensitive) and select first match. */
+function highlightCodeText(needle: string) {
+  const draft = $("code-draft") as HTMLTextAreaElement | null;
+  if (!draft || !needle) return false;
+  const hay = draft.value;
+  const idx = hay.toLowerCase().indexOf(String(needle).toLowerCase());
+  if (idx < 0) return false;
+  return selectCodeRange(idx, idx + needle.length);
+}
+
+function rewriteSalesAmountToSumx(formula: string): string | null {
+  const next = formula.replace(
+    /SUM\s*\(\s*('Fact Sales')\s*\[\s*Amount\s*\]\s*\)/i,
+    "SUMX ( $1, $1[Amount] )",
+  );
+  if (next === formula) {
+    const loose = formula.replace(/SUM\s*\(/i, "SUMX ( ");
+    return loose === formula ? null : loose;
+  }
+  return next;
 }
 
 function pushCodeHistory(value: string) {
@@ -1500,6 +1638,12 @@ const workbench = {
   newChat,
   launchSession: (projectId?: string) => launchSession(projectId),
   markLoadReady,
+  /** Formula box — Rune/shell may inject, highlight, and apply. */
+  getCodeDraft,
+  setCodeDraft,
+  selectCodeRange,
+  highlightCodeText,
+  applyCodeCalc,
   setPose: (pose: string) => {
     if (pose === "idle" || pose === "casting" || pose === "celebrating" || pose === "busy") {
       setPose(pose);
