@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 3, interface MVP (phase 2 exited; minimum Desktop product path confirmed) ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-11-30 (T-34 Rune workbench scaffold)
+- **Last updated:** 2026-12-01 (T-35 Rune launch entry)
 
 ## How to use this board
 
@@ -31,6 +31,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 |---|---|---|---|---|---|
 | T-27 | Ready the repo to go public as a demo (decision log row 44). **Landing README drafted** (what it is, status after Windows confirmation, offline run, screenshot placeholders). History rewrite already done on this private repo. **Left for owner:** flip this repo public vs a fresh public repo from a clean snapshot (not forced). Polished screenshots after UI polish | P1 | Done | Owner publish-venue choice; screenshots after UI polish | [Row 44](docs/decisions.md), [row 56](docs/decisions.md), [README](README.md) |
 | T-34 | Rune workbench scaffold: tokens; band = chat (in front); takeover overlay; workflow stages Standards→Model→Code→History→Canvas→Health; Settings dialog | P1 | Done | | [Session](docs/brainstorm/sessions/2026-11-30-t34-rune-workbench.md), rows 57–59 |
+| T-35 | Rune launch entry: ≥5s hover splash; greeting with Tutorial stub + open PBIP list; Launch session → workbench; demo open-project stand-ins + `list_open_projects` hook | P1 | Done | | [Session](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 60 |
 | T-03 | Tag every feature in the feature list as v1, later or cut | P1 | Todo | | [Feature list](docs/feature-list.md) |
 | T-26 | Accessibility of the interface: keyboard and screen reader use of the chat page, the approval cards and the DAX editor. First an automated scan in the headless check (axe-core 4.14.0, dev-only, MPL-2.0), then a pass with Windows Narrator. Not part of the D-22 comparison: the approval card is our own component on either page | P2 | Todo | Your go-ahead to add axe-core as a dev-only dependency | [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md) |
 | T-16 | Vet keyless enterprise sign-in end to end: Entra ID through the Windows broker (MSAL) to a real Claude deployment in Microsoft Foundry, with the endpoint locked by machine policy | P2 | Later: enterprise | An Azure tenant with a Foundry Claude deployment, and admin rights for the app registration | [Brief §6.1](docs/enterprise/enterprise-readiness-brief.md#61-who-holds-the-keys) |
@@ -80,6 +81,10 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-30 | **Windows Desktop product confirmation:** product shell + live Claude + `--pbi real` against throwaway **Throwaway**; Approve Update Fact[Test Value 2]; `Session.undo` restored; drift refuse when Desktop set to 6. Unblocked by [#11](https://github.com/christian-hartsough/pbi-companion-app/pull/11)/[#12](https://github.com/christian-hartsough/pbi-companion-app/pull/12) snapshot Get fixes. Contoso/Throwaway only; no secrets | [Session note](docs/brainstorm/sessions/2026-11-30-windows-desktop-confirmation.md), [catalog](docs/testing/README.md) |
 | 2026-11-30 | **T-27:** public landing README — what it is, status after Desktop confirmation, offline run, screenshot placeholders, owner publish-venue note (no forced migration). History rewrite already done | [README](README.md), decision log row 56, [Session note](docs/brainstorm/sessions/2026-11-30-t27-public-landing.md) |
 | 2026-11-30 | **T-34 (scaffold):** Rune workbench — tokens; band (= chat) in front; takeover overlay; stages Standards→Model→Code→History→Canvas→Health; Settings dialog | [Session note](docs/brainstorm/sessions/2026-11-30-t34-rune-workbench.md), rows 57–59 |
+| 2026-12-01 | **T-35 (scaffold):** Rune launch entry — ≥5s hover splash; greeting + Tutorial stub + demo open projects; Launch session → workbench; `list_open_projects` hook; Model searchable tables + relationship strip; updated mascot sheet | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), rows 60–62 |
+| 2026-12-01 | **T-35 (Code formula APIs):** Rune can set/highlight/apply the formula box from demo chat (`setCodeDraft`, `selectCodeRange`, `highlightCodeText`, `applyCodeCalc`); undo-coherent | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 64 |
+| 2026-12-01 | **T-35 (Rune dock chrome):** Permissions + Skills; Minimize → floating left-edge Rune; Full data access gates Current Result | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 65 |
+| 2026-12-01 | **T-35 (Expand takeover):** centered Rune + starter prompts; minimized float at 50% opacity | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 66 |
 
 ## 2. Decisions waiting
 
