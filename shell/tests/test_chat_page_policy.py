@@ -54,8 +54,10 @@ def test_workbench_names_rune_and_stages():
     assert "Rune" in html
     assert 'class="rune-chat"' in html  # shared log — not a stage
     assert 'id="new-chat"' in html
-    assert 'id="rune-takeover"' in html  # full-screen chat overlay, not a menu stage
-    assert 'id="close-takeover"' not in html  # exit takeover by untoggling Talk to Rune
+    assert 'id="rune-expand"' in html  # dock Expand / Minimize — not a top-band control
+    assert "Talk to Rune" not in html or html.count("Talk to Rune") == 1  # composer placeholder only
+    assert 'id="rune-takeover"' not in html
+    assert 'id="close-takeover"' not in html
     assert "Back to stage" not in html
     assert 'id="rune-expression"' not in html  # no little head icon in the band
     assert 'aria-label="Settings"' in html and "settings-cog" in html
@@ -64,7 +66,11 @@ def test_workbench_names_rune_and_stages():
     assert 'class="dock-head"' in html
     assert "rune-mascot-dock.png" in html
     assert 'class="workbench-body"' in html
-    assert html.index('id="new-chat"') > html.index('class="takeover-bar"')
+    assert 'class="takeover-bar"' not in html
+    assert html.index('id="rune-expand"') > html.index('class="dock-head"')
+    assert 'class="standards-sections"' in html
+    for section in ("General", "Model", "Code", "History", "Canvas", "Health"):
+        assert f">{section}</h3>" in html or f'id="std-{section.lower()}"' in html
     assert 'data-stage="chat"' not in html
     # Workflow menu order: Standards → Model → Code → History → Canvas → Health
     order = ["standards", "model", "code", "history", "canvas", "health"]
@@ -83,6 +89,7 @@ def test_workbench_names_rune_and_stages():
     assert (REPO / "interface" / "shared" / "rune-mascot-dock.png").is_file()
     ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
     assert "enterTakeover" in ts and "exitTakeover" in ts and "newChat" in ts
+    assert "syncExpandControl" in ts
     assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
     assert "Hands-on" not in ts or 'mode.textContent' not in ts
 
@@ -121,7 +128,7 @@ def test_workbench_launch_entry_scaffold():
     assert "session-opener:begin" in persona and "session-opener:end" in persona
     assert "System Persona: Rune" in persona
     assert (WORKBENCH_SRC / "src" / "session-opener.generated.ts").is_file()
-    assert 'class="takeover-mascot"' in html
+    assert 'class="dock-mascot"' in html and 'id="rune-expand"' in html
     from shell.workbench import DEMO_OPEN_PROJECTS, workbench_functions, workbench_page_config
     from shell.chat import ChatApp, parse_args
     from shell.reporter import Reporter

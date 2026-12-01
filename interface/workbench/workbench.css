@@ -456,6 +456,7 @@ body.launch-boot {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  flex: 1;
 }
 .dock-label {
   font-size: 13px;
@@ -466,56 +467,41 @@ body.launch-boot {
   font-size: 11px;
   margin: 0;
 }
-.takeover-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--rune-hairline);
-  background:
-    radial-gradient(80% 120% at 0% 50%, var(--rune-accent-soft) 0%, transparent 55%),
-    var(--rune-panel);
-  flex-shrink: 0;
-}
-.takeover-bar[hidden] { display: none !important; }
-.takeover-mascot {
-  width: 72px;
-  height: auto;
-  flex-shrink: 0;
-  display: block;
-}
-.takeover-presence {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.takeover-label {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--rune-ink);
-  letter-spacing: 0.01em;
-}
-.takeover-sub {
-  font-size: 12px;
-  margin: 0;
-}
-.takeover-bar button {
-  margin-left: auto;
+.dock-head #new-chat,
+.dock-head #rune-expand {
   font: inherit;
   font-size: 12px;
-  padding: 5px 12px;
+  padding: 5px 10px;
   border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius-sm);
   background: var(--rune-panel);
+  color: var(--rune-ink);
   cursor: pointer;
+  flex-shrink: 0;
 }
-.takeover-bar button:hover { border-color: var(--rune-accent); }
+.dock-head #new-chat:hover,
+.dock-head #rune-expand:hover {
+  border-color: var(--rune-accent);
+}
+.dock-head #rune-expand {
+  margin-left: 0;
+}
+.dock-head #new-chat[hidden] {
+  display: none !important;
+}
+/* Keep Expand / Minimize as the rightmost dock control */
+.dock-head #rune-expand {
+  order: 5;
+}
+.dock-head #new-chat {
+  order: 4;
+  margin-left: auto;
+}
+.dock-head #new-chat[hidden] + #rune-expand {
+  margin-left: auto;
+}
 
 /* Full-screen chat / brainstorm over stages; band stays above */
-body.rune-takeover-active .dock-head {
-  display: none;
-}
 body.rune-takeover-active .rune-chat {
   position: fixed;
   top: var(--rune-band-height);
@@ -537,7 +523,7 @@ body.rune-takeover-active .stage-nav {
   opacity: 0.45;
   pointer-events: none;
 }
-body.rune-takeover-active #rune-takeover {
+body.rune-takeover-active #rune-expand {
   border-color: var(--rune-accent);
   background: var(--rune-accent-soft);
   font-weight: 600;
@@ -792,10 +778,32 @@ button.linkish {
   cursor: default;
   text-decoration: underline;
 }
+.stage-standards {
+  overflow-y: auto;
+  padding: 16px 20px 24px;
+}
+.standards-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 12px 0 16px;
+}
+.standards-group {
+  margin: 0;
+  padding: 12px 14px;
+}
+.standards-group h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--rune-ink);
+  letter-spacing: 0.01em;
+}
 .standards-list {
   margin: 0;
   padding-left: 18px;
   line-height: 1.55;
+  font-size: 13px;
 }
 .canvas-board {
   display: grid;

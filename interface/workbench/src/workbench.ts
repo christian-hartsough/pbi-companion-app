@@ -172,15 +172,23 @@ function sessionOpenerFor(project: OpenProject | null): string {
   return base + " (" + project.name + " is open.)";
 }
 
+function syncExpandControl() {
+  const btn = $("rune-expand");
+  if (btn) {
+    btn.textContent = takeover ? "Minimize" : "Expand";
+    btn.setAttribute("aria-pressed", takeover ? "true" : "false");
+    btn.title = takeover ? "Minimize chat" : "Expand chat";
+  }
+  const newChat = $("new-chat");
+  if (newChat) newChat.hidden = !takeover;
+}
+
 function enterTakeover() {
   if (takeover) return;
   lastStageBeforeTakeover = current;
   takeover = true;
   document.body.classList.add("rune-takeover-active");
-  const bar = document.querySelector(".takeover-bar") as HTMLElement | null;
-  if (bar) bar.hidden = false;
-  const btn = $("rune-takeover");
-  if (btn) btn.setAttribute("aria-pressed", "true");
+  syncExpandControl();
   setStatus("Chat with Rune");
   setPose("idle");
   ($("input") as HTMLTextAreaElement | null)?.focus();
@@ -191,10 +199,7 @@ function exitTakeover() {
   if (!takeover) return;
   takeover = false;
   document.body.classList.remove("rune-takeover-active");
-  const bar = document.querySelector(".takeover-bar") as HTMLElement | null;
-  if (bar) bar.hidden = true;
-  const btn = $("rune-takeover");
-  if (btn) btn.setAttribute("aria-pressed", "false");
+  syncExpandControl();
   const resume = lastStageBeforeTakeover;
   applyNav(resume);
   setStatus("Stage: " + labelOf(resume));
@@ -539,7 +544,7 @@ function wireChrome() {
     });
   });
 
-  $("rune-takeover")?.addEventListener("click", () => {
+  $("rune-expand")?.addEventListener("click", () => {
     if (takeover) exitTakeover();
     else enterTakeover();
   });

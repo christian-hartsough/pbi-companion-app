@@ -69,7 +69,6 @@
       <button type="button" data-stage="health">Health</button>
     </nav>
     <div class="band-actions">
-      <button type="button" id="rune-takeover" aria-pressed="false" title="Full-screen chat with Rune">Talk to Rune</button>
       <button type="button" id="open-settings" class="icon-button" aria-haspopup="dialog" aria-label="Settings" title="Settings">
         <svg class="settings-cog" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
           <path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.07 7.07 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.58.22-1.13.53-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 14.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.68.22l2.39-.96c.5.41 1.05.72 1.63.94l.36 2.54c.05.24.26.42.49.42h3.8c.24 0 .44-.18.49-.42l.36-2.54c.58-.22 1.13-.53 1.63-.94l2.39.96c.25.12.54.02.68-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/>
@@ -79,7 +78,7 @@
   </header>
 
   <div class="workbench-body">
-  <!-- Shared chat: left dock beside stages, or full takeover overlay when Talk to Rune is on -->
+  <!-- Shared chat: left dock beside stages, or full overlay when Expand is on -->
   <section class="rune-chat" id="rune-chat" aria-label="Conversation with Rune">
     <div class="dock-head">
       <img class="dock-mascot" src="rune-mascot-dock.png" width="56" height="64" alt="">
@@ -87,14 +86,8 @@
         <span class="dock-label">Rune</span>
         <span class="dock-sub muted">Ask away</span>
       </div>
-    </div>
-    <div class="takeover-bar" hidden>
-      <img class="takeover-mascot" src="rune-mascot-greet.png" width="72" height="66" alt="">
-      <div class="takeover-presence">
-        <span class="takeover-label">Chat with Rune</span>
-        <span class="takeover-sub muted">Data sorcerer on duty — ask away</span>
-      </div>
-      <button type="button" id="new-chat">New chat</button>
+      <button type="button" id="new-chat" hidden>New chat</button>
+      <button type="button" id="rune-expand" aria-pressed="false" title="Expand chat">Expand</button>
     </div>
     <main id="log" class="thread" aria-live="polite">
       <div class="bubble assistant">Rune online. Launch a session to begin.</div>
@@ -108,14 +101,53 @@
   </section>
 
   <div class="stage-host" id="stage-host">
-    <section class="stage stage-stub is-active" id="stage-standards" data-stage="standards" aria-label="Standards">
+    <section class="stage stage-standards is-active" id="stage-standards" data-stage="standards" aria-label="Standards">
       <h2>Standards</h2>
       <p>Your coding, modeling, and dashboard rules. Rune enforces them while building (cite, warn, or refuse).</p>
-      <ul class="stub-panel standards-list">
-        <li>Measure names use PascalCase with spaces (e.g. Sales Amount)</li>
-        <li>No bi-directional relationships unless documented</li>
-        <li>Visual titles required on every canvas tile</li>
-      </ul>
+      <div class="standards-sections">
+        <section class="standards-group stub-panel" aria-labelledby="std-general">
+          <h3 id="std-general">General</h3>
+          <ul class="standards-list">
+            <li>Cite the standard you apply; warn or refuse when a request conflicts</li>
+            <li>Prefer Contoso examples in demos — no real customer content</li>
+          </ul>
+        </section>
+        <section class="standards-group stub-panel" aria-labelledby="std-model">
+          <h3 id="std-model">Model</h3>
+          <ul class="standards-list">
+            <li>Measure names use PascalCase with spaces (e.g. Sales Amount)</li>
+            <li>No bi-directional relationships unless documented</li>
+          </ul>
+        </section>
+        <section class="standards-group stub-panel" aria-labelledby="std-code">
+          <h3 id="std-code">Code</h3>
+          <ul class="standards-list">
+            <li>DAX measures include a description and format string</li>
+            <li>Avoid CALCULATE with filter arguments that blank the table</li>
+          </ul>
+        </section>
+        <section class="standards-group stub-panel" aria-labelledby="std-history">
+          <h3 id="std-history">History</h3>
+          <ul class="standards-list">
+            <li>Every applied change leaves a snapshot you can undo</li>
+            <li>History entries name the stage and the rule that applied</li>
+          </ul>
+        </section>
+        <section class="standards-group stub-panel" aria-labelledby="std-canvas">
+          <h3 id="std-canvas">Canvas</h3>
+          <ul class="standards-list">
+            <li>Visual titles required on every canvas tile</li>
+            <li>One primary message per page; avoid chart junk</li>
+          </ul>
+        </section>
+        <section class="standards-group stub-panel" aria-labelledby="std-health">
+          <h3 id="std-health">Health</h3>
+          <ul class="standards-list">
+            <li>Flag unused measures and orphaned relationships before ship</li>
+            <li>Bloat findings stay actionable — name the object and the fix</li>
+          </ul>
+        </section>
+      </div>
       <p class="muted">Editable library stub — not wired to policy yet.</p>
     </section>
 
