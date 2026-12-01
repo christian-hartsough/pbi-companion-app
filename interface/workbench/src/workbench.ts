@@ -926,10 +926,22 @@ const CODE_RESULT_STUBS: Record<string, { prev: string; curr: string }> = {
 type StandardsTone = "good" | "warning" | "bad";
 
 let openCodeCalcId: string | null = "sales-amount";
+let draftingNewCalc = false;
 let codeHistory: string[] = [];
 let codeHistoryIndex = -1;
 let codeHistoryQuiet = false;
 let codeHistoryTimer: number | null = null;
+let codeNewCalcSerial = 0;
+
+function calcDisplayName(calc: CodeCalc): string {
+  if (calc.kind === "measure") return "[" + calc.name + "]";
+  return "'" + (calc.table || "Table") + "'[" + calc.name + "]";
+}
+
+function updateCodeCalcTitle(text: string) {
+  const title = $("code-calc-title");
+  if (title) title.textContent = text;
+}
 
 function copyCodeDraft() {
   const draft = $("code-draft") as HTMLTextAreaElement | null;
@@ -1056,17 +1068,23 @@ function insertAtCursor(textarea: HTMLTextAreaElement, text: string) {
   textarea.setSelectionRange(next, next);
 }
 
+function markOpenCalcRow(id: string | null) {
+  document.querySelectorAll<HTMLElement>(".code-calc-item[data-calc]").forEach((row) => {
+    row.classList.toggle("is-open", !!id && row.getAttribute("data-calc") === id);
+  });
+}
+
 function openCodeCalc(id: string) {
   const calc = CODE_CALCS.find((c) => c.id === id);
   const draft = $("code-draft") as HTMLTextAreaElement | null;
   if (!calc || !draft) return;
+  draftingNewCalc = false;
   openCodeCalcId = id;
   setCodeDraftValue(calc.formula, true);
+  updateCodeCalcTitle(calcDisplayName(calc));
   draft.focus();
   draft.setSelectionRange(draft.value.length, draft.value.length);
-  document.querySelectorAll<HTMLElement>(".code-calc-item[data-calc]").forEach((row) => {
-    row.classList.toggle("is-open", row.getAttribute("data-calc") === id);
-  });
+  markOpenCalcRow(id);
   updateCodeResultStubs(id);
   setStatus("Opened " + calc.name);
 }
@@ -1079,6 +1097,83 @@ function refCodeCalc(id: string) {
   pushCodeHistory(draft.value);
   refreshCodeStandards(draft.value);
   setStatus("Inserted " + calc.ref);
+}
+
+function parseFormulaName(formula: string): string | null {
+  const first = (formula.split(/\r?\n/)[0] || "").trim();
+  const m = first.match(/^([A-Za-z_][\w %]*)\s*=/);
+  return m ? m[1].trim() : null;
+}
+
+function startNewCalc() {
+  draftingNewCalc = true;
+  openCodeCalcId = null;
+  markOpenCalcRow(null);
+  updateCodeCalcTitle("New calculation");
+  setCodeDraftValue("New Measure =\n", true);
+  updateCodeResultStubs(null);
+  appendBubble(
+    "assistant",
+    "New calc — tell me the kind (measure or calculated column), the name, and for a column which table it lives on (Fact Sales, Dim Date, or Dim Product). Once that’s set, hit Apply and I’ll bind the formula.",
+  );
+  setStatus("New calc — Rune is asking for details");
+}
+
+function applyCodeCalc() {
+  const draft = $("code-draft") as HTMLTextAreaElement | null;
+  if (!draft) return;
+  const formula = draft.value;
+
+  if (draftingNewCalc || !openCodeCalcId) {
+    const name = parseFormulaName(formula);
+    if (!name || /^new measure$/i.test(name)) {
+      appendBubble(
+        "assistant",
+        "I still need a real name (and kind / table if it’s a column) before Apply can create this. Reply in chat, then Apply again.",
+      );
+      setStatus("New calc needs name from Rune chat");
+      return;
+    }
+    // Demo: create a home-table measure unless the formula already uses a single table column pattern.
+    const tableMatch = formula.match(/'([^']+)'\[/);
+    const kind: CodeCalcKind = tableMatch && /\[Amount\]|\[Cost\]|\[Date\]|\[BrandName\]/.test(formula)
+      ? "column"
+      : "measure";
+    const table = kind === "column" ? tableMatch?.[1] : undefined;
+    codeNewCalcSerial += 1;
+    const id = "new-calc-" + codeNewCalcSerial;
+    const calc: CodeCalc = {
+      id,
+      kind,
+      name,
+      table,
+      formula,
+      ref: kind === "measure" ? "[" + name + "]" : "'" + (table || "Fact Sales") + "'[" + name + "]",
+    };
+    CODE_CALCS.push(calc);
+    CODE_RESULT_STUBS[id] = { prev: "—", curr: "—" };
+    draftingNewCalc = false;
+    renderCodeCalcs();
+    openCodeCalc(id);
+    appendBubble("assistant", "Applied — created " + calcDisplayName(calc) + " in the Contoso demo list.");
+    setStatus("Applied new calc");
+    return;
+  }
+
+  const calc = CODE_CALCS.find((c) => c.id === openCodeCalcId);
+  if (!calc) return;
+  calc.formula = formula;
+  const named = parseFormulaName(formula);
+  if (named) calc.name = named;
+  calc.ref = calc.kind === "measure" ? "[" + calc.name + "]" : "'" + (calc.table || "Table") + "'[" + calc.name + "]";
+  updateCodeCalcTitle(calcDisplayName(calc));
+  renderCodeCalcs();
+  markOpenCalcRow(calc.id);
+  const stub = CODE_RESULT_STUBS[calc.id] || { prev: "—", curr: "—" };
+  CODE_RESULT_STUBS[calc.id] = { prev: stub.curr, curr: stub.curr };
+  updateCodeResultStubs(calc.id);
+  appendBubble("assistant", "Applied — updated " + calcDisplayName(calc) + ".");
+  setStatus("Applied " + calc.name);
 }
 
 function filterCodeCalcs(query: string) {
@@ -1141,6 +1236,8 @@ function wireCodeStage() {
     pushCodeHistory(draft.value);
     refreshCodeStandards(draft.value);
     updateCodeResultStubs(openCodeCalcId);
+    const initial = CODE_CALCS.find((c) => c.id === openCodeCalcId);
+    updateCodeCalcTitle(initial ? calcDisplayName(initial) : "New calculation");
     draft.addEventListener("input", () => {
       if (codeHistoryQuiet) return;
       refreshCodeStandards(draft.value);
@@ -1155,6 +1252,8 @@ function wireCodeStage() {
   $("code-copy")?.addEventListener("click", () => copyCodeDraft());
   $("code-undo")?.addEventListener("click", () => undoCodeDraft());
   $("code-redo")?.addEventListener("click", () => redoCodeDraft());
+  $("code-new-calc")?.addEventListener("click", () => startNewCalc());
+  $("code-apply")?.addEventListener("click", () => applyCodeCalc());
 
   const search = $("code-calc-search") as HTMLInputElement | null;
   search?.addEventListener("input", () => filterCodeCalcs(search.value));

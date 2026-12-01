@@ -15,7 +15,7 @@
 - **Model stage (owner polish):** searchable Tables dock (still collapsible); layout dropdown star/LTR/TTB; table click highlights node + connected edges; relationship line click shows a bottom details strip (from/to, cardinality, active, cross-filter).
 - Mascot crops refreshed from [`docs/media/rune-mascot-sheet.jpg`](../../media/rune-mascot-sheet.jpg); accent tokens nudged to sheet ice-cyan (`#33e6ff` / `#00c8e6`).
 - Left dock header drops the redundant “Rune” label (app title stays top-left); mascot + Ask away + Expand remain.
-- **Code stage:** formula box with copy / undo / redo and a Contoso Standards status chip; right dock tabs **Calculations** / **Compare**; Previous|Current result stubs under the editor.
+- **Code stage:** selected-calc full name as editor title; New Calc / Apply (New Calc prompts via Rune chat); copy / undo / redo + Standards chip; Calculations/Compare dock; Previous|Current results.
 
 ## Out of scope
 
