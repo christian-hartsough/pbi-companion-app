@@ -131,18 +131,42 @@
     </section>
 
     <section class="stage stage-model" id="stage-model" data-stage="model" aria-label="Model" hidden>
-      <aside class="model-explorer" aria-label="Model explorer">
-        <h2>Tables</h2>
-        <ul>
-          <li class="is-selected">Fact Sales</li>
-          <li>Dim Date</li>
-          <li>Dim Product</li>
+      <aside class="model-explorer" id="model-explorer" aria-label="Model explorer">
+        <div class="model-explorer-head">
+          <h2>Tables</h2>
+          <button type="button" id="model-explorer-toggle" aria-expanded="true" aria-controls="model-table-list" title="Collapse tables">Collapse</button>
+        </div>
+        <ul id="model-table-list" class="model-table-list">
+          <li><button type="button" data-table="fact-sales" class="is-selected">Fact Sales</button></li>
+          <li><button type="button" data-table="dim-date">Dim Date</button></li>
+          <li><button type="button" data-table="dim-product">Dim Product</button></li>
         </ul>
       </aside>
       <div class="model-workshop">
-        <h2>Relationships / layout</h2>
-        <p class="muted">Diagram + auto-reorganize placeholder. Rune can point at edges and propose layout fixes.</p>
-        <div class="stub-panel model-diagram">Fact Sales —★— Dim Date · Dim Product</div>
+        <div class="model-toolbar">
+          <label for="model-layout">Layout</label>
+          <select id="model-layout" title="Table placement">
+            <option value="star" selected>Star (hub)</option>
+            <option value="left-right">Left to right</option>
+            <option value="top-bottom">Top to bottom</option>
+          </select>
+          <span class="muted model-toolbar-hint">More layout tools later</span>
+        </div>
+        <div class="model-diagram" id="model-diagram" role="img" aria-label="Model diagram">
+          <svg class="model-edges" id="model-edges" aria-hidden="true"></svg>
+          <button type="button" class="model-node is-selected" data-table="fact-sales" id="node-fact-sales">
+            <span class="model-node-kind">Fact</span>
+            <span class="model-node-name">Fact Sales</span>
+          </button>
+          <button type="button" class="model-node" data-table="dim-date" id="node-dim-date">
+            <span class="model-node-kind">Dim</span>
+            <span class="model-node-name">Dim Date</span>
+          </button>
+          <button type="button" class="model-node" data-table="dim-product" id="node-dim-product">
+            <span class="model-node-kind">Dim</span>
+            <span class="model-node-name">Dim Product</span>
+          </button>
+        </div>
       </div>
     </section>
 

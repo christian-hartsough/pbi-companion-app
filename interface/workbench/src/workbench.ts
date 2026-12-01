@@ -66,7 +66,36 @@ const DEFAULT_STANDARDS_TEXT: Record<StandardsSectionId, string> = {
 const DOCK_MIN_PCT = 15;
 const DOCK_MAX_PCT = 75;
 const DOCK_DEFAULT_PCT = 28;
-const STAGE_MS = 200;
+
+type ModelTableId = "fact-sales" | "dim-date" | "dim-product";
+type ModelLayoutId = "star" | "left-right" | "top-bottom";
+
+const MODEL_TABLES: { id: ModelTableId; label: string }[] = [
+  { id: "fact-sales", label: "Fact Sales" },
+  { id: "dim-date", label: "Dim Date" },
+  { id: "dim-product", label: "Dim Product" },
+];
+const MODEL_EDGES: { id: string; from: ModelTableId; to: ModelTableId }[] = [
+  { id: "sales-date", from: "fact-sales", to: "dim-date" },
+  { id: "sales-product", from: "fact-sales", to: "dim-product" },
+];
+const MODEL_LAYOUTS: Record<ModelLayoutId, Record<ModelTableId, { x: number; y: number }>> = {
+  star: {
+    "fact-sales": { x: 50, y: 52 },
+    "dim-date": { x: 22, y: 28 },
+    "dim-product": { x: 78, y: 28 },
+  },
+  "left-right": {
+    "dim-date": { x: 18, y: 48 },
+    "fact-sales": { x: 50, y: 48 },
+    "dim-product": { x: 82, y: 48 },
+  },
+  "top-bottom": {
+    "dim-date": { x: 50, y: 18 },
+    "fact-sales": { x: 50, y: 48 },
+    "dim-product": { x: 50, y: 78 },
+  },
+};
 /** Show the hover splash only when readiness takes at least this long. */
 const DEFAULT_SPLASH_MS = 5000;
 
@@ -123,6 +152,8 @@ const standardsDrafts: Record<StandardsSectionId, string> = {
   canvas: DEFAULT_STANDARDS_TEXT.canvas,
   health: DEFAULT_STANDARDS_TEXT.health,
 };
+let selectedModelTable: ModelTableId = "fact-sales";
+let modelLayout: ModelLayoutId = "star";
 
 try {
   reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -555,6 +586,126 @@ function wireLocalChat() {
   });
 }
 
+function isModelTable(value: string): value is ModelTableId {
+  return MODEL_TABLES.some((t) => t.id === value);
+}
+
+function isModelLayout(value: string): value is ModelLayoutId {
+  return value === "star" || value === "left-right" || value === "top-bottom";
+}
+
+function relatedTables(id: ModelTableId): Set<ModelTableId> {
+  const related = new Set<ModelTableId>([id]);
+  MODEL_EDGES.forEach((edge) => {
+    if (edge.from === id) related.add(edge.to);
+    if (edge.to === id) related.add(edge.from);
+  });
+  return related;
+}
+
+function applyModelLayout(layout: ModelLayoutId) {
+  modelLayout = layout;
+  const positions = MODEL_LAYOUTS[layout];
+  MODEL_TABLES.forEach((table) => {
+    const node = document.getElementById("node-" + table.id) as HTMLElement | null;
+    const pos = positions[table.id];
+    if (!node || !pos) return;
+    node.style.left = pos.x + "%";
+    node.style.top = pos.y + "%";
+  });
+  drawModelEdges();
+}
+
+function drawModelEdges() {
+  const diagram = $("model-diagram");
+  const svg = $("model-edges") as SVGSVGElement | null;
+  if (!diagram || !svg) return;
+  const width = diagram.clientWidth || 1;
+  const height = diagram.clientHeight || 1;
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("width", String(width));
+  svg.setAttribute("height", String(height));
+
+  const centerOf = (id: ModelTableId) => {
+    const node = document.getElementById("node-" + id);
+    if (!node) return { x: 0, y: 0 };
+    const left = parseFloat(node.style.left) || 50;
+    const top = parseFloat(node.style.top) || 50;
+    return { x: (left / 100) * width, y: (top / 100) * height };
+  };
+
+  const related = relatedTables(selectedModelTable);
+  const parts: string[] = [];
+  MODEL_EDGES.forEach((edge) => {
+    const a = centerOf(edge.from);
+    const b = centerOf(edge.to);
+    const lit = related.has(edge.from) && related.has(edge.to) &&
+      (edge.from === selectedModelTable || edge.to === selectedModelTable);
+    const cls = lit ? "model-edge is-related" : "model-edge";
+    parts.push(
+      `<line class="${cls}" data-edge="${edge.id}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" />`,
+    );
+  });
+  svg.innerHTML = parts.join("");
+}
+
+function selectModelTable(id: ModelTableId) {
+  selectedModelTable = id;
+  const related = relatedTables(id);
+
+  document.querySelectorAll<HTMLButtonElement>(".model-table-list [data-table]").forEach((btn) => {
+    const table = btn.getAttribute("data-table") || "";
+    btn.classList.toggle("is-selected", table === id);
+  });
+  document.querySelectorAll<HTMLElement>(".model-node[data-table]").forEach((node) => {
+    const table = node.getAttribute("data-table") || "";
+    node.classList.toggle("is-selected", table === id);
+    node.classList.toggle("is-related", table !== id && isModelTable(table) && related.has(table));
+  });
+  drawModelEdges();
+}
+
+function wireModelStage() {
+  const explorer = $("model-explorer");
+  const toggle = $("model-explorer-toggle");
+  toggle?.addEventListener("click", () => {
+    if (!explorer || !toggle) return;
+    const collapsed = explorer.classList.toggle("is-collapsed");
+    toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    toggle.textContent = collapsed ? "Show" : "Collapse";
+    toggle.title = collapsed ? "Expand tables" : "Collapse tables";
+    window.requestAnimationFrame(() => drawModelEdges());
+  });
+
+  document.querySelectorAll<HTMLButtonElement>(".model-table-list [data-table], .model-node[data-table]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const table = btn.getAttribute("data-table") || "";
+      if (isModelTable(table)) selectModelTable(table);
+    });
+  });
+
+  const layout = $("model-layout") as HTMLSelectElement | null;
+  layout?.addEventListener("change", () => {
+    const value = layout.value;
+    if (isModelLayout(value)) applyModelLayout(value);
+  });
+
+  applyModelLayout(modelLayout);
+  selectModelTable(selectedModelTable);
+
+  window.addEventListener("resize", () => {
+    if (current === "model") drawModelEdges();
+  });
+  document.addEventListener("rune:stage", ((e: CustomEvent) => {
+    if (e.detail && e.detail.stage === "model") {
+      window.requestAnimationFrame(() => {
+        applyModelLayout(modelLayout);
+        selectModelTable(selectedModelTable);
+      });
+    }
+  }) as EventListener);
+}
+
 function wireCodeStage() {
   const kind = $("code-kind") as HTMLSelectElement | null;
   const draft = $("code-draft") as HTMLTextAreaElement | null;
@@ -853,6 +1004,7 @@ const workbench = {
 wireLaunch();
 wireChrome();
 wireLocalChat();
+wireModelStage();
 wireCodeStage();
 
 STAGES.forEach((id) => {

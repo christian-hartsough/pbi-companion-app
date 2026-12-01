@@ -80,6 +80,9 @@ def test_workbench_names_rune_and_stages():
     positions = [html.index(f'data-stage="{s}"') for s in order]
     assert positions == sorted(positions)
     assert "MeasureKiller" in html or "hygiene" in html.lower()
+    assert 'id="model-diagram"' in html and 'id="model-layout"' in html
+    assert 'id="model-explorer-toggle"' in html
+    assert 'data-table="fact-sales"' in html
     assert 'role="dialog"' in html  # Settings stays a dialog
     tokens = (REPO / "interface" / "shared" / "tokens.css").read_text(encoding="utf-8")
     assert "--rune-accent:" in tokens
@@ -101,6 +104,7 @@ def test_workbench_names_rune_and_stages():
     assert "syncExpandControl" in ts
     assert "wireDockResize" in ts and "DOCK_MIN_PCT = 15" in ts and "DOCK_MAX_PCT = 75" in ts
     assert "selectStandardsSection" in ts and "wireStandardsEditor" in ts
+    assert "wireModelStage" in ts and "drawModelEdges" in ts and "selectModelTable" in ts
     assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
     assert "Hands-on" not in ts or 'mode.textContent' not in ts
     # Expanded stage click minimizes onto that stage
