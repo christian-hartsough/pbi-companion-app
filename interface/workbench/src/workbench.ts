@@ -172,6 +172,15 @@ let selectedProjectId: string | null = null;
 let openProjects: OpenProject[] = DEMO_OPEN_PROJECTS.slice();
 let discoverySource: "demo" | "bridge" | "config" = "demo";
 let dockWidthPct = DOCK_DEFAULT_PCT;
+/** Dock collapsed to a floating Rune on the left edge. */
+let dockMinimized = false;
+/** Demo permission toggles — Full data access off by default blocks DAX query / Trace avenues. */
+const runePermissions = {
+  readOnly: true,
+  autoApprove: false,
+  fullDataAccess: false,
+};
+const FULL_DATA_REQUIRED_MSG = "Full data access required";
 let standardsSection: StandardsSectionId = "general";
 const standardsDrafts: Record<StandardsSectionId, string> = {
   general: DEFAULT_STANDARDS_TEXT.general,
@@ -283,18 +292,100 @@ function sessionOpenerFor(project: OpenProject | null): string {
 }
 
 function syncExpandControl() {
-  const btn = $("rune-expand");
-  if (btn) {
-    btn.textContent = takeover ? "Minimize" : "Expand";
-    btn.setAttribute("aria-pressed", takeover ? "true" : "false");
-    btn.title = takeover ? "Minimize chat" : "Expand chat";
+  const expand = $("rune-expand") as HTMLButtonElement | null;
+  if (expand) {
+    expand.hidden = dockMinimized || takeover;
+    expand.setAttribute("aria-pressed", "false");
+    expand.title = "Expand chat";
+    expand.textContent = "Expand";
   }
+  const minimize = $("rune-minimize") as HTMLButtonElement | null;
+  if (minimize) minimize.hidden = dockMinimized;
   const newChat = $("new-chat");
-  if (newChat) newChat.hidden = !takeover;
+  if (newChat) newChat.hidden = !takeover || dockMinimized;
+  const edge = $("rune-edge") as HTMLButtonElement | null;
+  if (edge) edge.hidden = !dockMinimized;
+  document.body.classList.toggle("rune-dock-minimized", dockMinimized);
+}
+
+function closeDockMenus() {
+  for (const id of ["permissions-menu", "skills-menu"] as const) {
+    const menu = $(id);
+    if (menu) menu.hidden = true;
+  }
+  const permBtn = $("rune-permissions");
+  const skillsBtn = $("rune-skills");
+  if (permBtn) permBtn.setAttribute("aria-expanded", "false");
+  if (skillsBtn) skillsBtn.setAttribute("aria-expanded", "false");
+}
+
+function toggleDockMenu(menuId: "permissions-menu" | "skills-menu", buttonId: string) {
+  const menu = $(menuId);
+  const btn = $(buttonId);
+  if (!menu || !btn) return;
+  const willOpen = menu.hidden;
+  closeDockMenus();
+  if (willOpen) {
+    menu.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+  }
+}
+
+function syncPermissionControls() {
+  const readOnly = $("perm-read-only") as HTMLInputElement | null;
+  const autoApprove = $("perm-auto-approve") as HTMLInputElement | null;
+  const fullData = $("perm-full-data") as HTMLInputElement | null;
+  if (readOnly) readOnly.checked = runePermissions.readOnly;
+  if (autoApprove) autoApprove.checked = runePermissions.autoApprove;
+  if (fullData) fullData.checked = runePermissions.fullDataAccess;
+  for (const [id, on] of [
+    ["perm-read-only", runePermissions.readOnly],
+    ["perm-auto-approve", runePermissions.autoApprove],
+    ["perm-full-data", runePermissions.fullDataAccess],
+  ] as const) {
+    const label = $(id)?.closest(".dock-menu-item");
+    if (label) label.setAttribute("aria-checked", on ? "true" : "false");
+  }
+  renderCurrentResult();
+}
+
+function getRunePermissions() {
+  return { ...runePermissions };
+}
+
+function setRunePermissions(partial: Partial<typeof runePermissions>) {
+  if (typeof partial.readOnly === "boolean") runePermissions.readOnly = partial.readOnly;
+  if (typeof partial.autoApprove === "boolean") runePermissions.autoApprove = partial.autoApprove;
+  if (typeof partial.fullDataAccess === "boolean") runePermissions.fullDataAccess = partial.fullDataAccess;
+  syncPermissionControls();
+  return getRunePermissions();
+}
+
+function minimizeDock() {
+  if (dockMinimized) return;
+  if (takeover) exitTakeover();
+  closeDockMenus();
+  dockMinimized = true;
+  syncExpandControl();
+  setStatus("Rune minimized — click him to restore");
+  setPose("idle");
+  document.dispatchEvent(new CustomEvent("rune:dock-minimized", { detail: { minimized: true } }));
+}
+
+function restoreDock() {
+  if (!dockMinimized) return;
+  dockMinimized = false;
+  syncExpandControl();
+  applyDockWidth(dockWidthPct);
+  setStatus("Chat with Rune");
+  setPose("idle");
+  ($("input") as HTMLTextAreaElement | null)?.focus();
+  document.dispatchEvent(new CustomEvent("rune:dock-minimized", { detail: { minimized: false } }));
 }
 
 function enterTakeover() {
   if (takeover) return;
+  if (dockMinimized) restoreDock();
   lastStageBeforeTakeover = current;
   takeover = true;
   document.body.classList.add("rune-takeover-active");
@@ -1190,9 +1281,25 @@ function refreshCodeStandards(formula?: string) {
 function updateCodeResultStubs(calcId: string | null) {
   const stub = (calcId && CODE_RESULT_STUBS[calcId]) || { prev: "—", curr: "—" };
   const prev = $("code-result-prev");
-  const curr = $("code-result-curr");
   if (prev) prev.textContent = stub.prev;
-  if (curr) curr.textContent = stub.curr;
+  renderCurrentResult();
+}
+
+/** Current Result needs model data — refuse to fake it without Full data access. */
+function renderCurrentResult() {
+  const curr = $("code-result-curr");
+  const hint = $("code-result-curr-hint");
+  if (!curr) return;
+  if (!runePermissions.fullDataAccess) {
+    curr.textContent = FULL_DATA_REQUIRED_MSG;
+    curr.classList.add("is-gated");
+    if (hint) hint.textContent = "Needs Full data access to evaluate";
+    return;
+  }
+  const stub = (openCodeCalcId && CODE_RESULT_STUBS[openCodeCalcId]) || null;
+  curr.textContent = stub ? stub.curr : "—";
+  curr.classList.remove("is-gated");
+  if (hint) hint.textContent = "Demo stub — refresh to re-stamp (Full data access on)";
 }
 
 /** Demo: refresh Current Result only — never runs on formula edit. */
@@ -1200,6 +1307,17 @@ function refreshCurrentResult() {
   const curr = $("code-result-curr");
   const btn = $("code-result-refresh");
   if (!curr) return;
+  if (!runePermissions.fullDataAccess) {
+    renderCurrentResult();
+    if (btn) {
+      btn.classList.remove("is-spinning");
+      void (btn as HTMLElement).offsetWidth;
+      btn.classList.add("is-spinning");
+    }
+    setStatus("Full data access required for Current Result");
+    setPose("idle");
+    return;
+  }
   const base =
     (openCodeCalcId && CODE_RESULT_STUBS[openCodeCalcId]?.curr) ||
     curr.textContent ||
@@ -1212,10 +1330,10 @@ function refreshCurrentResult() {
     second: "2-digit",
   });
   const next = base === "—" ? "—" : base.replace(/\s*·\s*\d{2}:\d{2}:\d{2}$/, "") + " · " + stamp;
-  curr.textContent = next;
   if (openCodeCalcId && CODE_RESULT_STUBS[openCodeCalcId]) {
     CODE_RESULT_STUBS[openCodeCalcId].curr = next;
   }
+  renderCurrentResult();
   if (btn) {
     btn.classList.remove("is-spinning");
     void (btn as HTMLElement).offsetWidth;
@@ -1554,11 +1672,43 @@ function wireChrome() {
     });
   });
 
-  $("rune-expand")?.addEventListener("click", () => {
-    if (takeover) exitTakeover();
-    else enterTakeover();
-  });
+  $("rune-expand")?.addEventListener("click", () => enterTakeover());
+  $("rune-minimize")?.addEventListener("click", () => minimizeDock());
+  $("rune-edge")?.addEventListener("click", () => restoreDock());
   $("new-chat")?.addEventListener("click", newChat);
+  $("rune-permissions")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleDockMenu("permissions-menu", "rune-permissions");
+  });
+  $("rune-skills")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleDockMenu("skills-menu", "rune-skills");
+  });
+  $("perm-read-only")?.addEventListener("change", (e) => {
+    runePermissions.readOnly = !!(e.target as HTMLInputElement).checked;
+    syncPermissionControls();
+    setStatus(runePermissions.readOnly ? "Read only on" : "Read only off");
+  });
+  $("perm-auto-approve")?.addEventListener("change", (e) => {
+    runePermissions.autoApprove = !!(e.target as HTMLInputElement).checked;
+    syncPermissionControls();
+    setStatus(runePermissions.autoApprove ? "Auto approve on" : "Auto approve off");
+  });
+  $("perm-full-data")?.addEventListener("change", (e) => {
+    runePermissions.fullDataAccess = !!(e.target as HTMLInputElement).checked;
+    syncPermissionControls();
+    setStatus(
+      runePermissions.fullDataAccess
+        ? "Full data access on — DAX query / Trace avenues allowed (demo)"
+        : "Full data access off — data avenues blocked",
+    );
+  });
+  $("permissions-menu")?.addEventListener("click", (e) => e.stopPropagation());
+  $("skills-menu")?.addEventListener("click", (e) => e.stopPropagation());
+  document.addEventListener("click", () => closeDockMenus());
+  syncPermissionControls();
+  syncExpandControl();
+
   $("open-settings")?.addEventListener("click", openSettings);
   $("settings-close")?.addEventListener("click", closeSettings);
   $("settings-done")?.addEventListener("click", closeSettings);
@@ -1584,8 +1734,13 @@ function wireChrome() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      closeDockMenus();
       if (takeover) {
         exitTakeover();
+        return;
+      }
+      if (dockMinimized) {
+        restoreDock();
         return;
       }
       closeSettings();
@@ -1635,6 +1790,11 @@ const workbench = {
   proposeStage: (id: string, reason?: string) => (isStage(id) ? proposeStage(id, reason) : false),
   enterTakeover,
   exitTakeover,
+  minimizeDock,
+  restoreDock,
+  isDockMinimized: () => dockMinimized,
+  getRunePermissions,
+  setRunePermissions,
   newChat,
   launchSession: (projectId?: string) => launchSession(projectId),
   markLoadReady,

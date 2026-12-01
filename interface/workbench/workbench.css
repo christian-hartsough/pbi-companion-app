@@ -487,14 +487,23 @@ body.rune-takeover-active .dock-resize {
   justify-content: center;
   gap: 2px;
   min-width: 0;
-  flex: 1;
+  flex: 0 1 auto;
 }
 .dock-sub {
   font-size: 12px;
   margin: 0;
 }
-.dock-head #new-chat,
-.dock-head #rune-expand {
+.dock-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+  min-width: 0;
+}
+.dock-actions > button,
+.dock-menu-wrap > button {
   font: inherit;
   font-size: 12px;
   padding: 5px 10px;
@@ -505,26 +514,122 @@ body.rune-takeover-active .dock-resize {
   cursor: pointer;
   flex-shrink: 0;
 }
-.dock-head #new-chat:hover,
-.dock-head #rune-expand:hover {
+.dock-actions > button:hover,
+.dock-menu-wrap > button:hover,
+.dock-actions > button[aria-expanded="true"],
+.dock-menu-wrap > button[aria-expanded="true"] {
   border-color: var(--rune-accent);
 }
-.dock-head #rune-expand {
-  margin-left: 0;
-}
-.dock-head #new-chat[hidden] {
+.dock-actions #new-chat[hidden],
+.dock-actions #rune-expand[hidden],
+.dock-actions #rune-minimize[hidden] {
   display: none !important;
 }
-/* Keep Expand / Minimize as the rightmost dock control */
-.dock-head #rune-expand {
-  order: 5;
+.dock-menu-wrap {
+  position: relative;
 }
-.dock-head #new-chat {
-  order: 4;
-  margin-left: auto;
+.dock-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  min-width: 220px;
+  max-width: min(280px, 70vw);
+  padding: 8px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-panel);
+  box-shadow: 0 10px 28px rgba(15, 35, 55, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
-.dock-head #new-chat[hidden] + #rune-expand {
-  margin-left: auto;
+.dock-menu[hidden] {
+  display: none !important;
+}
+.dock-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--rune-ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.dock-menu-item:hover:not(:disabled) {
+  background: var(--rune-accent-soft);
+}
+.dock-menu-item:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+.dock-menu-item input {
+  margin: 0;
+  accent-color: var(--rune-accent-strong);
+}
+.dock-menu-note {
+  margin: 4px 2px 2px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+body.rune-dock-minimized .rune-chat,
+body.rune-dock-minimized .dock-resize {
+  display: none !important;
+}
+.rune-edge {
+  position: fixed;
+  top: calc(var(--rune-band-height) + 18px);
+  left: 8px;
+  z-index: 45;
+  width: 58px;
+  height: 66px;
+  padding: 4px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 120% at 30% 20%, var(--rune-accent-soft) 0%, transparent 55%),
+    var(--rune-panel);
+  box-shadow: 0 8px 22px rgba(15, 35, 55, 0.14);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rune-edge[hidden] {
+  display: none !important;
+}
+.rune-edge img {
+  width: 48px;
+  height: auto;
+  display: block;
+  pointer-events: none;
+}
+.rune-edge:hover,
+.rune-edge:focus-visible {
+  border-color: var(--rune-accent);
+  outline: none;
+  transform: translateY(-1px);
+}
+.preview-box.is-gated {
+  color: var(--rune-ink-muted, #5a6b7a);
+  font-size: 13px;
+  line-height: 1.35;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 6px,
+      rgba(43, 159, 212, 0.05) 6px,
+      rgba(43, 159, 212, 0.05) 12px
+    ),
+    var(--rune-panel);
 }
 
 /* Full-screen chat / brainstorm over stages; band stays above */

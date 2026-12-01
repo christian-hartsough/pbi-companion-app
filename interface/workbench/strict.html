@@ -85,8 +85,38 @@
       <div class="dock-presence">
         <span class="dock-sub muted">Ask away</span>
       </div>
-      <button type="button" id="new-chat" hidden>New chat</button>
-      <button type="button" id="rune-expand" aria-pressed="false" title="Expand chat">Expand</button>
+      <div class="dock-actions">
+        <div class="dock-menu-wrap" id="permissions-wrap">
+          <button type="button" id="rune-permissions" aria-haspopup="menu" aria-expanded="false" title="Permissions">Permissions</button>
+          <div class="dock-menu" id="permissions-menu" role="menu" hidden>
+            <label class="dock-menu-item" role="menuitemcheckbox" aria-checked="true">
+              <input type="checkbox" id="perm-read-only" checked>
+              <span>Read only</span>
+            </label>
+            <label class="dock-menu-item" role="menuitemcheckbox" aria-checked="false">
+              <input type="checkbox" id="perm-auto-approve">
+              <span>Auto approve</span>
+            </label>
+            <label class="dock-menu-item" role="menuitemcheckbox" aria-checked="false">
+              <input type="checkbox" id="perm-full-data">
+              <span>Full data access</span>
+            </label>
+            <p class="dock-menu-note muted">Default: DAX query and Trace ops stay blocked until Full data access is on.</p>
+          </div>
+        </div>
+        <div class="dock-menu-wrap" id="skills-wrap">
+          <button type="button" id="rune-skills" aria-haspopup="menu" aria-expanded="false" title="Skills">Skills</button>
+          <div class="dock-menu" id="skills-menu" role="menu" hidden>
+            <button type="button" class="dock-menu-item" role="menuitem" data-skill-stub="dax-rewrite" disabled>DAX rewrite <span class="muted">stub</span></button>
+            <button type="button" class="dock-menu-item" role="menuitem" data-skill-stub="model-explain" disabled>Model explain <span class="muted">stub</span></button>
+            <button type="button" class="dock-menu-item" role="menuitem" data-skill-stub="standards-check" disabled>Standards check <span class="muted">stub</span></button>
+            <p class="dock-menu-note muted">Placeholder list — wiring comes later.</p>
+          </div>
+        </div>
+        <button type="button" id="new-chat" hidden>New chat</button>
+        <button type="button" id="rune-expand" aria-pressed="false" title="Expand chat">Expand</button>
+        <button type="button" id="rune-minimize" title="Minimize chat to the left edge">Minimize</button>
+      </div>
     </div>
     <main id="log" class="thread" aria-live="polite">
       <div class="bubble assistant">Rune online. Launch a session to begin.</div>
@@ -98,6 +128,9 @@
       <button id="finish" type="button" hidden>Finish</button>
     </footer>
   </section>
+  <button type="button" id="rune-edge" class="rune-edge" hidden title="Restore Rune chat" aria-label="Restore Rune chat">
+    <img src="rune-mascot-dock.png" width="48" height="56" alt="">
+  </button>
   <div
     class="dock-resize"
     id="dock-resize"
@@ -239,8 +272,8 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
                     </svg>
                   </button>
                 </div>
-                <p class="muted">Stub — refresh to re-evaluate</p>
-                <div class="stub-panel preview-box" id="code-result-curr">$1,248,310</div>
+                <p class="muted" id="code-result-curr-hint">Needs Full data access to evaluate</p>
+                <div class="stub-panel preview-box is-gated" id="code-result-curr">Full data access required</div>
               </div>
             </div>
           </div>

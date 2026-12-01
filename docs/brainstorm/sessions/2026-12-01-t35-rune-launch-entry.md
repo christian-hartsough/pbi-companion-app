@@ -17,6 +17,7 @@
 - Left dock header drops the redundant “Rune” label (app title stays top-left); mascot + Ask away + Expand remain.
 - **Code stage:** selected-calc full name as editor title; New Calc / Apply (New Calc prompts via Rune chat); copy / undo / redo + Standards chip; Calculations/Compare dock; Previous|Current results.
 - **Rune → formula box (demo):** public `window.workbench` APIs `getCodeDraft`, `setCodeDraft`, `selectCodeRange`, `highlightCodeText`, `applyCodeCalc`. Offline/demo chat intercepts “rewrite to SUMX”, “highlight the SUM”, “apply”, and `set formula to …` before `api.send`. `setCodeDraft` records undo history like typed edits. Evidence: store media `workbench-code-stage-v7.png`.
+- **Rune dock chrome:** Permissions + Skills menus; Minimize → floating left-edge Rune (click restores); Full data access defaults off and gates Current Result (no fake live data). Evidence: `workbench-rune-permissions-v1.png`, `workbench-rune-minimized-v1.png`.
 
 ## Out of scope
 

@@ -130,6 +130,12 @@ def test_workbench_names_rune_and_stages():
     assert "setCodeDraft" in ts and "selectCodeRange" in ts and "highlightCodeText" in ts
     assert "tryDemoFormulaChat" in ts
     assert "getCodeDraft," in ts or "getCodeDraft:" in ts or "getCodeDraft" in ts
+    assert "minimizeDock" in ts and "restoreDock" in ts and "rune-dock-minimized" in css
+    assert "getRunePermissions" in ts and "fullDataAccess" in ts
+    assert "FULL_DATA_REQUIRED_MSG" in ts and "renderCurrentResult" in ts
+    assert 'id="rune-permissions"' in html and 'id="rune-skills"' in html
+    assert 'id="rune-minimize"' in html and 'id="rune-edge"' in html
+    assert "Read only" in html and "Auto approve" in html and "Full data access" in html
     assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
     assert "Hands-on" not in ts or 'mode.textContent' not in ts
     # Expanded stage click minimizes onto that stage
