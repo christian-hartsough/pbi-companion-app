@@ -684,7 +684,12 @@ body.rune-takeover-active .composer {
   font-size: 12px;
   color: var(--rune-ink-muted);
 }
-.code-copy {
+.code-editor-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.code-tool {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -697,9 +702,41 @@ body.rune-takeover-active .composer {
   color: var(--rune-ink-muted);
   cursor: pointer;
 }
-.code-copy:hover {
+.code-tool:hover:not(:disabled) {
   border-color: var(--rune-accent);
   color: var(--rune-accent-strong);
+}
+.code-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.code-standards {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 2px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  box-sizing: border-box;
+  position: relative;
+}
+.code-standards::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.code-standards.is-good {
+  color: #1f8a4c;
+}
+.code-standards.is-warning {
+  color: #c47f00;
+}
+.code-standards.is-bad {
+  color: #c0392b;
 }
 .code-editor-pane textarea {
   flex: 1;
@@ -717,6 +754,14 @@ body.rune-takeover-active .composer {
   border-top: 1px solid var(--rune-hairline);
   background: var(--rune-panel);
   flex-shrink: 0;
+}
+.code-result-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+}
+.code-result-split .code-stub-block + .code-stub-block {
+  border-left: 1px solid var(--rune-hairline);
 }
 .code-stub-block {
   padding: 8px 14px 10px;

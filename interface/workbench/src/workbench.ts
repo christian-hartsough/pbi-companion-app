@@ -913,7 +913,23 @@ const CODE_CALCS: CodeCalc[] = [
   },
 ];
 
+const CODE_RESULT_STUBS: Record<string, { prev: string; curr: string }> = {
+  "sales-amount": { prev: "$1,248,310", curr: "$1,248,310" },
+  "cost-amount": { prev: "$812,044", curr: "$812,044" },
+  "margin-pct": { prev: "34.9%", curr: "34.9%" },
+  "order-count": { prev: "18,442", curr: "18,442" },
+  "fact-margin": { prev: "$42.15", curr: "$42.15" },
+  "dim-date-year": { prev: "2024", curr: "2024" },
+  "dim-product-brand": { prev: "Contoso", curr: "Contoso" },
+};
+
+type StandardsTone = "good" | "warning" | "bad";
+
 let openCodeCalcId: string | null = "sales-amount";
+let codeHistory: string[] = [];
+let codeHistoryIndex = -1;
+let codeHistoryQuiet = false;
+let codeHistoryTimer: number | null = null;
 
 function copyCodeDraft() {
   const draft = $("code-draft") as HTMLTextAreaElement | null;
@@ -929,6 +945,104 @@ function copyCodeDraft() {
     draft.select();
     setStatus("Select and copy (clipboard API unavailable on file://)");
   }
+}
+
+function syncCodeHistoryButtons() {
+  const undo = $("code-undo") as HTMLButtonElement | null;
+  const redo = $("code-redo") as HTMLButtonElement | null;
+  if (undo) undo.disabled = codeHistoryIndex <= 0;
+  if (redo) redo.disabled = codeHistoryIndex < 0 || codeHistoryIndex >= codeHistory.length - 1;
+}
+
+function setCodeDraftValue(value: string, recordHistory: boolean) {
+  const draft = $("code-draft") as HTMLTextAreaElement | null;
+  if (!draft) return;
+  codeHistoryQuiet = true;
+  draft.value = value;
+  codeHistoryQuiet = false;
+  if (recordHistory) pushCodeHistory(value);
+  refreshCodeStandards(value);
+  syncCodeHistoryButtons();
+}
+
+function pushCodeHistory(value: string) {
+  if (codeHistoryIndex >= 0 && codeHistory[codeHistoryIndex] === value) {
+    syncCodeHistoryButtons();
+    return;
+  }
+  codeHistory = codeHistory.slice(0, codeHistoryIndex + 1);
+  codeHistory.push(value);
+  if (codeHistory.length > 40) {
+    codeHistory = codeHistory.slice(codeHistory.length - 40);
+  }
+  codeHistoryIndex = codeHistory.length - 1;
+  syncCodeHistoryButtons();
+}
+
+function undoCodeDraft() {
+  if (codeHistoryIndex <= 0) return;
+  codeHistoryIndex -= 1;
+  setCodeDraftValue(codeHistory[codeHistoryIndex], false);
+  setStatus("Undo");
+}
+
+function redoCodeDraft() {
+  if (codeHistoryIndex >= codeHistory.length - 1) return;
+  codeHistoryIndex += 1;
+  setCodeDraftValue(codeHistory[codeHistoryIndex], false);
+  setStatus("Redo");
+}
+
+/** Demo Contoso Standards score for the open formula. */
+function scoreCodeStandards(formula: string): { tone: StandardsTone; detail: string } {
+  const text = formula.trim();
+  if (!text) return { tone: "bad", detail: "Empty formula" };
+  let score = 0;
+  const notes: string[] = [];
+  if (/=/.test(text)) {
+    score += 1;
+  } else {
+    notes.push("missing name =");
+  }
+  if (/'[A-Za-z][^']*'\[[^\]]+\]/.test(text) || /\[[^\]]+\]/.test(text)) {
+    score += 1;
+  } else {
+    notes.push("no field refs");
+  }
+  if (/\//.test(text) && !/DIVIDE\s*\(/i.test(text)) {
+    score -= 1;
+    notes.push("prefer DIVIDE");
+  }
+  if (/DIVIDE\s*\(/i.test(text) || /SUM(?:X)?\s*\(/i.test(text) || /DISTINCTCOUNT\s*\(/i.test(text)) {
+    score += 1;
+  }
+  if (/\bEVALUATE\b/i.test(text) || /\bDEFINE\b/i.test(text)) {
+    score -= 2;
+    notes.push("query script in measure box");
+  }
+  if (score >= 2) return { tone: "good", detail: notes[0] || "follows Contoso Code standards" };
+  if (score >= 0) return { tone: "warning", detail: notes[0] || "review against Standards" };
+  return { tone: "bad", detail: notes[0] || "fails Contoso Code standards" };
+}
+
+function refreshCodeStandards(formula?: string) {
+  const draft = $("code-draft") as HTMLTextAreaElement | null;
+  const badge = $("code-standards");
+  if (!badge) return;
+  const scored = scoreCodeStandards(formula ?? draft?.value ?? "");
+  badge.classList.remove("is-good", "is-warning", "is-bad");
+  badge.classList.add("is-" + scored.tone);
+  const label = "Standards: " + scored.tone + " — " + scored.detail;
+  badge.title = label;
+  badge.setAttribute("aria-label", label);
+}
+
+function updateCodeResultStubs(calcId: string | null) {
+  const stub = (calcId && CODE_RESULT_STUBS[calcId]) || { prev: "—", curr: "—" };
+  const prev = $("code-result-prev");
+  const curr = $("code-result-curr");
+  if (prev) prev.textContent = stub.prev;
+  if (curr) curr.textContent = stub.curr;
 }
 
 function insertAtCursor(textarea: HTMLTextAreaElement, text: string) {
@@ -947,12 +1061,13 @@ function openCodeCalc(id: string) {
   const draft = $("code-draft") as HTMLTextAreaElement | null;
   if (!calc || !draft) return;
   openCodeCalcId = id;
-  draft.value = calc.formula;
+  setCodeDraftValue(calc.formula, true);
   draft.focus();
   draft.setSelectionRange(draft.value.length, draft.value.length);
   document.querySelectorAll<HTMLElement>(".code-calc-item[data-calc]").forEach((row) => {
     row.classList.toggle("is-open", row.getAttribute("data-calc") === id);
   });
+  updateCodeResultStubs(id);
   setStatus("Opened " + calc.name);
 }
 
@@ -961,6 +1076,8 @@ function refCodeCalc(id: string) {
   const draft = $("code-draft") as HTMLTextAreaElement | null;
   if (!calc || !draft) return;
   insertAtCursor(draft, calc.ref);
+  pushCodeHistory(draft.value);
+  refreshCodeStandards(draft.value);
   setStatus("Inserted " + calc.ref);
 }
 
@@ -1019,7 +1136,25 @@ function selectCodeDockTab(tab: CodeDockTab) {
 function wireCodeStage() {
   renderCodeCalcs();
 
+  const draft = $("code-draft") as HTMLTextAreaElement | null;
+  if (draft) {
+    pushCodeHistory(draft.value);
+    refreshCodeStandards(draft.value);
+    updateCodeResultStubs(openCodeCalcId);
+    draft.addEventListener("input", () => {
+      if (codeHistoryQuiet) return;
+      refreshCodeStandards(draft.value);
+      if (codeHistoryTimer != null) window.clearTimeout(codeHistoryTimer);
+      codeHistoryTimer = window.setTimeout(() => {
+        pushCodeHistory(draft.value);
+        codeHistoryTimer = null;
+      }, 280);
+    });
+  }
+
   $("code-copy")?.addEventListener("click", () => copyCodeDraft());
+  $("code-undo")?.addEventListener("click", () => undoCodeDraft());
+  $("code-redo")?.addEventListener("click", () => redoCodeDraft());
 
   const search = $("code-calc-search") as HTMLInputElement | null;
   search?.addEventListener("input", () => filterCodeCalcs(search.value));
