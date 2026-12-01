@@ -87,7 +87,11 @@
   <!-- Shared chat: compact under band, or Rune takeover overlay over stages -->
   <section class="rune-chat" id="rune-chat" aria-label="Conversation with Rune">
     <div class="takeover-bar" hidden>
-      <span class="takeover-label">Chat / brainstorm</span>
+      <img class="takeover-mascot" src="rune-mascot-greet.png" width="72" height="66" alt="">
+      <div class="takeover-presence">
+        <span class="takeover-label">Chat with Rune</span>
+        <span class="takeover-sub muted">Data sorcerer on duty — ask away</span>
+      </div>
       <button type="button" id="close-takeover">Back to stage</button>
     </div>
     <section id="instructions" hidden>
@@ -99,7 +103,7 @@
       </ol>
     </section>
     <main id="log" class="thread" aria-live="polite">
-      <div class="bubble assistant">Hi — I&rsquo;m Rune. I stay on top while you work. Use Talk to Rune for full-screen brainstorm; New chat clears this log.</div>
+      <div class="bubble assistant">Rune online. Launch a session to begin.</div>
     </main>
     <footer class="composer">
       <textarea id="input" rows="2" placeholder="Talk to Rune, then press Enter"></textarea>

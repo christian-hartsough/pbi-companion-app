@@ -419,16 +419,35 @@ body.launch-boot {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 16px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--rune-hairline);
-  background: var(--rune-panel);
+  background:
+    radial-gradient(80% 120% at 0% 50%, var(--rune-accent-soft) 0%, transparent 55%),
+    var(--rune-panel);
   flex-shrink: 0;
 }
 .takeover-bar[hidden] { display: none !important; }
+.takeover-mascot {
+  width: 72px;
+  height: auto;
+  flex-shrink: 0;
+  display: block;
+}
+.takeover-presence {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
 .takeover-label {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--rune-ink);
+  letter-spacing: 0.01em;
+}
+.takeover-sub {
+  font-size: 12px;
+  margin: 0;
 }
 .takeover-bar button {
   margin-left: auto;
@@ -466,6 +485,26 @@ body.rune-takeover-active #rune-takeover {
   border-color: var(--rune-accent);
   background: var(--rune-accent-soft);
   font-weight: 600;
+}
+body.rune-takeover-active .rune-expression {
+  width: 44px;
+  height: 44px;
+  border-color: var(--rune-accent);
+  box-shadow: 0 0 0 3px var(--rune-accent-soft);
+}
+body.rune-takeover-active .rune-expression .rune-face {
+  width: 34px;
+  height: 34px;
+}
+body.rune-takeover-active .thread {
+  padding: 16px 20px;
+}
+body.rune-takeover-active .bubble.assistant {
+  border-color: var(--rune-accent);
+  box-shadow: 0 4px 14px rgba(43, 159, 212, 0.08);
+}
+body.rune-takeover-active .composer {
+  padding: 12px 20px 14px;
 }
 #instructions {
   margin: 8px 16px 0;

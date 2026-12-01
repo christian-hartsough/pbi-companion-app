@@ -99,6 +99,16 @@ def test_workbench_launch_entry_scaffold():
     assert "discoverOpenProjects" in ts
     assert "list_open_projects" in ts  # bridge hook name
     assert "launchSession" in ts and "markLoadReady" in ts
+    assert "enterTakeover" in ts
+    assert "sessionOpenerFor" in ts or "SESSION_OPENER" in ts
+    # Launch session must open full-size Rune chat (takeover), not Standards-first only
+    launch_fn = ts.split("function launchSession", 1)[1].split("function markLoadReady", 1)[0]
+    assert "enterTakeover()" in launch_fn
+    persona = (REPO / "docs" / "rune-persona.md").read_text(encoding="utf-8")
+    assert "session-opener:begin" in persona and "session-opener:end" in persona
+    assert "System Persona: Rune" in persona
+    assert (WORKBENCH_SRC / "src" / "session-opener.generated.ts").is_file()
+    assert 'class="takeover-mascot"' in html
     from shell.workbench import DEMO_OPEN_PROJECTS, workbench_functions, workbench_page_config
     from shell.chat import ChatApp, parse_args
     from shell.reporter import Reporter

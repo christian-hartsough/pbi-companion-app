@@ -1,5 +1,8 @@
 // Workbench shell: launch entry → Rune band + stages + takeover (ADR-0006 IIFE).
-// Launch: splash only if load ≥ threshold; then Rune greeting + open projects → session.
+// Launch: splash only if load ≥ threshold; then Rune greeting + open projects →
+// Launch session opens full-size Rune takeover with persona opener (docs/rune-persona.md).
+
+import { SESSION_OPENER } from "./session-opener.generated";
 
 type StageId = "standards" | "model" | "code" | "history" | "canvas" | "health";
 type PoseId = "idle" | "casting" | "celebrating" | "busy";
@@ -21,8 +24,6 @@ const STAGE_LABELS: Record<StageId, string> = {
   canvas: "Canvas",
   health: "Health",
 };
-const WELCOME =
-  "Hi — I'm Rune. I stay on top while you work. Use Talk to Rune for full-screen brainstorm; New chat clears this log.";
 const STAGE_MS = 200;
 /** Show the hover splash only when readiness takes at least this long. */
 const DEFAULT_SPLASH_MS = 5000;
@@ -165,6 +166,12 @@ function proposeStage(id: StageId, reason?: string): boolean {
   return true;
 }
 
+function sessionOpenerFor(project: OpenProject | null): string {
+  const base = SESSION_OPENER;
+  if (!project) return base;
+  return base + " (" + project.name + " is open.)";
+}
+
 function enterTakeover() {
   if (takeover) return;
   lastStageBeforeTakeover = current;
@@ -174,7 +181,7 @@ function enterTakeover() {
   if (bar) bar.hidden = false;
   const btn = $("rune-takeover");
   if (btn) btn.setAttribute("aria-pressed", "true");
-  setStatus("Chat / brainstorm");
+  setStatus("Chat with Rune");
   setPose("idle");
   ($("input") as HTMLTextAreaElement | null)?.focus();
   document.dispatchEvent(new CustomEvent("rune:takeover", { detail: { active: true } }));
@@ -217,10 +224,11 @@ function appendBubble(role: "user" | "assistant", text: string) {
 function newChat() {
   const log = $("log");
   if (!log) return;
+  const project = openProjects.find((p) => p.id === selectedProjectId) || null;
   log.replaceChildren();
-  appendBubble("assistant", WELCOME);
+  appendBubble("assistant", sessionOpenerFor(project));
   setPose("idle");
-  setStatus(takeover ? "New chat · brainstorm" : "New chat");
+  setStatus(takeover ? "New chat · with Rune" : "New chat");
   document.dispatchEvent(new CustomEvent("rune:new-chat"));
 }
 
@@ -406,17 +414,16 @@ function launchSession(projectId?: string): boolean {
   const log = $("log");
   if (log) {
     log.replaceChildren();
-    appendBubble(
-      "assistant",
-      "Session open on " + project.name + ". " + WELCOME,
-    );
+    appendBubble("assistant", sessionOpenerFor(project));
   }
+  // Owner-locked: Launch session opens full-size Rune chat (takeover), not Standards-first.
+  enterTakeover();
   setStatus("Session · " + project.name);
   setPose("celebrating");
   window.setTimeout(() => setPose("idle"), 900);
   document.dispatchEvent(
     new CustomEvent("rune:session-launched", {
-      detail: { project },
+      detail: { project, takeover: true },
     }),
   );
   return true;
@@ -465,12 +472,12 @@ function wireLocalChat() {
           if (reply && reply.ok === false) {
             appendBubble("assistant", "Not sent: " + (reply.reason || "refused"));
             setPose("idle");
-            setStatus(takeover ? "Chat / brainstorm" : "Ready.");
+            setStatus(takeover ? "Chat with Rune" : "Ready.");
           }
         },
         () => {
           setPose("idle");
-          setStatus(takeover ? "Chat / brainstorm" : "Ready.");
+          setStatus(takeover ? "Chat with Rune" : "Ready.");
         },
       );
       return;
@@ -481,7 +488,7 @@ function wireLocalChat() {
         "Scaffold reply (offline page). Launch with python -m shell.workbench --demo for the bridge.",
       );
       setPose("idle");
-      setStatus(takeover ? "Chat / brainstorm" : "Ready.");
+      setStatus(takeover ? "Chat with Rune" : "Ready.");
     }, 350);
   }
 

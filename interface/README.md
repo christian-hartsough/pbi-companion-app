@@ -16,7 +16,7 @@ Output lands in `dist/` (gitignored). Classic scripts only: no ES modules at run
 |---|---|
 | `dist/chat/` | `chat/` — marked 18.2.0 and DOMPurify 3.4.18 |
 | `dist/editor/` | `editor/` — Monaco 0.57.0 with a Blob worker |
-| `dist/workbench/` | `workbench/` — launch splash (≥5s) + Rune greeting + open-project pick, then band (= chat, takeover) + stages Standards → Model → Code → History → Canvas → Health |
+| `dist/workbench/` | `workbench/` — launch splash (≥5s) + Rune greeting + open-project pick; **Launch session** opens full Rune takeover chat (persona opener from [`docs/rune-persona.md`](../docs/rune-persona.md)), then band + stages |
 | `dist/*/tokens.css` | `shared/tokens.css` — Rune palette variables |
 
 ## Rules that stay here
