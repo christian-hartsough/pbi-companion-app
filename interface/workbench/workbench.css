@@ -641,23 +641,19 @@ body.rune-takeover-active .composer {
 .stage {
   position: absolute;
   inset: 0;
-  display: flex;
+  display: none; /* inactive stages must not paint; do not fight [hidden] with flex */
   flex-direction: column;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity var(--rune-stage-ms) ease, visibility var(--rune-stage-ms) ease;
   background: var(--rune-canvas);
   padding: 0;
+  z-index: 0;
 }
 .stage.is-active {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
+  display: flex;
   z-index: 1;
 }
-@media (prefers-reduced-motion: reduce) {
-  .stage { transition: none; }
+/* Author display:flex rules must not resurrect a [hidden] stage */
+.stage[hidden] {
+  display: none !important;
 }
 
 /* Code stage */

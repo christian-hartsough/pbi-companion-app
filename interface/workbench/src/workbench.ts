@@ -179,26 +179,18 @@ function switchStage(id: StageId, opts?: { force?: boolean }): boolean {
   hidePropose();
   pendingPropose = null;
 
+  if (from && from !== to) {
+    from.classList.remove("is-active");
+    from.setAttribute("hidden", "");
+  }
   to.removeAttribute("hidden");
-  void to.offsetWidth;
-  if (from && from !== to) from.classList.remove("is-active");
   to.classList.add("is-active");
   applyNav(id);
   current = id;
   lastStageBeforeTakeover = id;
   setStatus("Stage: " + labelOf(id));
-
-  const done = () => {
-    if (from && from !== to) from.setAttribute("hidden", "");
-    switching = false;
-    document.dispatchEvent(new CustomEvent("rune:stage", { detail: { stage: id } }));
-  };
-
-  if (reduceMotion || !from || from === to) {
-    done();
-    return true;
-  }
-  window.setTimeout(done, STAGE_MS);
+  switching = false;
+  document.dispatchEvent(new CustomEvent("rune:stage", { detail: { stage: id } }));
   return true;
 }
 

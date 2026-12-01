@@ -93,6 +93,8 @@ def test_workbench_names_rune_and_stages():
     assert "DOCK_MIN_PCT" not in css
     assert "body.rune-takeover-active .stage-nav" not in css  # tabs stay clickable when expanded
     assert ".standards-section-nav" in css and ".standards-editor" in css
+    assert ".stage[hidden]" in css and "display: none !important" in css  # stages must hard-hide
+    assert "visibility: hidden" not in css.split(".stage {", 1)[1].split(".stage.is-active", 1)[0]
     assert (REPO / "interface" / "shared" / "rune-mascot-dock.png").is_file()
     ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
     assert "enterTakeover" in ts and "exitTakeover" in ts and "newChat" in ts
