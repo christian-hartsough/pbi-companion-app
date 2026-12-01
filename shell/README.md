@@ -4,7 +4,7 @@ The product window (T-31, [ADR-0006](../docs/adr/0006-window-shell-and-chat-page
 
 ```text
 python -m shell --demo              # offline stand-in Claude + Contoso fake (chat page)
-python -m shell.workbench --demo    # Rune workbench: band + Chat/Model/Health/History stages
+python -m shell.workbench --demo    # Rune workbench: band (= chat) + Code/Canvas/Model/Health/History/Standards
 python -m shell --profile endpoint.json                  # real Claude + Contoso fake Power BI (default)
 python -m shell --profile endpoint.json --pbi real --file "Throwaway Model"
 python -m shell --demo --data-root %LOCALAPPDATA%\PBICompanion --file-key contoso-demo

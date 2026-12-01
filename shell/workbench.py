@@ -1,6 +1,6 @@
-"""Workbench window: Rune band + stage host (Chat / Model / Health / History).
+"""Workbench window: Rune band (= chat) + stages Code/Canvas/Model/Health/History/Standards.
 
-T-34 scaffold. Reuses the chat session and expose surface; the page adds
+T-34 scaffold (row 58). Reuses the chat session and expose surface; the page adds
 window.workbench / window.runeWorkbench for human and agent stage switches.
 Standalone chat (`python -m shell`) and editor (`python -m shell.editor`) stay.
 """

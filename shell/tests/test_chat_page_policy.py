@@ -52,12 +52,20 @@ def test_shell_defaults_to_strict_csp_page():
 def test_workbench_names_rune_and_stages():
     html = (WORKBENCH_SRC / "strict.html").read_text(encoding="utf-8")
     assert "Rune" in html
-    for stage in ("chat", "model", "health", "history"):
+    assert 'class="rune-chat"' in html  # Rune band is chat — shared log, not a stage
+    assert 'id="new-chat"' in html
+    assert 'data-stage="chat"' not in html
+    for stage in ("code", "canvas", "model", "health", "history", "standards"):
         assert f'data-stage="{stage}"' in html
+    assert "MeasureKiller" in html or "hygiene" in html.lower()
+    assert "Standards" in html
     assert 'role="dialog"' in html  # Settings stays a dialog
     tokens = (REPO / "interface" / "shared" / "tokens.css").read_text(encoding="utf-8")
     assert "--rune-accent:" in tokens
     assert "#55ccff" in tokens.lower() or "#55CCFF" in tokens
+    ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
+    assert '"code"' in ts and '"canvas"' in ts and '"standards"' in ts
+    assert "newChat" in ts
 
 
 def test_markdown_source_forbids_anchor_tags_and_href():

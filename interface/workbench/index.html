@@ -25,83 +25,136 @@
       </svg>
     </div>
     <nav class="stage-nav" aria-label="Stages">
-      <button type="button" data-stage="chat" aria-current="page">Chat</button>
+      <button type="button" data-stage="code" aria-current="page">Code</button>
+      <button type="button" data-stage="canvas">Canvas</button>
       <button type="button" data-stage="model">Model</button>
       <button type="button" data-stage="health">Health</button>
       <button type="button" data-stage="history">History</button>
+      <button type="button" data-stage="standards">Standards</button>
     </nav>
     <div class="band-actions">
+      <button type="button" id="new-chat">New chat</button>
       <button type="button" id="open-settings" aria-haspopup="dialog">Settings</button>
     </div>
     <span id="mode" hidden></span>
   </header>
 
+  <!-- Rune is chat: shared conversation across stages until New chat -->
+  <section class="rune-chat" aria-label="Conversation with Rune">
+    <section id="instructions" hidden>
+      <strong>Hands-on check.</strong>
+      <ol>
+        <li>Switch stages from the band; conversation stays here.</li>
+        <li>New chat clears the shared log.</li>
+        <li>Settings stays a dialog (not a stage).</li>
+      </ol>
+    </section>
+    <main id="log" class="thread" aria-live="polite">
+      <div class="bubble assistant">Hi — I&rsquo;m Rune. This band is our chat; it follows you across Code, Canvas, Model, Health, History, and Standards until you start a New chat.</div>
+    </main>
+    <footer class="composer">
+      <textarea id="input" rows="2" placeholder="Talk to Rune, then press Enter"></textarea>
+      <button id="send" class="send" type="button">Send</button>
+      <button id="meter" type="button" hidden>Check the meter</button>
+      <button id="finish" type="button" hidden>Finish</button>
+    </footer>
+  </section>
+
   <div class="stage-host" id="stage-host">
-    <section class="stage stage-chat is-active" id="stage-chat" data-stage="chat" aria-label="Chat">
-      <section id="instructions" hidden>
-        <strong>Hands-on check.</strong>
-        <ol>
-          <li>Switch stages with the band buttons; Rune can also propose a switch.</li>
-          <li>Type a request and press Enter when connected through the shell.</li>
-          <li>Open Settings from the band (stub dialog).</li>
-        </ol>
-      </section>
-      <main id="log" class="thread" aria-live="polite">
-        <div class="bubble assistant">Hi — I&rsquo;m Rune. Chat is the governed conversation stage. Ask for a model change when the shell is connected.</div>
-      </main>
-      <footer class="composer">
-        <textarea id="input" rows="2" placeholder="Ask Rune for a change, then press Enter"></textarea>
-        <button id="send" class="send" type="button">Send</button>
-        <button id="meter" type="button" hidden>Check the meter</button>
-        <button id="finish" type="button" hidden>Finish</button>
-      </footer>
+    <section class="stage stage-code is-active" id="stage-code" data-stage="code" aria-label="Code">
+      <div class="code-toolbar">
+        <label for="code-kind">Kind</label>
+        <select id="code-kind">
+          <option value="dax-measure">DAX measure</option>
+          <option value="dax-column">Calculated column</option>
+          <option value="power-query-m">Power Query M</option>
+        </select>
+        <button type="button" id="copy-m" class="ghost">Copy M</button>
+      </div>
+      <div class="code-split">
+        <div class="code-editor-pane">
+          <label for="code-draft">Formula / Advanced Editor</label>
+          <textarea id="code-draft" spellcheck="false">Sales Amount =
+SUM ( 'Fact Sales'[Amount] )</textarea>
+        </div>
+        <aside class="code-side">
+          <h2>Result preview</h2>
+          <p class="muted">Stub — shows when data access allows.</p>
+          <div class="stub-panel preview-box">—</div>
+          <h2>Before / after</h2>
+          <p class="muted">Stub — formula diff when Rune proposes an edit.</p>
+          <pre class="diff-stub">- SUM ( 'Fact Sales'[Amount] )
++ SUMX ( 'Fact Sales', 'Fact Sales'[Amount] )</pre>
+        </aside>
+      </div>
+    </section>
+
+    <section class="stage stage-stub" id="stage-canvas" data-stage="canvas" aria-label="Canvas" hidden>
+      <h2>Canvas</h2>
+      <p>Dashboards and visuals — layout and style surface for building reports. Stub for the first scaffold.</p>
+      <div class="stub-panel canvas-board" aria-hidden="true">
+        <div class="viz-slot">Title</div>
+        <div class="viz-slot">KPI</div>
+        <div class="viz-slot wide">Chart</div>
+      </div>
     </section>
 
     <section class="stage stage-model" id="stage-model" data-stage="model" aria-label="Model" hidden>
       <aside class="model-explorer" aria-label="Model explorer">
-        <h2>Explorer</h2>
+        <h2>Tables</h2>
         <ul>
           <li class="is-selected">Fact Sales</li>
           <li>Dim Date</li>
           <li>Dim Product</li>
-          <li>Measures</li>
         </ul>
       </aside>
       <div class="model-workshop">
-        <label for="measure-draft">Workshop / measure focus (placeholder)</label>
-        <textarea id="measure-draft" spellcheck="false">Sales Amount =
-SUM ( 'Fact Sales'[Amount] )</textarea>
-        <p class="rune-status" style="color: var(--rune-ink-muted)">Full Monaco editor remains at <code>python -m shell.editor</code>; this stage hosts structure + Workshop next.</p>
+        <h2>Relationships / layout</h2>
+        <p class="muted">Diagram + auto-reorganize placeholder. Rune can point at edges and propose layout fixes.</p>
+        <div class="stub-panel model-diagram">Fact Sales —★— Dim Date · Dim Product</div>
       </div>
     </section>
 
     <section class="stage stage-stub" id="stage-health" data-stage="health" aria-label="Health" hidden>
       <h2>Health</h2>
-      <p>Connect, freshness, and MCP / endpoint status. Thin stub for the first scaffold.</p>
+      <p>MeasureKiller-style hygiene: unused / undocumented / bloat scorecards, with CSV exports by category.</p>
       <dl class="stub-panel">
-        <dt>Desktop</dt>
-        <dd>Not connected (scaffold)</dd>
-        <dt>MCP</dt>
-        <dd>Idle</dd>
-        <dt>Endpoint</dt>
-        <dd>See profile when launched with the shell</dd>
+        <dt>Unused measures</dt>
+        <dd>12 · <button type="button" class="linkish" disabled>Export CSV</button></dd>
+        <dt>Undocumented</dt>
+        <dd>5 · <button type="button" class="linkish" disabled>Export CSV</button></dd>
+        <dt>Bloat score</dt>
+        <dd>Medium · <button type="button" class="linkish" disabled>Export CSV</button></dd>
       </dl>
     </section>
 
     <section class="stage stage-stub" id="stage-history" data-stage="history" aria-label="History" hidden>
       <h2>History</h2>
-      <p>Audit / undo / drift timeline. Thin stub — <code>undo(change_id)</code> stays on the shell bridge until this UI lands.</p>
+      <p>Full audit and undo. Undoing a change is itself audited. Type filters and element-scoped history come later.</p>
       <dl class="stub-panel">
-        <dt>Recent changes</dt>
-        <dd>None listed yet</dd>
+        <dt>Timeline</dt>
+        <dd>No changes listed yet — <code>undo(change_id)</code> stays on the shell bridge</dd>
+        <dt>Filters</dt>
+        <dd>By change type — later</dd>
       </dl>
+    </section>
+
+    <section class="stage stage-stub" id="stage-standards" data-stage="standards" aria-label="Standards" hidden>
+      <h2>Standards</h2>
+      <p>Your coding, modeling, and dashboard rules. Rune enforces them while building (cite, warn, or refuse).</p>
+      <ul class="stub-panel standards-list">
+        <li>Measure names use PascalCase with spaces (e.g. Sales Amount)</li>
+        <li>No bi-directional relationships unless documented</li>
+        <li>Visual titles required on every canvas tile</li>
+      </ul>
+      <p class="muted">Editable library stub — not wired to policy yet.</p>
     </section>
   </div>
 
   <div class="settings-backdrop" id="settings-backdrop" role="presentation">
     <div class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <h2 id="settings-title">Settings</h2>
-      <p>Settings stays a dialog, not a stage. Endpoint profile, permission mode, and machine policy hooks land here later.</p>
+      <p>Settings stays a dialog, not a stage — endpoint, MCP, theme, and New chat defaults land here later.</p>
       <div class="dialog-actions">
         <button type="button" id="settings-close">Close</button>
         <button type="button" class="primary" id="settings-done">Done</button>

@@ -1,10 +1,20 @@
 // Workbench shell around Rune: stage host + propose/switch API (ADR-0006 IIFE, file://).
-// Chat entry points stay at interface/chat; this page is the one-composition scaffold.
+// Rune band is chat — shared log across stages. Standalone chat stays at interface/chat.
 
-type StageId = "chat" | "model" | "health" | "history";
+type StageId = "code" | "canvas" | "model" | "health" | "history" | "standards";
 type PoseId = "idle" | "casting" | "celebrating" | "busy";
 
-const STAGES: StageId[] = ["chat", "model", "health", "history"];
+const STAGES: StageId[] = ["code", "canvas", "model", "health", "history", "standards"];
+const STAGE_LABELS: Record<StageId, string> = {
+  code: "Code",
+  canvas: "Canvas",
+  model: "Model",
+  health: "Health",
+  history: "History",
+  standards: "Standards",
+};
+const WELCOME =
+  "Hi — I'm Rune. This band is our chat; it follows you across Code, Canvas, Model, Health, History, and Standards until you start a New chat.";
 const STAGE_MS = 200;
 
 const $ = (id: string) => document.getElementById(id);
@@ -13,7 +23,11 @@ function isStage(value: string): value is StageId {
   return (STAGES as string[]).includes(value);
 }
 
-let current: StageId = "chat";
+function labelOf(id: StageId): string {
+  return STAGE_LABELS[id] || id;
+}
+
+let current: StageId = "code";
 let switching = false;
 let pendingPropose: StageId | null = null;
 let reduceMotion = false;
@@ -73,7 +87,7 @@ function switchStage(id: StageId, opts?: { force?: boolean }): boolean {
   to.classList.add("is-active");
   applyNav(id);
   current = id;
-  setStatus("Stage: " + id.charAt(0).toUpperCase() + id.slice(1));
+  setStatus("Stage: " + labelOf(id));
 
   const done = () => {
     if (from && from !== to) from.setAttribute("hidden", "");
@@ -100,7 +114,7 @@ function proposeStage(id: StageId, reason?: string): boolean {
   const text = $("propose-text");
   if (text) {
     text.textContent =
-      "Rune suggests " + id.charAt(0).toUpperCase() + id.slice(1) +
+      "Rune suggests " + labelOf(id) +
       (reason ? " — " + String(reason).slice(0, 120) : "") + ".";
   }
   const toast = $("propose-toast");
@@ -120,35 +134,44 @@ function closeSettings() {
   if (backdrop) backdrop.classList.remove("is-open");
 }
 
-// Local chat placeholder until the full chat bridge is mounted on this composition.
+function appendBubble(role: "user" | "assistant", text: string) {
+  const log = $("log");
+  if (!log) return;
+  const bubble = document.createElement("div");
+  bubble.className = "bubble " + role;
+  bubble.textContent = text;
+  log.appendChild(bubble);
+  log.scrollTop = log.scrollHeight;
+}
+
+function newChat() {
+  const log = $("log");
+  if (!log) return;
+  log.replaceChildren();
+  appendBubble("assistant", WELCOME);
+  setPose("idle");
+  setStatus("New chat");
+  document.dispatchEvent(new CustomEvent("rune:new-chat"));
+}
+
 function wireLocalChat() {
   const input = $("input") as HTMLTextAreaElement | null;
   const send = $("send") as HTMLButtonElement | null;
-  const log = $("log");
-  if (!input || !send || !log) return;
-
-  function append(role: "user" | "assistant", text: string) {
-    const bubble = document.createElement("div");
-    bubble.className = "bubble " + role;
-    bubble.textContent = text;
-    log!.appendChild(bubble);
-    log!.scrollTop = log!.scrollHeight;
-  }
+  if (!input || !send) return;
 
   function sendMessage() {
     const text = String(input!.value || "").trim();
     if (!text) return;
     input!.value = "";
-    append("user", text);
+    appendBubble("user", text);
     setPose("busy");
     setStatus("Rune is thinking…");
-    // Prefer real bridge when the shell has exposed pywebview.api.send.
     const api = (window as any).pywebview && (window as any).pywebview.api;
     if (api && typeof api.send === "function") {
       Promise.resolve(api.send(text)).then(
         (reply: any) => {
           if (reply && reply.ok === false) {
-            append("assistant", "Not sent: " + (reply.reason || "refused"));
+            appendBubble("assistant", "Not sent: " + (reply.reason || "refused"));
             setPose("idle");
             setStatus("Ready.");
           }
@@ -161,9 +184,10 @@ function wireLocalChat() {
       return;
     }
     window.setTimeout(() => {
-      append(
+      appendBubble(
         "assistant",
-        "Scaffold reply (offline page). Launch with python -m shell.workbench --demo for the bridge.",
+        "Scaffold reply (offline page). Launch with python -m shell.workbench --demo for the bridge. Stage stays " +
+          labelOf(current) + ".",
       );
       setPose("idle");
       setStatus("Ready.");
@@ -179,6 +203,36 @@ function wireLocalChat() {
   });
 }
 
+function wireCodeStage() {
+  const kind = $("code-kind") as HTMLSelectElement | null;
+  const draft = $("code-draft") as HTMLTextAreaElement | null;
+  const copyM = $("copy-m");
+  const samples: Record<string, string> = {
+    "dax-measure": "Sales Amount =\nSUM ( 'Fact Sales'[Amount] )",
+    "dax-column": "Margin % =\nDIVIDE ( [Sales Amount] - [Cost Amount], [Sales Amount] )",
+    "power-query-m":
+      "let\n    Source = Excel.Workbook(File.Contents(\"Contoso.xlsx\"), null, true),\n    Sales = Source{[Item=\"Sales\",Kind=\"Sheet\"]}[Data]\nin\n    Sales",
+  };
+  kind?.addEventListener("change", () => {
+    if (!draft || !kind) return;
+    draft.value = samples[kind.value] || draft.value;
+  });
+  copyM?.addEventListener("click", () => {
+    if (!draft) return;
+    const text = draft.value;
+    const nav = navigator as any;
+    if (nav.clipboard && typeof nav.clipboard.writeText === "function") {
+      nav.clipboard.writeText(text).then(
+        () => setStatus("Copied to clipboard"),
+        () => setStatus("Copy failed — select and copy manually"),
+      );
+    } else {
+      draft.select();
+      setStatus("Select and copy (clipboard API unavailable on file://)");
+    }
+  });
+}
+
 function wireChrome() {
   navButtons().forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -187,6 +241,7 @@ function wireChrome() {
     });
   });
 
+  $("new-chat")?.addEventListener("click", newChat);
   $("open-settings")?.addEventListener("click", openSettings);
   $("settings-close")?.addEventListener("click", closeSettings);
   $("settings-done")?.addEventListener("click", closeSettings);
@@ -223,6 +278,7 @@ const workbench = {
   getStage: () => current,
   switchStage: (id: string) => (isStage(id) ? switchStage(id) : false),
   proposeStage: (id: string, reason?: string) => (isStage(id) ? proposeStage(id, reason) : false),
+  newChat,
   setPose: (pose: string) => {
     if (pose === "idle" || pose === "casting" || pose === "celebrating" || pose === "busy") {
       setPose(pose);
@@ -247,12 +303,12 @@ const workbench = {
     setPose("idle");
     if (settings.auto) {
       window.setTimeout(() => {
-        proposeStage("model", "Workshop a measure");
+        proposeStage("code", "Edit a DAX measure");
         window.setTimeout(() => {
-          if (pendingPropose === "model") {
+          if (pendingPropose === "code") {
             pendingPropose = null;
             hidePropose();
-            switchStage("model");
+            switchStage("code");
             setPose("celebrating");
           }
           window.setTimeout(() => {
@@ -270,13 +326,12 @@ const workbench = {
 };
 
 (window as any).workbench = workbench;
-// Agent / Python hook alias used by shell run_js.
 (window as any).runeWorkbench = workbench;
 
 wireChrome();
 wireLocalChat();
+wireCodeStage();
 
-// Hide inactive stages for a11y; CSS handles the crossfade for the active one.
 STAGES.forEach((id) => {
   const el = stageEl(id);
   if (!el) return;
@@ -300,7 +355,6 @@ window.addEventListener("pywebviewready", () => {
   }
 });
 
-// Offline / file:// open without the shell: still usable.
 if (!(window as any).pywebview) {
   setStatus("Scaffold · open via shell for the live bridge");
 }

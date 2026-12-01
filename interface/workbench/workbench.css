@@ -1,4 +1,4 @@
-/* Workbench shell: persistent Rune band + stage host. Uses shared tokens. */
+/* Workbench shell: Rune band (= chat) + stage host. Uses shared tokens. */
 html, body {
   height: 100%;
   margin: 0;
@@ -12,13 +12,15 @@ body {
   background: var(--rune-canvas);
 }
 
-/* ---- Rune band (always on top) ------------------------------------------- */
+.muted { color: var(--rune-ink-muted); margin: 0 0 8px; line-height: 1.45; }
+
+/* ---- Rune band (always on top; Rune is chat) ----------------------------- */
 .rune-band {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: var(--rune-band-height);
-  padding: 0 14px;
+  gap: 10px;
+  min-height: var(--rune-band-height);
+  padding: 0 12px;
   background: var(--rune-panel);
   border-bottom: 1px solid var(--rune-hairline);
   flex-shrink: 0;
@@ -51,7 +53,7 @@ body {
 .rune-expression {
   width: 36px;
   height: 36px;
-  margin-left: 4px;
+  margin-left: 2px;
   border-radius: 50%;
   border: 1.5px solid var(--rune-ink);
   background: var(--rune-panel);
@@ -59,35 +61,23 @@ body {
   place-items: center;
   flex-shrink: 0;
 }
-.rune-expression[data-pose="idle"] .eye-left { transform: scaleY(0.35); }
+.rune-face { width: 28px; height: 28px; }
+.rune-face .screen { fill: #0a1220; }
+.rune-face .glow { fill: var(--rune-accent); }
+.rune-face .brow { stroke: var(--rune-accent); stroke-width: 1.5; opacity: 0; }
 .rune-expression[data-pose="casting"] .brow { opacity: 1; }
-.rune-expression[data-pose="celebrating"] .mouth { d: path("M12 22 Q20 28 28 22"); }
-.rune-expression[data-pose="busy"] .eye { height: 2px; }
-.rune-face {
-  width: 28px;
-  height: 28px;
-}
-.rune-face .screen {
-  fill: #0a1220;
-}
-.rune-face .glow {
-  fill: var(--rune-accent);
-}
-.rune-face .brow {
-  stroke: var(--rune-accent);
-  stroke-width: 1.5;
-  opacity: 0;
-}
+
 .stage-nav {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 2px;
   margin-left: auto;
   align-items: center;
 }
 .stage-nav button {
   font: inherit;
-  font-size: 13px;
-  padding: 6px 12px;
+  font-size: 12px;
+  padding: 5px 9px;
   border: 1px solid transparent;
   border-radius: var(--rune-radius-sm);
   background: transparent;
@@ -107,7 +97,7 @@ body {
 .band-actions {
   display: flex;
   gap: 6px;
-  margin-left: 8px;
+  margin-left: 6px;
 }
 .band-actions button {
   font: inherit;
@@ -119,50 +109,35 @@ body {
   color: var(--rune-ink);
   cursor: pointer;
 }
-.band-actions button:hover {
-  border-color: var(--rune-accent);
-}
+.band-actions button:hover { border-color: var(--rune-accent); }
 
-/* ---- Stage host ---------------------------------------------------------- */
-.stage-host {
-  flex: 1;
-  min-height: 0;
-  position: relative;
-  overflow: hidden;
-}
-.stage {
-  position: absolute;
-  inset: 0;
+/* ---- Shared Rune chat (not a stage) -------------------------------------- */
+.rune-chat {
   display: flex;
   flex-direction: column;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity var(--rune-stage-ms) ease, visibility var(--rune-stage-ms) ease;
+  flex: 0 0 auto;
+  max-height: 38vh;
+  min-height: 140px;
+  border-bottom: 1px solid var(--rune-hairline);
   background: var(--rune-canvas);
 }
-.stage.is-active {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  z-index: 1;
+#instructions {
+  margin: 8px 16px 0;
+  padding: 8px 12px;
+  background: var(--rune-warning-bg);
+  border: 1px solid var(--rune-warning-border);
+  font-size: 13px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .stage {
-    transition: none;
-  }
-}
-
-/* Chat stage — same patterns as interface/chat */
-.stage-chat .thread {
+#instructions ol { margin: 4px 0 0; padding-left: 20px; }
+.thread {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px 16px;
+  padding: 10px 16px;
 }
 .bubble {
   max-width: 85%;
-  margin: 8px 0;
+  margin: 6px 0;
   padding: 8px 12px;
   border-radius: var(--rune-radius);
   line-height: 1.45;
@@ -179,9 +154,10 @@ body {
 .composer {
   display: flex;
   gap: 8px;
-  padding: 10px 16px;
+  padding: 8px 16px 10px;
   border-top: 1px solid var(--rune-hairline);
   background: var(--rune-panel);
+  flex-shrink: 0;
 }
 .composer textarea {
   flex: 1;
@@ -200,61 +176,82 @@ body {
   border-radius: var(--rune-radius-sm);
   cursor: pointer;
 }
-.composer .send:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
+.composer .send:disabled { opacity: 0.5; cursor: default; }
 
-/* Model stage — explorer + editor placeholder */
-.stage-model {
-  flex-direction: row;
+/* ---- Stage host ---------------------------------------------------------- */
+.stage-host {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
 }
-.model-explorer {
-  width: 220px;
-  flex-shrink: 0;
-  border-right: 1px solid var(--rune-hairline);
-  background: var(--rune-panel);
-  padding: 12px;
-  overflow-y: auto;
-}
-.model-explorer h2 {
-  margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--rune-ink-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.model-explorer ul {
-  list-style: none;
-  margin: 0;
+.stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--rune-stage-ms) ease, visibility var(--rune-stage-ms) ease;
+  background: var(--rune-canvas);
   padding: 0;
 }
-.model-explorer li {
-  padding: 6px 8px;
+.stage.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage { transition: none; }
+}
+
+/* Code stage */
+.code-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--rune-hairline);
+  background: var(--rune-panel);
+  flex-shrink: 0;
+}
+.code-toolbar label { font-size: 12px; color: var(--rune-ink-muted); }
+.code-toolbar select {
+  font: inherit;
+  padding: 4px 8px;
+  border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius-sm);
-  cursor: default;
 }
-.model-explorer li.is-selected {
-  background: var(--rune-accent-soft);
-  color: var(--rune-ink);
-  font-weight: 600;
+.code-toolbar .ghost {
+  margin-left: auto;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 10px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-panel);
+  cursor: pointer;
 }
-.model-workshop {
+.code-split {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 0;
+}
+.code-editor-pane {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 12px 16px;
-  gap: 8px;
+  padding: 10px 14px;
+  gap: 6px;
 }
-.model-workshop label {
-  font-size: 12px;
-  color: var(--rune-ink-muted);
-}
-.model-workshop textarea {
+.code-editor-pane label { font-size: 12px; color: var(--rune-ink-muted); }
+.code-editor-pane textarea {
   flex: 1;
-  min-height: 120px;
+  min-height: 80px;
   font-family: var(--rune-mono);
   font-size: 13px;
   padding: 10px;
@@ -263,38 +260,119 @@ body {
   background: var(--rune-panel);
   resize: none;
 }
-
-/* Health / History stubs */
-.stage-stub {
-  padding: 24px 28px;
-  max-width: 560px;
+.code-side {
+  width: 260px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--rune-hairline);
+  background: var(--rune-panel);
+  padding: 12px 14px;
+  overflow-y: auto;
 }
-.stage-stub h2 {
-  margin: 0 0 8px;
-  font-size: 18px;
-}
-.stage-stub p {
-  margin: 0 0 12px;
+.code-side h2 {
+  margin: 12px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--rune-ink-muted);
-  line-height: 1.5;
 }
+.code-side h2:first-child { margin-top: 0; }
+.preview-box { min-height: 48px; font-family: var(--rune-mono); font-size: 12px; }
+.diff-stub {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--rune-tool-rail);
+  border-radius: var(--rune-radius-sm);
+  font-family: var(--rune-mono);
+  font-size: 11px;
+  white-space: pre-wrap;
+  border: 1px solid var(--rune-hairline);
+}
+
+/* Model */
+.stage-model { flex-direction: row; }
+.model-explorer {
+  width: 200px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--rune-hairline);
+  background: var(--rune-panel);
+  padding: 12px;
+  overflow-y: auto;
+}
+.model-explorer h2,
+.model-workshop h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rune-ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.model-explorer ul { list-style: none; margin: 0; padding: 0; }
+.model-explorer li {
+  padding: 6px 8px;
+  border-radius: var(--rune-radius-sm);
+}
+.model-explorer li.is-selected {
+  background: var(--rune-accent-soft);
+  font-weight: 600;
+}
+.model-workshop {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 16px;
+}
+.model-diagram {
+  margin-top: 8px;
+  font-family: var(--rune-mono);
+  font-size: 12px;
+  min-height: 80px;
+}
+
+/* Stubs shared */
+.stage-stub { padding: 20px 24px; overflow-y: auto; }
+.stage-stub h2 { margin: 0 0 8px; font-size: 18px; }
+.stage-stub > p { margin: 0 0 12px; color: var(--rune-ink-muted); line-height: 1.5; }
 .stub-panel {
   background: var(--rune-panel);
   border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius);
   padding: 14px 16px;
 }
-.stub-panel dt {
-  font-weight: 600;
-  margin-top: 8px;
+.stub-panel dt { font-weight: 600; margin-top: 10px; }
+.stub-panel dt:first-child { margin-top: 0; }
+.stub-panel dd { margin: 2px 0 0; color: var(--rune-ink-muted); }
+button.linkish {
+  font: inherit;
+  font-size: 12px;
+  color: var(--rune-accent-strong);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: default;
+  text-decoration: underline;
 }
-.stub-panel dt:first-child {
-  margin-top: 0;
+.standards-list {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.55;
 }
-.stub-panel dd {
-  margin: 2px 0 0;
+.canvas-board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  min-height: 160px;
+}
+.viz-slot {
+  background: var(--rune-accent-soft);
+  border: 1px dashed var(--rune-accent);
+  border-radius: var(--rune-radius-sm);
+  padding: 20px;
+  text-align: center;
   color: var(--rune-ink-muted);
+  font-size: 12px;
 }
+.viz-slot.wide { grid-column: 1 / -1; min-height: 72px; }
 
 /* Settings dialog stub */
 .settings-backdrop {
@@ -306,9 +384,7 @@ body {
   align-items: center;
   justify-content: center;
 }
-.settings-backdrop.is-open {
-  display: flex;
-}
+.settings-backdrop.is-open { display: flex; }
 .settings-dialog {
   width: min(420px, 92vw);
   background: var(--rune-panel);
@@ -317,10 +393,7 @@ body {
   padding: 18px 20px;
   box-shadow: 0 8px 28px rgba(15, 27, 45, 0.12);
 }
-.settings-dialog h2 {
-  margin: 0 0 6px;
-  font-size: 16px;
-}
+.settings-dialog h2 { margin: 0 0 6px; font-size: 16px; }
 .settings-dialog p {
   margin: 0 0 14px;
   color: var(--rune-ink-muted);
@@ -362,9 +435,7 @@ body {
   box-shadow: 0 4px 16px rgba(15, 27, 45, 0.1);
   font-size: 13px;
 }
-.propose-toast.is-visible {
-  display: flex;
-}
+.propose-toast.is-visible { display: flex; }
 .propose-toast button {
   font: inherit;
   font-size: 12px;
