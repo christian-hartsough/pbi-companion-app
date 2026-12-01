@@ -1057,6 +1057,35 @@ function updateCodeResultStubs(calcId: string | null) {
   if (curr) curr.textContent = stub.curr;
 }
 
+/** Demo: refresh Current Result only — never runs on formula edit. */
+function refreshCurrentResult() {
+  const curr = $("code-result-curr");
+  const btn = $("code-result-refresh");
+  if (!curr) return;
+  const base =
+    (openCodeCalcId && CODE_RESULT_STUBS[openCodeCalcId]?.curr) ||
+    curr.textContent ||
+    "—";
+  // Tiny stub jitter so a click is visibly different without implying live eval.
+  const stamp = new Date().toLocaleTimeString("en-US", {
+    hour12: false,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+  const next = base === "—" ? "—" : base.replace(/\s*·\s*\d{2}:\d{2}:\d{2}$/, "") + " · " + stamp;
+  curr.textContent = next;
+  if (openCodeCalcId && CODE_RESULT_STUBS[openCodeCalcId]) {
+    CODE_RESULT_STUBS[openCodeCalcId].curr = next;
+  }
+  if (btn) {
+    btn.classList.remove("is-spinning");
+    void (btn as HTMLElement).offsetWidth;
+    btn.classList.add("is-spinning");
+  }
+  setStatus("Current result refreshed");
+}
+
 function insertAtCursor(textarea: HTMLTextAreaElement, text: string) {
   const start = textarea.selectionStart ?? textarea.value.length;
   const end = textarea.selectionEnd ?? start;
@@ -1254,6 +1283,7 @@ function wireCodeStage() {
   $("code-redo")?.addEventListener("click", () => redoCodeDraft());
   $("code-new-calc")?.addEventListener("click", () => startNewCalc());
   $("code-apply")?.addEventListener("click", () => applyCodeCalc());
+  $("code-result-refresh")?.addEventListener("click", () => refreshCurrentResult());
 
   const search = $("code-calc-search") as HTMLInputElement | null;
   search?.addEventListener("input", () => filterCodeCalcs(search.value));

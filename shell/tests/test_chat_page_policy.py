@@ -91,6 +91,7 @@ def test_workbench_names_rune_and_stages():
     assert 'id="code-calc-title"' in html
     assert 'id="code-new-calc"' in html and 'id="code-apply"' in html
     assert 'id="code-result-prev"' in html and 'id="code-result-curr"' in html
+    assert 'id="code-result-refresh"' in html
     assert 'id="code-calc-search"' in html and 'id="code-calc-list"' in html
     assert 'id="code-tab-calcs"' in html and 'id="code-tab-compare"' in html
     assert 'id="code-panel-compare"' in html and 'id="code-compare-diff"' in html
@@ -125,6 +126,7 @@ def test_workbench_names_rune_and_stages():
     assert "selectCodeDockTab" in ts
     assert "scoreCodeStandards" in ts and "undoCodeDraft" in ts and "redoCodeDraft" in ts
     assert "startNewCalc" in ts and "applyCodeCalc" in ts and "calcDisplayName" in ts
+    assert "refreshCurrentResult" in ts
     assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
     assert "Hands-on" not in ts or 'mode.textContent' not in ts
     # Expanded stage click minimizes onto that stage

@@ -802,6 +802,12 @@ body.rune-takeover-active .composer {
   padding: 8px 14px 10px;
   min-width: 0;
 }
+.code-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
 .code-stub-block h2 {
   margin: 0 0 2px;
   font-size: 11px;
@@ -809,6 +815,33 @@ body.rune-takeover-active .composer {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--rune-ink-muted);
+}
+.code-result-head h2 {
+  margin: 0;
+}
+.code-result-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-panel);
+  color: var(--rune-ink-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.code-result-refresh:hover {
+  border-color: var(--rune-accent);
+  color: var(--rune-accent-strong);
+}
+.code-result-refresh.is-spinning svg {
+  animation: code-refresh-spin 0.55s linear;
+}
+@keyframes code-refresh-spin {
+  to { transform: rotate(360deg); }
 }
 .code-stub-block .muted {
   margin: 0 0 6px;
