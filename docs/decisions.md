@@ -4,6 +4,7 @@ Every decision so far, in one table. The **Record** column links to the full rea
 
 | # | Decision | Why | Date | Record |
 |---|---|---|---|---|
+| 56 | **T-27 public landing is the root README** (status after Windows Desktop confirmation, offline run, screenshot placeholders). Polished screenshots wait on UI polish. **Publish venue left open:** flip this private repo public, or a fresh public repo from a clean snapshot — history rewrite already happened; no migration forced. | Row 44's audience is public readers; Band B needed an honest landing without overclaiming or deciding the publish path for the owner. | 2026-11-30 | [README](../README.md), [Session note](brainstorm/sessions/2026-11-30-t27-public-landing.md), [T-27](../WORKBOARD.md#1-tasks) |
 | 1 | Track brainstorming and development in this repo: idea → open question → ADR → spec → build. | One place for the conversation and the reasons behind each choice. | 2026-11-26 | [README](../README.md) |
 | 2 | The enterprise document is a single **Enterprise Readiness Brief**. | A review board can read it end to end, and it can split into separate documents later without a rewrite. | 2026-11-26 | [Brief](enterprise/enterprise-readiness-brief.md) |
 | 3 | **Exactly one LLM endpoint**, plugged in, with **no fallback**. | One data processor to approve, one kill switch, one model behavior to test. A fallback silently sends data to a processor nobody approved. | 2026-11-26 | [ADR-0001](adr/0001-single-llm-endpoint-no-fallback.md) |
