@@ -1766,6 +1766,432 @@ let codeHistoryIndex = -1;
 let codeHistoryQuiet = false;
 let codeHistoryTimer: number | null = null;
 let codeNewCalcSerial = 0;
+/** Baseline formula for Compare (opened/applied calc). */
+let codeCompareBaseline = "";
+
+/** Efficiency Phase 1 hook — local / hybrid / ai tags (ledger lives elsewhere). */
+type ToolExecutionMode = "local" | "hybrid" | "ai";
+type FormulaToolId =
+  | "enforce-standards"
+  | "comment-code"
+  | "remove-comments"
+  | "optimize"
+  | "debug"
+  | "document"
+  | "compare"
+  | "save-snippet";
+type ToolInvocationRecord = {
+  tool: FormulaToolId | string;
+  mode: ToolExecutionMode;
+  billed: boolean;
+  path?: "deterministic" | "ai" | "storage";
+  at: number;
+  detail?: string;
+};
+const TOOL_INVOCATION_LOG: ToolInvocationRecord[] = [];
+const TOOL_INVOCATION_LOG_MAX = 100;
+const SNIPPET_STORAGE_KEY = "rune.dax-snippets";
+
+function recordToolInvocation(
+  tool: FormulaToolId | string,
+  mode: ToolExecutionMode,
+  opts?: { billed?: boolean; path?: ToolInvocationRecord["path"]; detail?: string },
+) {
+  const billed = opts?.billed ?? mode === "ai";
+  const entry: ToolInvocationRecord = {
+    tool,
+    mode,
+    billed,
+    path: opts?.path,
+    at: Date.now(),
+    detail: opts?.detail,
+  };
+  TOOL_INVOCATION_LOG.push(entry);
+  if (TOOL_INVOCATION_LOG.length > TOOL_INVOCATION_LOG_MAX) {
+    TOOL_INVOCATION_LOG.splice(0, TOOL_INVOCATION_LOG.length - TOOL_INVOCATION_LOG_MAX);
+  }
+  document.dispatchEvent(
+    new CustomEvent("rune:tool-invocation", {
+      detail: { ...entry },
+    }),
+  );
+}
+
+function getToolInvocationLog(): ToolInvocationRecord[] {
+  return TOOL_INVOCATION_LOG.slice();
+}
+
+function setFormulaToolActive(tool: FormulaToolId | null) {
+  document.querySelectorAll<HTMLButtonElement>("[data-formula-tool]").forEach((btn) => {
+    const id = btn.getAttribute("data-formula-tool");
+    btn.classList.toggle("is-active", !!tool && id === tool);
+  });
+}
+
+function captureCompareBaseline(formula: string) {
+  codeCompareBaseline = formula;
+}
+
+function lineDiff(before: string, after: string): string {
+  const a = before.replace(/\r\n/g, "\n").split("\n");
+  const b = after.replace(/\r\n/g, "\n").split("\n");
+  const max = Math.max(a.length, b.length);
+  const lines: string[] = [];
+  for (let i = 0; i < max; i += 1) {
+    const left = a[i];
+    const right = b[i];
+    if (left === right) {
+      if (left != null) lines.push("  " + left);
+    } else {
+      if (left != null) lines.push("- " + left);
+      if (right != null) lines.push("+ " + right);
+    }
+  }
+  return lines.join("\n") || "  (no differences)";
+}
+
+function renderCompareDiff(baseline: string, current: string) {
+  const pre = $("code-compare-diff");
+  const note = document.querySelector(".code-compare-note");
+  if (pre) pre.textContent = lineDiff(baseline, current);
+  if (note) {
+    note.textContent =
+      baseline === current
+        ? "No changes vs opened/applied baseline."
+        : "Original (opened/applied) vs current draft — local compare.";
+  }
+}
+
+/** Strip line and block comments; leave calculation logic unchanged (demo-safe). */
+function stripDaxComments(formula: string): string {
+  let out = "";
+  let i = 0;
+  let inString = false;
+  while (i < formula.length) {
+    const ch = formula[i];
+    const next = formula[i + 1];
+    if (inString) {
+      out += ch;
+      if (ch === '"' && formula[i - 1] !== "\\") inString = false;
+      i += 1;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === "/" && next === "/") {
+      while (i < formula.length && formula[i] !== "\n") i += 1;
+      continue;
+    }
+    if (ch === "/" && next === "*") {
+      i += 2;
+      while (i < formula.length - 1 && !(formula[i] === "*" && formula[i + 1] === "/")) i += 1;
+      i = Math.min(formula.length, i + 2);
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out.replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").replace(/^\n+/, "");
+}
+
+function balanceIssues(formula: string): string[] {
+  const issues: string[] = [];
+  let paren = 0;
+  let bracket = 0;
+  let inString = false;
+  for (let i = 0; i < formula.length; i += 1) {
+    const ch = formula[i];
+    if (ch === '"' && formula[i - 1] !== "\\") inString = !inString;
+    if (inString) continue;
+    if (ch === "(") paren += 1;
+    else if (ch === ")") paren -= 1;
+    else if (ch === "[") bracket += 1;
+    else if (ch === "]") bracket -= 1;
+    if (paren < 0) {
+      issues.push("Unmatched closing parenthesis");
+      paren = 0;
+    }
+    if (bracket < 0) {
+      issues.push("Unmatched closing bracket");
+      bracket = 0;
+    }
+  }
+  if (paren > 0) issues.push("Unclosed parenthesis (" + paren + ")");
+  if (bracket > 0) issues.push("Unclosed bracket (" + bracket + ")");
+  if (inString) issues.push("Unterminated string literal");
+  if (!formula.trim()) issues.push("Empty formula");
+  return issues;
+}
+
+function staticOptimizeFindings(formula: string): string[] {
+  const findings: string[] = [];
+  if (/\//.test(formula) && !/DIVIDE\s*\(/i.test(formula)) {
+    findings.push("Bare division — prefer DIVIDE (numerator, denominator).");
+  }
+  if (/SUM\s*\(\s*'[^']+'\s*\[[^\]]+\]\s*\)/i.test(formula)) {
+    findings.push("Column SUM — consider SUMX ( table, expression ) when filters iterate rows.");
+  }
+  if (/CALCULATE\s*\([^)]*FILTER\s*\(\s*ALL\s*\(/i.test(formula)) {
+    findings.push("CALCULATE + FILTER(ALL(...)) — check whether REMOVEFILTERS / ALL alone suffices.");
+  }
+  return findings;
+}
+
+function formulaToolPrompt(tool: FormulaToolId, formula: string): string {
+  const body = formula.trim() || "(empty formula)";
+  if (tool === "comment-code") {
+    return (
+      "Comment Code — add business-oriented comments that explain intent / why, not what the syntax does. " +
+      "Never invent unverified business context: only use meaning established in the model, documentation, or my instructions. " +
+      "If intent is unknown, ask me or omit rather than fabricate.\n\n" +
+      "Bad (restates the code):\n" +
+      "Sales Amount =\n// Sum the Amount column in the Fact Sales table\nSUM ( 'Fact Sales'[Amount] )\n\n" +
+      "Good (verified business intent):\n" +
+      "Sales Amount =\n// Revenue before operating costs, used as the basis for margin reporting.\nSUM ( 'Fact Sales'[Amount] )\n\n" +
+      "Open formula:\n" +
+      body
+    );
+  }
+  if (tool === "document") {
+    return (
+      "Document this calculation with business, technical, and usage notes. " +
+      "Do not invent business meaning you cannot establish from the model, docs, or my instructions.\n\n" +
+      body
+    );
+  }
+  if (tool === "enforce-standards") {
+    return (
+      "Enforce Contoso Code standards on this formula: naming, formatting, and prohibited patterns. " +
+      "Prefer clear deterministic fixes; call out what still needs judgment.\n\n" +
+      body
+    );
+  }
+  if (tool === "optimize") {
+    return (
+      "Optimize this DAX for performance. Prefer known inefficient patterns and concrete rewrites.\n\n" +
+      body
+    );
+  }
+  if (tool === "debug") {
+    return (
+      "Debug this formula for syntax, filter context, and logical errors. " +
+      "Deterministic syntax already looked clean — focus on semantic / context issues.\n\n" +
+      body
+    );
+  }
+  return body;
+}
+
+function routeFormulaToolToChat(tool: FormulaToolId, formula: string) {
+  if (current !== "code") switchStage("code");
+  sendChatMessage(formulaToolPrompt(tool, formula));
+}
+
+type SavedSnippet = {
+  id: string;
+  name: string;
+  formula: string;
+  savedAt: string;
+  skillMeta?: { pending: boolean; note: string };
+};
+
+function loadSavedSnippets(): SavedSnippet[] {
+  try {
+    const raw = window.localStorage?.getItem(SNIPPET_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as SavedSnippet[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistSavedSnippets(items: SavedSnippet[]) {
+  try {
+    window.localStorage?.setItem(SNIPPET_STORAGE_KEY, JSON.stringify(items));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function runFormulaTool(tool: FormulaToolId) {
+  const formula = getCodeDraft();
+  setFormulaToolActive(tool);
+
+  if (tool === "remove-comments") {
+    const next = stripDaxComments(formula);
+    if (next === formula) {
+      recordToolInvocation(tool, "local", {
+        billed: false,
+        path: "deterministic",
+        detail: "no-comments",
+      });
+      appendBubble("assistant", "Remove Comments — nothing to strip. Local · No AI cost.");
+      setStatus("No comments to remove");
+      return;
+    }
+    setCodeDraft(next, { focus: true });
+    recordToolInvocation(tool, "local", { billed: false, path: "deterministic" });
+    appendBubble("assistant", "Removed comments from the formula. Local · No AI cost.");
+    setStatus("Comments removed");
+    return;
+  }
+
+  if (tool === "compare") {
+    const baseline =
+      codeCompareBaseline ||
+      CODE_CALCS.find((c) => c.id === openCodeCalcId)?.formula ||
+      formula;
+    renderCompareDiff(baseline, formula);
+    selectCodeDockTab("compare");
+    recordToolInvocation(tool, "local", { billed: false, path: "deterministic" });
+    appendBubble(
+      "assistant",
+      baseline === formula
+        ? "Compare — draft matches the opened/applied baseline. Local · No AI cost."
+        : "Compare — showing original vs current draft in the Compare dock. Local · No AI cost.",
+    );
+    setStatus("Compare (local)");
+    return;
+  }
+
+  if (tool === "save-snippet") {
+    const name = parseFormulaName(formula) || "Untitled snippet";
+    const snippet: SavedSnippet = {
+      id: "snip-" + Date.now().toString(36),
+      name,
+      formula,
+      savedAt: new Date().toISOString(),
+      skillMeta: {
+        pending: true,
+        note: "Optional AI skill metadata not requested — local save only.",
+      },
+    };
+    const all = loadSavedSnippets();
+    all.unshift(snippet);
+    const ok = persistSavedSnippets(all.slice(0, 40));
+    recordToolInvocation(tool, "local", {
+      billed: false,
+      path: "storage",
+      detail: ok ? "saved" : "storage-failed",
+    });
+    appendBubble(
+      "assistant",
+      ok
+        ? 'Saved snippet "' + name + '" locally (Rune skills metadata optional later). Local · No AI cost.'
+        : "Could not write local snippet storage — draft unchanged. Local attempt · No AI cost.",
+    );
+    setStatus(ok ? "Snippet saved" : "Snippet save failed");
+    return;
+  }
+
+  if (tool === "enforce-standards") {
+    const scored = scoreCodeStandards(formula);
+    refreshCodeStandards(formula);
+    if (scored.tone === "good") {
+      recordToolInvocation(tool, "hybrid", {
+        billed: false,
+        path: "deterministic",
+        detail: scored.detail,
+      });
+      appendBubble(
+        "assistant",
+        "Enforce Standards — deterministic checks look good (" +
+          scored.detail +
+          "). No AI call. Hybrid · deterministic path.",
+      );
+      setStatus("Standards OK (local)");
+      return;
+    }
+    recordToolInvocation(tool, "hybrid", {
+      billed: true,
+      path: "ai",
+      detail: scored.detail,
+    });
+    appendBubble(
+      "assistant",
+      "Enforce Standards — deterministic flags: " +
+        scored.detail +
+        ". Asking Rune for a standards pass (hybrid → AI).",
+    );
+    routeFormulaToolToChat(tool, formula);
+    return;
+  }
+
+  if (tool === "optimize") {
+    const findings = staticOptimizeFindings(formula);
+    if (findings.length) {
+      recordToolInvocation(tool, "hybrid", {
+        billed: false,
+        path: "deterministic",
+        detail: findings.join("; "),
+      });
+      appendBubble(
+        "assistant",
+        "Optimize — static findings (no AI):\n• " +
+          findings.join("\n• ") +
+          "\nSay if you want me to apply a rewrite, or run Optimize again for a deeper AI pass.",
+      );
+      setStatus("Optimize (static)");
+      return;
+    }
+    recordToolInvocation(tool, "hybrid", { billed: true, path: "ai", detail: "no-static-findings" });
+    appendBubble(
+      "assistant",
+      "Optimize — no static pattern hits; escalating to Rune for a deeper pass (hybrid → AI).",
+    );
+    routeFormulaToolToChat(tool, formula);
+    return;
+  }
+
+  if (tool === "debug") {
+    const issues = balanceIssues(formula);
+    if (issues.length) {
+      recordToolInvocation(tool, "hybrid", {
+        billed: false,
+        path: "deterministic",
+        detail: issues.join("; "),
+      });
+      appendBubble(
+        "assistant",
+        "Debug — syntax validation (no AI):\n• " + issues.join("\n• "),
+      );
+      setStatus("Debug (syntax)");
+      return;
+    }
+    recordToolInvocation(tool, "hybrid", { billed: true, path: "ai", detail: "syntax-clean" });
+    appendBubble(
+      "assistant",
+      "Debug — syntax validation clean; asking Rune about filter context and logic (hybrid → AI).",
+    );
+    routeFormulaToolToChat(tool, formula);
+    return;
+  }
+
+  if (tool === "comment-code" || tool === "document") {
+    recordToolInvocation(tool, "ai", { billed: true, path: "ai" });
+    routeFormulaToolToChat(tool, formula);
+    return;
+  }
+}
+
+function isFormulaToolId(value: string): value is FormulaToolId {
+  return (
+    value === "enforce-standards" ||
+    value === "comment-code" ||
+    value === "remove-comments" ||
+    value === "optimize" ||
+    value === "debug" ||
+    value === "document" ||
+    value === "compare" ||
+    value === "save-snippet"
+  );
+}
 
 const NEW_CALC_TABLE_ALIASES: Record<string, string> = {
   "fact sales": "Fact Sales",
@@ -2463,6 +2889,7 @@ function openCodeCalc(id: string) {
   newCalcAwait = "ready";
   openCodeCalcId = id;
   setCodeDraftValue(calc.formula, true);
+  captureCompareBaseline(calc.formula);
   updateCodeCalcTitle(calcDisplayName(calc));
   updateCodeCalcKind(calc.kind);
   renderCalcContext(calc);
@@ -2569,6 +2996,7 @@ function applyCodeCalc(): boolean {
   const named = parseFormulaName(formula);
   if (named) calc.name = named;
   calc.ref = calc.kind === "measure" ? "[" + calc.name + "]" : "'" + (calc.table || "Table") + "'[" + calc.name + "]";
+  captureCompareBaseline(formula);
   updateCodeCalcTitle(calcDisplayName(calc));
   updateCodeCalcKind(calc.kind);
   renderCalcContext(calc);
@@ -2640,6 +3068,7 @@ function wireCodeStage() {
   const draft = $("code-draft") as HTMLTextAreaElement | null;
   if (draft) {
     pushCodeHistory(draft.value);
+    captureCompareBaseline(draft.value);
     refreshCodeStandards(draft.value);
     updateCodeResultStubs(openCodeCalcId);
     const initial = CODE_CALCS.find((c) => c.id === openCodeCalcId);
@@ -2657,6 +3086,13 @@ function wireCodeStage() {
       }, 280);
     });
   }
+
+  document.querySelectorAll<HTMLButtonElement>("[data-formula-tool]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-formula-tool") || "";
+      if (isFormulaToolId(id)) runFormulaTool(id);
+    });
+  });
 
   $("code-copy")?.addEventListener("click", () => copyCodeDraft());
   $("code-undo")?.addEventListener("click", () => undoCodeDraft());
@@ -2983,6 +3419,10 @@ const workbench = {
   selectCodeRange,
   highlightCodeText,
   applyCodeCalc,
+  /** Formula toolbelt + Efficiency Phase 1 hooks. */
+  runFormulaTool: (id: string) => (isFormulaToolId(id) ? (runFormulaTool(id), true) : false),
+  getToolInvocationLog,
+  recordToolInvocation,
   /** Model field→field relationship draft hooks (demo / future DnD). */
   proposeModelRelationship: (from: ModelFieldRef, to: ModelFieldRef) => {
     if (!isModelTable(from.table) || !isModelTable(to.table) || !from.field || !to.field) return false;
