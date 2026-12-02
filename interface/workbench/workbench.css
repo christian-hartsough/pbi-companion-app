@@ -1541,23 +1541,33 @@ body.rune-takeover-active .composer {
   margin: 2px 0 6px;
   font-size: 12px;
 }
-.inspect-history-revert {
+.inspect-history-open-row,
+.inspect-history-open {
   font: inherit;
   font-size: 11px;
-  padding: 3px 8px;
+  padding: 4px 10px;
   border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius-sm);
   background: var(--rune-panel);
   color: var(--rune-ink);
   cursor: pointer;
 }
-.inspect-history-revert:hover:not(:disabled) {
+.inspect-history-open-row:hover,
+.inspect-history-open:hover {
   border-color: var(--rune-accent);
   background: var(--rune-accent-soft);
+  color: var(--rune-accent-strong);
 }
-.inspect-history-revert:disabled {
-  opacity: 0.55;
-  cursor: default;
+.inspect-history-chip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid var(--rune-hairline);
+  color: var(--rune-ink-muted);
+  vertical-align: middle;
 }
 .inspect-history-footer {
   margin: 12px 0 0;
@@ -2752,4 +2762,367 @@ html[data-theme="light"] .code-calc-context {
 html[data-theme="dark"] .inspect-result-card,
 html[data-theme="light"] .inspect-result-card {
   background: var(--rune-panel-elevated);
+}
+
+/* ---- History stage (Change Log + offline inspector) ---------------------- */
+.stage-history {
+  display: none;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  background: var(--rune-canvas);
+}
+.stage-history.is-active {
+  display: flex;
+}
+.history-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 1.1fr) minmax(300px, 0.9fr);
+  gap: 0;
+}
+.history-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--rune-hairline);
+  background: var(--rune-panel);
+  padding: 14px 16px 16px;
+}
+.history-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.history-log-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.history-log-title h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--rune-ink);
+}
+.history-log-mark {
+  color: var(--rune-accent-strong);
+  font-size: 15px;
+}
+.history-log-actions {
+  display: inline-flex;
+  gap: 4px;
+}
+.history-icon-btn {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-panel-elevated);
+  color: var(--rune-ink-muted);
+  cursor: pointer;
+}
+.history-icon-btn:hover {
+  border-color: var(--rune-accent);
+  color: var(--rune-ink);
+  background: var(--rune-accent-soft);
+}
+.history-search-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.history-search {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: 999px;
+  background: var(--rune-steel);
+  color: var(--rune-ink);
+  font: 13px/1.2 var(--rune-font);
+}
+.history-source-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.history-chip {
+  font: inherit;
+  font-size: 12px;
+  padding: 5px 11px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rune-ink-muted);
+  cursor: pointer;
+}
+.history-chip.is-active,
+.history-chip[aria-pressed="true"] {
+  background: var(--rune-steel);
+  color: var(--rune-ink);
+  border-color: var(--rune-hairline-strong);
+}
+.history-log-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-right: 2px;
+}
+.history-day-label {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--rune-ink-muted);
+}
+.history-card {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius);
+  background: var(--rune-panel-elevated);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.history-card:hover,
+.history-card.is-selected {
+  border-color: var(--rune-accent);
+  box-shadow: 0 0 0 1px var(--rune-accent-soft);
+}
+.history-card-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-steel);
+  color: var(--rune-accent-strong);
+  font-size: 14px;
+  font-weight: 600;
+}
+.history-card-body {
+  min-width: 0;
+}
+.history-card-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rune-ink);
+}
+.history-card-desc {
+  margin: 2px 0 4px;
+  font-size: 12px;
+  color: var(--rune-ink-muted);
+}
+.history-card-meta {
+  margin: 0;
+  font-size: 11px;
+  color: var(--rune-ink-muted);
+}
+.history-card-aside {
+  text-align: right;
+  flex-shrink: 0;
+}
+.history-card-time {
+  display: block;
+  font-size: 11px;
+  color: var(--rune-ink-muted);
+}
+.history-card-status {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rune-ink-muted);
+}
+.history-card-status.is-created {
+  color: var(--rune-success);
+}
+.history-card-status.is-deleted {
+  color: var(--rune-danger);
+}
+.history-log-empty {
+  margin: 8px 2px 0;
+  font-size: 12px;
+}
+.history-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px 18px;
+  background: var(--rune-canvas);
+  gap: 14px;
+}
+.history-side-empty {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.history-inspector,
+.history-versions {
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius);
+  background: var(--rune-panel);
+  padding: 12px 12px 14px;
+}
+.history-inspector-head h3,
+.history-versions-head h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--rune-ink);
+}
+.history-inspector-head .muted,
+.history-versions-head .muted {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+.history-inspector-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 10px 0 10px;
+  border-bottom: 1px solid var(--rune-hairline);
+  padding-bottom: 8px;
+}
+.history-inspector-tabs button {
+  font: inherit;
+  font-size: 12px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: var(--rune-radius-sm);
+  background: transparent;
+  color: var(--rune-ink-muted);
+  cursor: pointer;
+}
+.history-inspector-tabs button[aria-selected="true"] {
+  color: var(--rune-ink);
+  background: var(--rune-accent-soft);
+  box-shadow: inset 0 -2px 0 var(--rune-accent);
+}
+.history-inspector-panel,
+.inspect-history-tab-body {
+  font-size: 12px;
+  color: var(--rune-ink);
+  line-height: 1.45;
+}
+.history-diff {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--rune-radius-sm);
+  border: 1px solid var(--rune-hairline);
+  background: var(--rune-steel);
+  font-family: var(--rune-mono);
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+.history-prop-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-size: 12px;
+}
+.history-prop-table th,
+.history-prop-table td {
+  text-align: left;
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--rune-hairline);
+  vertical-align: top;
+}
+.history-prop-table th {
+  color: var(--rune-ink-muted);
+  font-weight: 500;
+}
+.history-versions-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--rune-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.history-version-item {
+  position: relative;
+  padding-left: 14px;
+}
+.history-version-node {
+  position: absolute;
+  left: -17px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--rune-steel);
+  border: 2px solid var(--rune-hairline-strong);
+}
+.history-version-item.is-current .history-version-node {
+  border-color: var(--rune-accent-strong);
+  background: var(--rune-accent-soft);
+}
+.history-version-item.is-checkpoint .history-version-node {
+  border-color: var(--rune-accent);
+  border-radius: 2px;
+}
+.history-version-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rune-ink);
+}
+.history-current-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--rune-success-glow);
+  color: var(--rune-success);
+  border: 1px solid var(--rune-success);
+}
+.history-version-meta {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--rune-ink-muted);
+}
+.inspect-history-lead {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+.inspect-history-body .history-current-badge {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+@media (max-width: 980px) {
+  .history-split {
+    grid-template-columns: 1fr;
+  }
+  .history-main {
+    border-right: 0;
+    border-bottom: 1px solid var(--rune-hairline);
+    max-height: 52vh;
+  }
 }
