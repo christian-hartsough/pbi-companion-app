@@ -80,6 +80,8 @@ def test_workbench_names_rune_and_stages():
     positions = [html.index(f'data-stage="{s}"') for s in order]
     assert positions == sorted(positions)
     assert "MeasureKiller" in html or "hygiene" in html.lower()
+    assert 'id="health-efficiency"' in html and "Rune Efficiency" in html
+    assert 'id="session-cost"' in html and 'id="setting-show-usage"' in html
     assert 'id="model-diagram"' in html and 'id="model-layout"' in html
     assert 'id="model-fit"' in html and 'id="model-minimap"' in html
     assert 'id="model-viewport"' in html
@@ -253,6 +255,47 @@ def test_workbench_names_rune_and_stages():
     assert "App tour" in html and "Workshop a calc" in html
     assert "Review data model" in html and "Health Check" in html
     assert "TAKEOVER_STARTERS" in ts and "sendChatMessage" in ts
+    assert "chatBridge" in ts and "RUNE_USAGE" in ts
+    assert "refreshEfficiencyDashboard" in ts and "rune:tool-invocation" in ts
+    assert "record_tool_invocation" in ts
+    # Bugbot: settings toggle must re-fetch live session cost (not blank to "Session: —").
+    sync_fn = ts.split("function syncEfficiencySettingsFromUi", 1)[1].split("function ingestToolInvocation", 1)[0]
+    assert "session_usage_summary" in sync_fn
+    assert 'empty_label: "Session: —"' not in sync_fn
+    # Bugbot: ledger rows with missing calculated_cost show Unavailable, never $0 by event_kind alone.
+    refresh_fn = ts.split("function refreshEfficiencyDashboard", 1)[1].split("function syncEfficiencySettingsFromUi", 1)[0]
+    assert "Unavailable" in refresh_fn
+    assert '? "$0"' not in refresh_fn
+    assert ': "$0"' not in refresh_fn
+    # Bugbot: live bridge ends thinking, renders interrupts, attaches footer past thinking bubble.
+    bridge_fn = ts.split("function handleWorkbenchBridgeEvent", 1)[1].split("const chatBridgeBatch", 1)[0]
+    assert "finishThinking" in bridge_fn
+    assert "showLiveApprovalCard" in bridge_fn
+    assert 'outcome.type === "interrupt"' in bridge_fn
+    assert "latestRealAssistantBubble" in bridge_fn
+    assert ".bubble.assistant:last-of-type" not in bridge_fn
+    assert "thinking-bubble" in ts.split("function latestRealAssistantBubble", 1)[1].split("function describeToolChange", 1)[0]
+    # Bugbot: RUNE_USAGE must not Ready over an open approval; newChat clears approval lock;
+    # approve resume does not arm the 18s timeout; respond keeps approvalPending.
+    rune_block = bridge_fn.split('ev.type === "RUNE_USAGE"', 1)[1].split('ev.type === "RUN_FINISHED"', 1)[0]
+    assert "approvalPending" in rune_block
+    answer_fn = ts.split("function answer(approved", 1)[1].split("approve.addEventListener", 1)[0]
+    assert "armTimeout: false" in answer_fn
+    assert "!reply || reply.ok === false" in answer_fn
+    assert "bridge unavailable" in answer_fn
+    # Failure path clears the lock; success path keeps approvalPending until TOOL_CALL_RESULT.
+    fail_block = answer_fn.split("!reply || reply.ok === false", 1)[1].split(
+      "Keep approvalPending until", 1
+    )[0]
+    assert "approvalPending = false" in fail_block
+    success_block = answer_fn.split("Keep approvalPending until", 1)[1]
+    assert "approvalPending = false" not in success_block
+    new_chat = ts.split("function newChat()", 1)[1].split("function offlineStarterReply", 1)[0]
+    assert "resetLiveApprovalState" in new_chat
+    assert "function resetLiveApprovalState" in ts
+    start_fn = ts.split("function startThinking", 1)[1].split("function appendBubble", 1)[0]
+    assert "armTimeout" in start_fn
+    assert "if (!armTimeout) return" in start_fn
     assert "opacity: 0.5" in css
     assert "rune-takeover-chatting" in css
     assert "linear-gradient(" in css and ".rune-chat .composer" in css
@@ -326,6 +369,16 @@ def test_workbench_launch_entry_scaffold():
     names = [fn.__name__ for fn in workbench_functions(app, opts)]
     assert "list_open_projects" in names
     assert "send" in names and "undo" in names
+
+
+def test_custom_chat_rune_usage_keeps_approval_lock():
+    """RUNE_USAGE is metadata only — must not clear waitingCard/busy while an interrupt is pending."""
+    text = (CHAT_SRC / "src" / "custom.ts").read_text(encoding="utf-8")
+    assert 'ev.type === "RUNE_USAGE"' in text
+    block = text.split('ev.type === "RUNE_USAGE"', 1)[1].split('ev.type === "RUN_FINISHED"', 1)[0]
+    assert "waitingCard = false" not in block
+    assert "setBusy(false)" not in block
+    assert "usage-footer" in block
 
 
 def test_markdown_source_forbids_anchor_tags_and_href():

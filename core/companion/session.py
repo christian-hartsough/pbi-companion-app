@@ -31,6 +31,7 @@ from ag_ui.core import ResumeEntry, RunAgentInput, UserMessage
 from pydantic_ai import Agent
 from pydantic_ai.ui.ag_ui import AGUIAdapter
 
+from .efficiency import EfficiencyService
 from .governance import AuditLog, Governance, undo as apply_undo
 from .governance.checkpoint import mcp_result_failed, measure_dicts_from_get_reply
 from .governance.undo import SnapshotReader
@@ -93,7 +94,9 @@ class Session:
     def __init__(self, agent: Agent[None, Any], gov: Governance, *, thread_id: str = "chat",
                  data_root_path: Path | str | None = None, file_key: str = "default",
                  session_id: str | None = None, mcp: Any = None,
-                 redaction: str = "metadata", connection_holder: Any = None) -> None:
+                 redaction: str = "metadata", connection_holder: Any = None,
+                 efficiency: EfficiencyService | None = None,
+                 llm_provider: str | None = None, llm_model: str | None = None) -> None:
         self.agent = agent
         self.gov = gov
         self.thread_id = thread_id
@@ -138,6 +141,14 @@ class Session:
                 gov.configure_store(root, file_key=file_key)
         else:
             gov.audit.session_id = self.session_id
+
+        # AI Efficiency Phase 1: usage ledger (metadata only). Failures never break chat.
+        self.efficiency = efficiency or EfficiencyService(
+            session_id=self.session_id,
+            data_root=root,
+            provider=llm_provider,
+            model=llm_model,
+        )
 
     # Lifetime ---------------------------------------------------------------------------------------------------
 
@@ -314,21 +325,65 @@ class Session:
     # Running ----------------------------------------------------------------------------------------------------
 
     async def _run(self, *, message: str | None = None, resume: list[ResumeEntry] | None = None) -> None:
+        operation_id = f"run-{self.runs + 1}"
+        message_id = f"user-{self.runs + 1}" if message else None
+        started = time.perf_counter()
+        run_status = "succeeded"
         try:
             self.runs += 1
+            operation_id = f"run-{self.runs}"
+            message_id = f"user-{self.runs}" if message else message_id
             messages = [UserMessage(id=f"user-{self.runs}", role="user", content=message)] if message else []
-            run_input = RunAgentInput(thread_id=self.thread_id, run_id=f"run-{self.runs}", state={}, messages=messages,
+            run_input = RunAgentInput(thread_id=self.thread_id, run_id=operation_id, state={}, messages=messages,
                                       tools=[], context=[], forwarded_props={}, resume=resume)
-            adapter = AGUIAdapter(agent=self.agent, run_input=run_input, manage_message_history="server")
+            # include_usage when the installed AG-UI adapter supports it (ag-ui-protocol >= 1.0).
+            try:
+                adapter = AGUIAdapter(agent=self.agent, run_input=run_input, manage_message_history="server",
+                                      include_usage=True)
+            except TypeError:
+                adapter = AGUIAdapter(agent=self.agent, run_input=run_input, manage_message_history="server")
 
             def keep(result: Any) -> None:
                 self.history[:] = result.all_messages()
+                try:
+                    rows = self.efficiency.record_from_run_result(
+                        result,
+                        operation_id=operation_id,
+                        message_id=message_id,
+                        status=run_status,  # type: ignore[arg-type]
+                        stage=None,
+                        started_s=started,
+                    )
+                    footer = self.efficiency.message_footer(operation_id)
+                    session_cost = self.efficiency.session_cost_label()
+                    self.outbox.put({
+                        "type": "RUNE_USAGE",
+                        "operationId": operation_id,
+                        "messageId": message_id,
+                        "records": len(rows),
+                        "footer": footer,
+                        "sessionCost": session_cost,
+                        "timestamp": int(time.time() * 1000),
+                    })
+                except Exception:
+                    pass  # telemetry must not break the conversation
 
             async for event in adapter.run_stream(message_history=list(self.history), on_complete=keep):
                 data = event.model_dump(mode="json", by_alias=True, exclude_none=True)
                 self._note(data)
                 self.outbox.put(data)
         except Exception as error:  # the window shows it; the conversation stays usable
+            run_status = "failed"
+            try:
+                self.efficiency.record_api_attempt(
+                    operation_id=operation_id,
+                    message_id=message_id,
+                    status="failed",
+                    action="chat",
+                    latency_ms=round((time.perf_counter() - started) * 1000, 1),
+                )
+            except Exception:
+                pass
             self.outbox.put({"type": "RUN_ERROR", "message": f"{type(error).__name__}: {error}"[:300],
                              "timestamp": int(time.time() * 1000)})
         finally:
@@ -541,6 +596,11 @@ class Session:
         return {"ok": False, "reason": reason}
 
     def summary(self) -> dict[str, Any]:
+        efficiency: dict[str, Any] = {}
+        try:
+            efficiency = self.efficiency.aggregate_session()
+        except Exception:
+            efficiency = {"error": "unavailable"}
         return {
             "start_s": self.start_s,
             "session_id": self.session_id,
@@ -551,4 +611,5 @@ class Session:
             "audit_paired": self.gov.audit.all_paired(),
             "refused": self.refusals,
             "reverted": list(self._reverted),
+            "efficiency": efficiency,
         }

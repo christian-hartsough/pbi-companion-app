@@ -112,7 +112,53 @@ def page_functions(app: ChatApp) -> list[Callable[..., Any]]:
         app.finished.set()
         return True
 
-    return [ready, ping, send, respond, undo, history_load, history_save, mark, finish]
+    def efficiency_dashboard() -> dict[str, Any]:
+        """Health → AI Efficiency payload (metadata only)."""
+        try:
+            return session.efficiency.dashboard()
+        except Exception:
+            return {"empty": True, "empty_message": "No usage recorded yet. AI requests will appear here."}
+
+    def session_usage_summary() -> dict[str, Any]:
+        try:
+            return session.efficiency.session_cost_label()
+        except Exception:
+            return {"visible": True, "empty": True, "empty_label": "Session: —"}
+
+    def message_usage(operation_id: str) -> dict[str, Any]:
+        try:
+            return session.efficiency.message_footer(str(operation_id))
+        except Exception:
+            return {"collapsed": {"visible": True, "calculated_cost_label": "Pricing unavailable"}}
+
+    def efficiency_settings(patch: dict[str, Any] | None = None) -> dict[str, Any]:
+        try:
+            eff = session.efficiency
+            if isinstance(patch, dict):
+                if "show_usage_details" in patch:
+                    eff.show_usage_details = bool(patch["show_usage_details"])
+                if "show_session_cost" in patch:
+                    eff.show_session_cost = bool(patch["show_session_cost"])
+            return {
+                "show_usage_details": eff.show_usage_details,
+                "show_session_cost": eff.show_session_cost,
+            }
+        except Exception:
+            return {"show_usage_details": True, "show_session_cost": True}
+
+    def record_tool_invocation(payload: dict[str, Any]) -> dict[str, Any]:
+        """Ingest formula toolbelt `rune:tool-invocation` payloads into the usage ledger (PR #20 shape)."""
+        try:
+            row = session.efficiency.ingest_tool_invocation(payload if isinstance(payload, dict) else {})
+            return {"ok": True, "recorded": row is not None, "event_id": (row or {}).get("event_id")}
+        except Exception:
+            return {"ok": False, "recorded": False}
+
+    return [
+        ready, ping, send, respond, undo, history_load, history_save, mark, finish,
+        efficiency_dashboard, session_usage_summary, message_usage,
+        efficiency_settings, record_tool_invocation,
+    ]
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
