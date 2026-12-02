@@ -2612,6 +2612,10 @@ button.linkish {
   gap: 6px;
   align-items: center;
 }
+.canvas-toolbar-actions > [hidden],
+.canvas-version-strip[hidden] {
+  display: none !important;
+}
 .canvas-tool-btn {
   font: inherit;
   font-size: 12px;

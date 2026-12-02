@@ -619,13 +619,13 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
               <span id="canvas-workflow-step" class="canvas-workflow-step">Collaborate · blockout layout</span>
             </div>
             <div class="canvas-toolbar-actions">
-              <button type="button" id="canvas-undo" class="canvas-tool-btn" title="Undo">Undo</button>
-              <button type="button" id="canvas-redo" class="canvas-tool-btn" title="Redo">Redo</button>
-              <button type="button" id="canvas-generate" class="canvas-tool-btn primary" title="Generate concept mockup">Generate</button>
-              <button type="button" id="canvas-approve" class="canvas-tool-btn" title="Lock design and open Blueprint">Lock &amp; approve</button>
-              <button type="button" id="canvas-zoom-fit" class="canvas-tool-btn" title="Fit">Fit</button>
-              <button type="button" id="canvas-inspect-prompt" class="canvas-tool-btn" title="Inspect compiled prompt">Prompt</button>
-              <details class="canvas-overflow">
+              <button type="button" id="canvas-undo" class="canvas-tool-btn" data-canvas-phases="blockout" title="Undo layout edit">Undo</button>
+              <button type="button" id="canvas-redo" class="canvas-tool-btn" data-canvas-phases="blockout" title="Redo layout edit">Redo</button>
+              <button type="button" id="canvas-generate" class="canvas-tool-btn primary" data-canvas-phases="mockup" title="Generate concept mockup">Generate</button>
+              <button type="button" id="canvas-approve" class="canvas-tool-btn" data-canvas-phases="blueprint" title="Lock design and open Blueprint">Lock &amp; approve</button>
+              <button type="button" id="canvas-zoom-fit" class="canvas-tool-btn" data-canvas-phases="blockout,mockup,blueprint" title="Fit">Fit</button>
+              <button type="button" id="canvas-inspect-prompt" class="canvas-tool-btn" data-canvas-phases="blockout,mockup" title="Inspect compiled prompt">Prompt</button>
+              <details class="canvas-overflow" id="canvas-export-menu" data-canvas-phases="blueprint">
                 <summary class="canvas-tool-btn" title="Export">Export</summary>
                 <div class="canvas-overflow-menu">
                   <button type="button" id="canvas-export-png">Export PNG</button>

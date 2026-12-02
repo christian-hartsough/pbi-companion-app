@@ -14,6 +14,16 @@ Phase 1 = steps 1–5 (through lock/approve + blueprint). Steps 6–7 deferred �
 
 Center tabs map: **Blockout** (collaborate) · **Mockup** (visualize/iterate) · **Blueprint** (approve).
 
+## Toolbar by phase (owner follow-up)
+
+| Tab | Actions |
+|---|---|
+| Blockout | Undo, Redo, Fit, Prompt |
+| Mockup | Generate/Regenerate, Fit, Prompt, version strip |
+| Blueprint | Lock & approve, Export, Fit |
+
+Shared chrome (design name, saved/dirty) always visible. Inapplicable actions are hidden; disabled controls keep an explicit title reason (no silent no-ops).
+
 ## What landed
 
 1. Replaced Canvas stub with center workspace + right design dock; left Rune chat unchanged.

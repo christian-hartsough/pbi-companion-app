@@ -208,6 +208,23 @@ function setWorkspaceTab(tab: WorkspaceTab) {
   if (tab === "blueprint") renderBlueprint();
   if (tab === "mockup") renderMockup();
   if (tab === "blockout") renderBlockout();
+  renderChrome();
+}
+
+/** Phase-scoped toolbar: hide actions that don't apply on the active tab. */
+function applyPhaseToolbar(tab: WorkspaceTab) {
+  document.querySelectorAll<HTMLElement>("[data-canvas-phases]").forEach((el) => {
+    const phases = (el.getAttribute("data-canvas-phases") || "")
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const onPhase = phases.includes(tab);
+    el.hidden = !onPhase;
+    if (!onPhase) {
+      if (el instanceof HTMLButtonElement) el.disabled = true;
+      if (el instanceof HTMLDetailsElement) el.open = false;
+    }
+  });
 }
 
 function setDesignDockTab(tab: DesignDockTab) {
@@ -223,6 +240,8 @@ function setDesignDockTab(tab: DesignDockTab) {
 }
 
 function renderChrome() {
+  applyPhaseToolbar(workspaceTab);
+
   const title = $("canvas-design-title") as HTMLInputElement | null;
   if (title && document.activeElement !== title) title.value = spec.dashboard.title;
 
@@ -245,37 +264,88 @@ function renderChrome() {
             : "saved";
   }
 
-  const genBtn = $("canvas-generate") as HTMLButtonElement | null;
-  if (genBtn) {
-    genBtn.disabled = generationPending;
-    genBtn.title = capability.available
-      ? "Generate concept mockup"
-      : capability.reason;
-    genBtn.textContent = versions.some((v) => v.status === "ready") ? "Regenerate" : "Generate";
-  }
-
+  // Blockout: Undo/Redo for local layout edits.
   const undoBtn = $("canvas-undo") as HTMLButtonElement | null;
   const redoBtn = $("canvas-redo") as HTMLButtonElement | null;
-  if (undoBtn) undoBtn.disabled = undoStack.length === 0;
-  if (redoBtn) redoBtn.disabled = redoStack.length === 0;
+  if (undoBtn && workspaceTab === "blockout") {
+    const empty = undoStack.length === 0;
+    undoBtn.disabled = empty;
+    undoBtn.title = empty ? "Nothing to undo on this blockout" : "Undo layout edit";
+  }
+  if (redoBtn && workspaceTab === "blockout") {
+    const empty = redoStack.length === 0;
+    redoBtn.disabled = empty;
+    redoBtn.title = empty ? "Nothing to redo on this blockout" : "Redo layout edit";
+  }
 
+  // Mockup: Generate/Regenerate — never a silent no-op.
+  const genBtn = $("canvas-generate") as HTMLButtonElement | null;
+  if (genBtn && workspaceTab === "mockup") {
+    genBtn.textContent = versions.some((v) => v.status === "ready") ? "Regenerate" : "Generate";
+    if (generationPending) {
+      genBtn.disabled = true;
+      genBtn.title = "Generation already in progress";
+    } else if (!capability.available) {
+      genBtn.disabled = true;
+      genBtn.title = capability.reason;
+    } else {
+      genBtn.disabled = false;
+      genBtn.title = "Generate concept mockup from the current design spec";
+    }
+  }
+
+  // Blueprint: Lock & approve when not already locked.
+  const approveBtn = $("canvas-approve") as HTMLButtonElement | null;
+  if (approveBtn && workspaceTab === "blueprint") {
+    approveBtn.textContent = approved ? "Approved" : "Lock & approve";
+    approveBtn.classList.toggle("is-approved", approved);
+    if (approved) {
+      approveBtn.disabled = true;
+      approveBtn.title = "Design already locked for approve — Build/Verify stay deferred";
+    } else {
+      approveBtn.disabled = false;
+      approveBtn.title = "Lock this design and keep the Blueprint as the approved plan";
+    }
+  }
+
+  const fitBtn = $("canvas-zoom-fit") as HTMLButtonElement | null;
+  if (fitBtn && !fitBtn.hidden) {
+    fitBtn.disabled = false;
+    fitBtn.title =
+      workspaceTab === "blockout"
+        ? "Fit blockout to view"
+        : workspaceTab === "mockup"
+          ? "Fit mockup to view"
+          : "Fit blueprint sheet to view";
+  }
+
+  const promptBtn = $("canvas-inspect-prompt") as HTMLButtonElement | null;
+  if (promptBtn && !promptBtn.hidden) {
+    promptBtn.disabled = false;
+    promptBtn.title =
+      workspaceTab === "blockout"
+        ? "Preview the compiled prompt (no API call)"
+        : "Inspect the compiled generation prompt (no API call)";
+  }
+
+  const exportDetails = $("canvas-export-menu") as HTMLDetailsElement | null;
+  if (exportDetails && workspaceTab === "blueprint") {
+    exportDetails.hidden = false;
+  }
+
+  // Capability gate only matters where Generate lives (Mockup).
   const gate = $("canvas-capability-gate");
   if (gate) {
-    gate.hidden = capability.available;
-    gate.textContent = capability.available
-      ? ""
-      : `Provider capability: ${capability.reason} Local blockout, prompt compile, Blueprint, and export still work — no fake image agent.`;
+    const showGate = workspaceTab === "mockup" && !capability.available;
+    gate.hidden = !showGate;
+    gate.textContent = showGate
+      ? `Provider capability: ${capability.reason} Local blockout, prompt compile, Blueprint, and export still work — no fake image agent.`
+      : "";
   }
 
   const staleBanner = $("canvas-stale-banner");
   if (staleBanner) {
-    staleBanner.hidden = !previewStale();
-  }
-
-  const approveBtn = $("canvas-approve") as HTMLButtonElement | null;
-  if (approveBtn) {
-    approveBtn.textContent = approved ? "Approved" : "Lock & approve";
-    approveBtn.classList.toggle("is-approved", approved);
+    staleBanner.hidden = !(workspaceTab === "mockup" && previewStale());
   }
 
   renderVersionStrip();
@@ -284,6 +354,13 @@ function renderChrome() {
 function renderVersionStrip() {
   const strip = $("canvas-version-strip");
   if (!strip) return;
+  // Versions / compare belong on Mockup only.
+  if (workspaceTab !== "mockup") {
+    strip.hidden = true;
+    strip.innerHTML = "";
+    return;
+  }
+  strip.hidden = false;
   if (!versions.length) {
     strip.innerHTML = `<span class="canvas-version-empty">No generations yet</span>`;
     return;
