@@ -926,12 +926,12 @@ function refreshEfficiencyDashboard() {
       const events = Array.isArray(dash.events) ? dash.events.slice().reverse() : [];
       for (const ev of events.slice(0, 40)) {
         const tr = document.createElement("tr");
+        // Verified local/unbilled rows store calculated_cost "0"; billed hybrid/AI shells
+        // leave it null — never paint missing cost as $0.
         const cost =
           ev.costs && ev.costs.calculated_cost != null
             ? "$" + ev.costs.calculated_cost
-            : ev.event_kind === "local_operation"
-              ? "$0"
-              : "Unavailable";
+            : "Unavailable";
         const cells = [
           String(ev.timestamp_utc || "—"),
           String(ev.event_kind || "—"),
@@ -970,9 +970,12 @@ function syncEfficiencySettingsFromUi() {
     show_usage_details: efficiencyPrefs.showUsageDetails,
     show_session_cost: efficiencyPrefs.showSessionCost,
   });
-  updateSessionCostLabel(
-    efficiencyPrefs.showSessionCost ? { empty: true, empty_label: "Session: —" } : { visible: false },
-  );
+  if (!efficiencyPrefs.showSessionCost) {
+    updateSessionCostLabel({ visible: false });
+    return;
+  }
+  // Keep the live total when session cost stays enabled — do not blank to "Session: —".
+  apiCall<any>("session_usage_summary").then((s) => updateSessionCostLabel(s));
 }
 
 function ingestToolInvocation(detail: Record<string, unknown>) {

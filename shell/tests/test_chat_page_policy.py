@@ -258,6 +258,15 @@ def test_workbench_names_rune_and_stages():
     assert "chatBridge" in ts and "RUNE_USAGE" in ts
     assert "refreshEfficiencyDashboard" in ts and "rune:tool-invocation" in ts
     assert "record_tool_invocation" in ts
+    # Bugbot: settings toggle must re-fetch live session cost (not blank to "Session: —").
+    sync_fn = ts.split("function syncEfficiencySettingsFromUi", 1)[1].split("function ingestToolInvocation", 1)[0]
+    assert "session_usage_summary" in sync_fn
+    assert 'empty_label: "Session: —"' not in sync_fn
+    # Bugbot: ledger rows with missing calculated_cost show Unavailable, never $0 by event_kind alone.
+    refresh_fn = ts.split("function refreshEfficiencyDashboard", 1)[1].split("function syncEfficiencySettingsFromUi", 1)[0]
+    assert "Unavailable" in refresh_fn
+    assert '? "$0"' not in refresh_fn
+    assert ': "$0"' not in refresh_fn
     assert "opacity: 0.5" in css
     assert "rune-takeover-chatting" in css
     assert "linear-gradient(" in css and ".rune-chat .composer" in css
@@ -331,6 +340,16 @@ def test_workbench_launch_entry_scaffold():
     names = [fn.__name__ for fn in workbench_functions(app, opts)]
     assert "list_open_projects" in names
     assert "send" in names and "undo" in names
+
+
+def test_custom_chat_rune_usage_keeps_approval_lock():
+    """RUNE_USAGE is metadata only — must not clear waitingCard/busy while an interrupt is pending."""
+    text = (CHAT_SRC / "src" / "custom.ts").read_text(encoding="utf-8")
+    assert 'ev.type === "RUNE_USAGE"' in text
+    block = text.split('ev.type === "RUNE_USAGE"', 1)[1].split('ev.type === "RUN_FINISHED"', 1)[0]
+    assert "waitingCard = false" not in block
+    assert "setBusy(false)" not in block
+    assert "usage-footer" in block
 
 
 def test_markdown_source_forbids_anchor_tags_and_href():

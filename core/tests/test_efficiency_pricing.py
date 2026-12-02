@@ -241,8 +241,39 @@ def test_hybrid_unbilled_deterministic_path_is_local_cost(tmp_path):
         "at": 42,
         "detail": "CALCULATE nesting",
     })
+    assert row["event_kind"] == "local_operation"
     assert row["execution_tag"] == "hybrid"
-    assert row["costs"]["calculated_cost"] is None or row["event_kind"] == "local_operation"
+    assert row["api_call_avoided"] is True
+    assert row["costs"]["calculated_cost"] == "0"
+
+
+def test_billed_hybrid_and_ai_toolbelt_leave_cost_none(tmp_path):
+    """Billed hybrid/AI shells must not look like $0 AI — cost stays None until the API row lands."""
+    svc = EfficiencyService(session_id="s3b", data_root=tmp_path)
+    hybrid = svc.ingest_tool_invocation({
+        "tool": "optimize",
+        "mode": "hybrid",
+        "billed": True,
+        "path": "ai",
+        "at": 100,
+    })
+    ai = svc.ingest_tool_invocation({
+        "tool": "explain",
+        "mode": "ai",
+        "billed": True,
+        "path": "ai",
+        "at": 101,
+    })
+    assert hybrid is not None and ai is not None
+    assert hybrid["event_kind"] == "local_operation"
+    assert hybrid["execution_tag"] == "hybrid"
+    assert hybrid["api_call_avoided"] is False
+    assert hybrid["costs"]["calculated_cost"] is None
+    assert ai["execution_tag"] == "ai"
+    assert ai["api_call_avoided"] is False
+    assert ai["costs"]["calculated_cost"] is None
+    dash = svc.dashboard()
+    assert all(ev["costs"]["calculated_cost"] is None for ev in dash["events"])
 
 
 def test_telemetry_failure_does_not_raise(tmp_path):

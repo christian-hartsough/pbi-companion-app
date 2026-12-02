@@ -140,6 +140,8 @@ bridge.subscribe((ev) => {
     waitingCard = false;
   } else if (ev.type === "RUNE_USAGE") {
     // Phase 1: compact usage footer under the latest assistant bubble (metadata only).
+    // Do not clear waitingCard/busy — RUNE_USAGE often arrives after RUN_FINISHED; clearing
+    // here would unlock the composer while an approval interrupt is still pending.
     const collapsed = (ev.footer && ev.footer.collapsed) || {};
     if (collapsed.visible !== false) {
       const wrap = el("div", "usage-footer");
@@ -153,8 +155,6 @@ bridge.subscribe((ev) => {
       wrap.appendChild(line);
       log.appendChild(wrap);
     }
-    waitingCard = false;
-    setBusy(false);
   } else if (ev.type === "RUN_FINISHED") {
     const outcome = ev.outcome || {};
     if (outcome.type === "interrupt" && outcome.interrupts && outcome.interrupts.length) { showCard(outcome.interrupts[0]); }
