@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 3, interface MVP (phase 2 exited; minimum Desktop product path confirmed) ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-12-01 (T-35 Arcane Technical Minimalism)
+- **Last updated:** 2026-12-02 (T-36 CSS token gate + History previews)
 
 ## How to use this board
 
@@ -32,6 +32,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | T-27 | Ready the repo to go public as a demo (decision log row 44). **Landing README drafted** (what it is, status after Windows confirmation, offline run, screenshot placeholders). History rewrite already done on this private repo. **Left for owner:** flip this repo public vs a fresh public repo from a clean snapshot (not forced). Polished screenshots after UI polish | P1 | Done | Owner publish-venue choice; screenshots after UI polish | [Row 44](docs/decisions.md), [row 56](docs/decisions.md), [README](README.md) |
 | T-34 | Rune workbench scaffold: tokens; band = chat (in front); takeover overlay; workflow stages Standards→Model→Code→History→Canvas→Health; Settings dialog | P1 | Done | | [Session](docs/brainstorm/sessions/2026-11-30-t34-rune-workbench.md), rows 57–59 |
 | T-35 | Rune launch entry: ≥5s hover splash; greeting with Tutorial stub + open PBIP list; Launch session → workbench; demo open-project stand-ins + `list_open_projects` hook | P1 | Done | | [Session](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 60 |
+| T-36 | Enforce Arcane CSS tokens: `tools/check_css_tokens.py` fails raw hex/rgb/hsl outside `interface/shared/tokens.css` unless allowlisted; History stage phone screenshots | P1 | Done | Stack after #23 | [Session](docs/brainstorm/sessions/2026-12-02-t36-css-token-check.md), row 76 |
 | T-03 | Tag every feature in the feature list as v1, later or cut | P1 | Todo | | [Feature list](docs/feature-list.md) |
 | T-26 | Accessibility of the interface: keyboard and screen reader use of the chat page, the approval cards and the DAX editor. First an automated scan in the headless check (axe-core 4.14.0, dev-only, MPL-2.0), then a pass with Windows Narrator. Not part of the D-22 comparison: the approval card is our own component on either page | P2 | Todo | Your go-ahead to add axe-core as a dev-only dependency | [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md) |
 | T-16 | Vet keyless enterprise sign-in end to end: Entra ID through the Windows broker (MSAL) to a real Claude deployment in Microsoft Foundry, with the endpoint locked by machine policy | P2 | Later: enterprise | An Azure tenant with a Foundry Claude deployment, and admin rights for the app registration | [Brief §6.1](docs/enterprise/enterprise-readiness-brief.md#61-who-holds-the-keys) |
@@ -89,6 +90,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-12-01 | **T-35 (Code formula toolbelt):** Lucide vertical rail; local/hybrid/AI distinct handlers; `rune:tool-invocation` efficiency hooks; Comment Code quality rule | [Session note](docs/brainstorm/sessions/2026-12-01-t35-formula-toolbelt.md), row 71 |
 | 2026-12-01 | **T-35 (workbench tweak pass):** chat thinking animation; polished R logo; Model pan/scroll/minimap/expand/click; unstick Review data model | [Session note](docs/brainstorm/sessions/2026-12-01-t35-workbench-tweak-pass.md), row 72 |
 | 2026-12-01 | **T-35 (Expand takeover):** centered Rune + starter prompts; minimized float at 50% opacity | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 66 |
+| 2026-12-02 | **T-36:** CSS token gate (`check_css_tokens.py` + allowlist); workbench literals moved to `--rune-*`; History stage phone screenshots | [Session note](docs/brainstorm/sessions/2026-12-02-t36-css-token-check.md), row 76 |
 
 ## 2. Decisions waiting
 
@@ -160,7 +162,7 @@ Things that bit us, or nearly did, and the rule each one produced.
 
 **Facts and claims**
 - **R-05** Claims about outside products carry a source and a date. Unverified claims are labeled as such ([PH-05](#4-potholes)).
-- **R-07** If a rule can be checked by a script, write the check. Today that's `tools/validate_config.py`, `tools/check_links.py`, `tools/check_test_catalog.py`, the core's suite, the window-shell offline suite, and the app-shell offline suite — all run in GitHub Actions on every push and PR ([`.github/workflows/checks.yml`](.github/workflows/checks.yml)). Rerun the core suite whenever the model layer or its versions change. The no-port smoke test comes later.
+- **R-07** If a rule can be checked by a script, write the check. Today that's `tools/validate_config.py`, `tools/check_links.py`, `tools/check_test_catalog.py`, `tools/check_css_tokens.py`, the core's suite, the window-shell offline suite, and the app-shell offline suite — all run in GitHub Actions on every push and PR ([`.github/workflows/checks.yml`](.github/workflows/checks.yml)). Rerun the core suite whenever the model layer or its versions change. The no-port smoke test comes later.
 
 **Testing**
 - **R-15** Every test is documented in the [test catalog](docs/testing/README.md): what it proves, the requirement it covers, and its latest result. `tools/check_test_catalog.py` enforces it.
@@ -185,12 +187,14 @@ Things that bit us, or nearly did, and the rule each one produced.
 python tools/validate_config.py
 python tools/check_links.py
 python tools/check_test_catalog.py
+python tools/check_css_tokens.py
 ```
 
 When `core/` changed, also `cd core && python -m pytest`.
 
 ## 6. Session notes
 
+- [2026-12-02: T-36 CSS token gate + History previews](docs/brainstorm/sessions/2026-12-02-t36-css-token-check.md)
 - [2026-11-30: Windows Desktop product confirmation](docs/brainstorm/sessions/2026-11-30-windows-desktop-confirmation.md)
 - [2026-11-29: T-33 product MCP wiring](docs/brainstorm/sessions/2026-11-29-t33-product-mcp-wiring.md)
 - [2026-11-29: T-25 reconnect policy](docs/brainstorm/sessions/2026-11-29-t25-reconnect-policy.md)
