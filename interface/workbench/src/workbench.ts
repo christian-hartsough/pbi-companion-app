@@ -310,10 +310,11 @@ function stageEl(id: StageId): HTMLElement | null {
   return document.getElementById("stage-" + id);
 }
 
-function applyNav(id: StageId) {
+/** Pass null while Expand/takeover owns the view — no stage should read as current. */
+function applyNav(id: StageId | null) {
   navButtons().forEach((btn) => {
     const stage = btn.getAttribute("data-stage");
-    if (stage === id) btn.setAttribute("aria-current", "page");
+    if (id && stage === id) btn.setAttribute("aria-current", "page");
     else btn.removeAttribute("aria-current");
   });
 }
@@ -384,13 +385,27 @@ function sessionOpenerFor(project: OpenProject | null): string {
 function syncExpandControl() {
   const expand = $("rune-expand") as HTMLButtonElement | null;
   if (expand) {
-    expand.hidden = dockMinimized || takeover;
-    expand.setAttribute("aria-pressed", "false");
-    expand.title = "Expand chat";
-    expand.setAttribute("aria-label", "Expand chat");
+    // Expand stays visible in takeover as “restore left dock” (not floating minimize).
+    expand.hidden = dockMinimized;
+    expand.setAttribute("aria-pressed", takeover ? "true" : "false");
+    if (takeover) {
+      expand.title = "Restore left dock";
+      expand.setAttribute("aria-label", "Restore left dock");
+    } else {
+      expand.title = "Expand chat";
+      expand.setAttribute("aria-label", "Expand chat");
+    }
+    const expandIcon = expand.querySelector(".icon-expand") as HTMLElement | null;
+    const restoreIcon = expand.querySelector(".icon-restore-dock") as HTMLElement | null;
+    if (expandIcon) expandIcon.hidden = !!takeover;
+    if (restoreIcon) restoreIcon.hidden = !takeover;
   }
   const minimize = $("rune-minimize") as HTMLButtonElement | null;
-  if (minimize) minimize.hidden = dockMinimized;
+  if (minimize) {
+    minimize.hidden = dockMinimized;
+    minimize.title = "Minimize chat to the left edge";
+    minimize.setAttribute("aria-label", "Minimize chat to the left edge");
+  }
   const newChat = $("new-chat");
   if (newChat) newChat.hidden = !takeover || dockMinimized;
   const edge = $("rune-edge") as HTMLButtonElement | null;
@@ -496,6 +511,8 @@ function enterTakeover() {
   // Keep the existing thread visible when Expand opens over a conversation.
   takeoverChatting = threadHasMessages();
   document.body.classList.add("rune-takeover-active");
+  // Full-screen chat owns the view — clear stage highlight (do not leave Standards lit).
+  applyNav(null);
   applyDockWidth(dockWidthPct);
   syncExpandControl();
   setStatus("Chat with Rune");
@@ -993,6 +1010,8 @@ function launchSession(projectId?: string): boolean {
 
   const log = $("log");
   if (log) log.replaceChildren();
+  // One session file everywhere: composer + Code dock follow the launch pick.
+  syncConnectedFile({ refreshCode: true });
   // Owner-locked: Launch session opens full-size Rune chat (takeover), not Standards-first.
   // Expand hero carries the greeting; thread stays empty until a starter or typed send.
   enterTakeover();
@@ -1017,6 +1036,7 @@ function markLoadReady() {
   discoverOpenProjects().then((projects) => {
     openProjects = projects;
     renderProjectList(openProjects);
+    if (!sessionActive) syncConnectedFile({ refreshCode: false });
   });
 }
 
@@ -1133,10 +1153,21 @@ function wireLocalChat() {
     const prompt = btn.getAttribute("data-suggestion") || "";
     if (prompt) sendChatMessage(prompt);
   });
-  $("composer-model")?.addEventListener("click", () => {
-    if (takeover) exitTakeover();
-    switchStage("model");
-  });
+  const context = $("composer-context") as HTMLSelectElement | null;
+  if (context) {
+    syncConnectedFile({ refreshCode: false });
+    context.addEventListener("change", () => {
+      const next = context.value;
+      if (!next || next === selectedProjectId) return;
+      selectedProjectId = next;
+      syncConnectedFile({ refreshCode: true });
+      const project = openProjects.find((p) => p.id === selectedProjectId);
+      setStatus(project ? "Connected · " + project.name : "Connected file updated");
+      document.dispatchEvent(
+        new CustomEvent("rune:connected-file", { detail: { projectId: selectedProjectId } }),
+      );
+    });
+  }
 }
 
 function isModelTable(value: string): value is ModelTableId {
@@ -1871,70 +1902,240 @@ type CodeCalc = {
   ref: string;
 };
 
-/** Demo Contoso calculations for the Code stage dock. */
-const CODE_CALCS: CodeCalc[] = [
-  {
-    id: "sales-amount",
-    kind: "measure",
-    name: "Sales Amount",
-    formula: "Sales Amount =\nSUM ( 'Fact Sales'[Amount] )",
-    ref: "[Sales Amount]",
-  },
-  {
-    id: "cost-amount",
-    kind: "measure",
-    name: "Cost Amount",
-    formula: "Cost Amount =\nSUM ( 'Fact Sales'[Cost] )",
-    ref: "[Cost Amount]",
-  },
-  {
-    id: "margin-pct",
-    kind: "measure",
-    name: "Margin %",
-    formula: "Margin % =\nDIVIDE ( [Sales Amount] - [Cost Amount], [Sales Amount] )",
-    ref: "[Margin %]",
-  },
-  {
-    id: "order-count",
-    kind: "measure",
-    name: "Order Count",
-    formula: "Order Count =\nDISTINCTCOUNT ( 'Fact Sales'[OrderId] )",
-    ref: "[Order Count]",
-  },
-  {
-    id: "fact-margin",
-    kind: "column",
-    name: "Margin",
-    table: "Fact Sales",
-    formula: "Margin =\n'Fact Sales'[Amount] - 'Fact Sales'[Cost]",
-    ref: "'Fact Sales'[Margin]",
-  },
-  {
-    id: "dim-date-year",
-    kind: "column",
-    name: "Year",
-    table: "Dim Date",
-    formula: "Year =\nYEAR ( 'Dim Date'[Date] )",
-    ref: "'Dim Date'[Year]",
-  },
-  {
-    id: "dim-product-brand",
-    kind: "column",
-    name: "Brand",
-    table: "Dim Product",
-    formula: "Brand =\n'Dim Product'[BrandName]",
-    ref: "'Dim Product'[Brand]",
-  },
-];
+/** Demo calc catalogs keyed by connected launch project id. */
+const DEMO_CALCS_BY_PROJECT: Record<string, CodeCalc[]> = {
+  "contoso-sales": [
+    {
+      id: "sales-amount",
+      kind: "measure",
+      name: "Sales Amount",
+      formula: "Sales Amount =\nSUM ( 'Fact Sales'[Amount] )",
+      ref: "[Sales Amount]",
+    },
+    {
+      id: "cost-amount",
+      kind: "measure",
+      name: "Cost Amount",
+      formula: "Cost Amount =\nSUM ( 'Fact Sales'[Cost] )",
+      ref: "[Cost Amount]",
+    },
+    {
+      id: "gross-margin",
+      kind: "measure",
+      name: "Gross Margin",
+      formula: "Gross Margin =\n[Sales Amount] - [Cost Amount]",
+      ref: "[Gross Margin]",
+    },
+    {
+      id: "margin-pct",
+      kind: "measure",
+      name: "Margin %",
+      formula: "Margin % =\nDIVIDE ( [Gross Margin], [Sales Amount] )",
+      ref: "[Margin %]",
+    },
+    {
+      id: "order-count",
+      kind: "measure",
+      name: "Order Count",
+      formula: "Order Count =\nDISTINCTCOUNT ( 'Fact Sales'[OrderId] )",
+      ref: "[Order Count]",
+    },
+    {
+      id: "returns",
+      kind: "measure",
+      name: "Returns",
+      formula: "Returns =\nCALCULATE ( SUM ( 'Fact Sales'[Amount] ), 'Fact Sales'[Amount] < 0 )",
+      ref: "[Returns]",
+    },
+    {
+      id: "quantity-sold",
+      kind: "measure",
+      name: "Quantity Sold",
+      formula: "Quantity Sold =\nSUM ( 'Fact Sales'[Quantity] )",
+      ref: "[Quantity Sold]",
+    },
+    {
+      id: "discount-total",
+      kind: "measure",
+      name: "Discount Total",
+      formula: "Discount Total =\nSUM ( 'Fact Sales'[DiscountAmount] )",
+      ref: "[Discount Total]",
+    },
+    {
+      id: "avg-unit-price",
+      kind: "measure",
+      name: "Average Unit Price",
+      formula: "Average Unit Price =\nAVERAGE ( 'Fact Sales'[UnitPrice] )",
+      ref: "[Average Unit Price]",
+    },
+    {
+      id: "customer-count",
+      kind: "measure",
+      name: "Customer Count",
+      formula: "Customer Count =\nDISTINCTCOUNT ( 'Fact Sales'[CustomerKey] )",
+      ref: "[Customer Count]",
+    },
+    {
+      id: "sales-ytd",
+      kind: "measure",
+      name: "Sales YTD",
+      formula:
+        "Sales YTD =\nTOTALYTD ( [Sales Amount], 'Dim Date'[Date] )",
+      ref: "[Sales YTD]",
+    },
+    {
+      id: "prior-year-sales",
+      kind: "measure",
+      name: "Prior Year Sales",
+      formula:
+        "Prior Year Sales =\nCALCULATE ( [Sales Amount], SAMEPERIODLASTYEAR ( 'Dim Date'[Date] ) )",
+      ref: "[Prior Year Sales]",
+    },
+    {
+      id: "fact-margin",
+      kind: "column",
+      name: "Margin",
+      table: "Fact Sales",
+      formula: "Margin =\n'Fact Sales'[Amount] - 'Fact Sales'[Cost]",
+      ref: "'Fact Sales'[Margin]",
+    },
+    {
+      id: "fact-line-total",
+      kind: "column",
+      name: "Line Total",
+      table: "Fact Sales",
+      formula: "Line Total =\n'Fact Sales'[Quantity] * 'Fact Sales'[UnitPrice]",
+      ref: "'Fact Sales'[Line Total]",
+    },
+    {
+      id: "dim-date-year",
+      kind: "column",
+      name: "Year",
+      table: "Dim Date",
+      formula: "Year =\nYEAR ( 'Dim Date'[Date] )",
+      ref: "'Dim Date'[Year]",
+    },
+    {
+      id: "dim-date-quarter",
+      kind: "column",
+      name: "Quarter Label",
+      table: "Dim Date",
+      formula: "Quarter Label =\n\"Q\" & 'Dim Date'[Quarter]",
+      ref: "'Dim Date'[Quarter Label]",
+    },
+    {
+      id: "dim-product-brand",
+      kind: "column",
+      name: "Brand",
+      table: "Dim Product",
+      formula: "Brand =\n'Dim Product'[Brand]",
+      ref: "'Dim Product'[Brand]",
+    },
+    {
+      id: "dim-product-category-path",
+      kind: "column",
+      name: "Category Path",
+      table: "Dim Product",
+      formula:
+        "Category Path =\n'Dim Product'[Category] & \" > \" & 'Dim Product'[Subcategory]",
+      ref: "'Dim Product'[Category Path]",
+    },
+  ],
+  "throwaway-model": [
+    {
+      id: "throwaway-test-value",
+      kind: "measure",
+      name: "Test Value 2",
+      formula: "Test Value 2 =\n7",
+      ref: "[Test Value 2]",
+    },
+    {
+      id: "throwaway-row-count",
+      kind: "measure",
+      name: "Row Count",
+      formula: "Row Count =\nCOUNTROWS ( Fact )",
+      ref: "[Row Count]",
+    },
+    {
+      id: "throwaway-fact-flag",
+      kind: "column",
+      name: "Is Active",
+      table: "Fact",
+      formula: "Is Active =\nTRUE ()",
+      ref: "Fact[Is Active]",
+    },
+  ],
+};
+
+function activeCodeCalcs(): CodeCalc[] {
+  const id = selectedProjectId || "contoso-sales";
+  if (!DEMO_CALCS_BY_PROJECT[id]) DEMO_CALCS_BY_PROJECT[id] = [];
+  return DEMO_CALCS_BY_PROJECT[id];
+}
+
+/** Keep launch pick, composer select, and stage docks on one session file. */
+function syncConnectedFile(opts?: { refreshCode?: boolean }) {
+  const select = $("composer-context") as HTMLSelectElement | null;
+  if (select) {
+    const projects = openProjects.length ? openProjects : DEMO_OPEN_PROJECTS;
+    const ids = new Set(projects.map((p) => p.id));
+    if (!selectedProjectId || !ids.has(selectedProjectId)) {
+      selectedProjectId = projects[0]?.id || null;
+    }
+    select.replaceChildren();
+    for (const project of projects) {
+      const opt = document.createElement("option");
+      opt.value = project.id;
+      opt.textContent = project.name;
+      select.appendChild(opt);
+    }
+    if (selectedProjectId) select.value = selectedProjectId;
+  }
+  syncExpandControl();
+  if (opts?.refreshCode !== false) refreshCodeForConnectedFile();
+}
+
+function refreshCodeForConnectedFile() {
+  const calcs = activeCodeCalcs();
+  if (!openCodeCalcId || !calcs.some((c) => c.id === openCodeCalcId)) {
+    openCodeCalcId = calcs[0]?.id || null;
+  }
+  renderCodeCalcs();
+  if (openCodeCalcId) openCodeCalc(openCodeCalcId);
+  else {
+    updateCodeCalcTitle("New calculation");
+    updateCodeCalcKind(null);
+    renderCalcContext(null);
+    renderInspectDocs(null);
+    updateCodeResultStubs(null);
+    setCodeDraftValue("", true);
+  }
+  const search = $("code-calc-search") as HTMLInputElement | null;
+  if (search) filterCodeCalcs(search.value);
+}
 
 const CODE_RESULT_STUBS: Record<string, { prev: string; curr: string }> = {
   "sales-amount": { prev: "$1,248,310", curr: "$1,248,310" },
   "cost-amount": { prev: "$812,044", curr: "$812,044" },
+  "gross-margin": { prev: "$436,266", curr: "$436,266" },
   "margin-pct": { prev: "34.9%", curr: "34.9%" },
   "order-count": { prev: "18,442", curr: "18,442" },
+  returns: { prev: "-$12,480", curr: "-$12,480" },
+  "quantity-sold": { prev: "94,210", curr: "94,210" },
+  "discount-total": { prev: "$38,902", curr: "$38,902" },
+  "avg-unit-price": { prev: "$42.18", curr: "$42.18" },
+  "customer-count": { prev: "6,104", curr: "6,104" },
+  "sales-ytd": { prev: "$418,220", curr: "$418,220" },
+  "prior-year-sales": { prev: "$1,102,880", curr: "$1,102,880" },
   "fact-margin": { prev: "$42.15", curr: "$42.15" },
+  "fact-line-total": { prev: "$126.45", curr: "$126.45" },
   "dim-date-year": { prev: "2024", curr: "2024" },
+  "dim-date-quarter": { prev: "Q3", curr: "Q3" },
   "dim-product-brand": { prev: "Contoso", curr: "Contoso" },
+  "dim-product-category-path": { prev: "Computers > Laptops", curr: "Computers > Laptops" },
+  "throwaway-test-value": { prev: "7", curr: "7" },
+  "throwaway-row-count": { prev: "120", curr: "120" },
+  "throwaway-fact-flag": { prev: "TRUE", curr: "TRUE" },
 };
 
 type StandardsTone = "good" | "warning" | "bad";
@@ -2230,7 +2431,7 @@ function runFormulaTool(tool: FormulaToolId) {
   if (tool === "compare") {
     const baseline =
       codeCompareBaseline ||
-      CODE_CALCS.find((c) => c.id === openCodeCalcId)?.formula ||
+      activeCodeCalcs().find((c) => c.id === openCodeCalcId)?.formula ||
       formula;
     renderCompareDiff(baseline, formula);
     selectCodeDockTab("compare");
@@ -3066,7 +3267,7 @@ function markOpenCalcRow(id: string | null) {
 }
 
 function openCodeCalc(id: string) {
-  const calc = CODE_CALCS.find((c) => c.id === id);
+  const calc = activeCodeCalcs().find((c) => c.id === id);
   const draft = $("code-draft") as HTMLTextAreaElement | null;
   if (!calc || !draft) return;
   draftingNewCalc = false;
@@ -3087,7 +3288,7 @@ function openCodeCalc(id: string) {
 }
 
 function refCodeCalc(id: string) {
-  const calc = CODE_CALCS.find((c) => c.id === id);
+  const calc = activeCodeCalcs().find((c) => c.id === id);
   const draft = $("code-draft") as HTMLTextAreaElement | null;
   if (!calc || !draft) return;
   insertAtCursor(draft, calc.ref);
@@ -3163,19 +3364,20 @@ function applyCodeCalc(): boolean {
       formula: boundFormula,
       ref: kind === "measure" ? "[" + name + "]" : "'" + (table || "Fact Sales") + "'[" + name + "]",
     };
-    CODE_CALCS.push(calc);
+    activeCodeCalcs().push(calc);
     CODE_RESULT_STUBS[id] = { prev: "—", curr: "—" };
     draftingNewCalc = false;
     pendingNewCalcMeta = {};
     newCalcAwait = "ready";
     renderCodeCalcs();
     openCodeCalc(id);
-    appendBubble("assistant", "Applied — created " + calcDisplayName(calc) + " in the Contoso demo list.");
+    const projectName = openProjects.find((p) => p.id === selectedProjectId)?.name || "session";
+    appendBubble("assistant", "Applied — created " + calcDisplayName(calc) + " in " + projectName + ".");
     setStatus("Applied new calc");
     return true;
   }
 
-  const calc = CODE_CALCS.find((c) => c.id === openCodeCalcId);
+  const calc = activeCodeCalcs().find((c) => c.id === openCodeCalcId);
   if (!calc) return false;
   calc.formula = formula;
   const named = parseFormulaName(formula);
@@ -3211,7 +3413,7 @@ function filterCodeCalcs(query: string) {
 function renderCodeCalcs() {
   const list = $("code-calc-list");
   if (!list) return;
-  list.innerHTML = CODE_CALCS.map((calc) => {
+  list.innerHTML = activeCodeCalcs().map((calc) => {
     const kindLabel =
       calc.kind === "measure"
         ? "Measure"
@@ -3256,7 +3458,7 @@ function wireCodeStage() {
     captureCompareBaseline(draft.value);
     refreshCodeStandards(draft.value);
     updateCodeResultStubs(openCodeCalcId);
-    const initial = CODE_CALCS.find((c) => c.id === openCodeCalcId);
+    const initial = activeCodeCalcs().find((c) => c.id === openCodeCalcId);
     updateCodeCalcTitle(initial ? calcDisplayName(initial) : "New calculation");
     updateCodeCalcKind(initial ? initial.kind : null);
     renderCalcContext(initial || null);
@@ -3472,7 +3674,10 @@ function wireChrome() {
     });
   });
 
-  $("rune-expand")?.addEventListener("click", () => enterTakeover());
+  $("rune-expand")?.addEventListener("click", () => {
+    if (takeover) exitTakeover();
+    else enterTakeover();
+  });
   $("rune-minimize")?.addEventListener("click", () => minimizeDock());
   $("rune-edge")?.addEventListener("click", () => restoreDock());
   $("new-chat")?.addEventListener("click", newChat);
@@ -3586,6 +3791,7 @@ const workbench = {
   isSplashVisible: () => splashVisible,
   getSelectedProject: () => openProjects.find((p) => p.id === selectedProjectId) || null,
   getOpenProjects: () => openProjects.slice(),
+  syncConnectedFile,
   switchStage: (id: string) => (isStage(id) ? switchStage(id) : false),
   proposeStage: (id: string, reason?: string) => (isStage(id) ? proposeStage(id, reason) : false),
   enterTakeover,
@@ -3659,6 +3865,7 @@ const workbench = {
       openProjects = DEMO_OPEN_PROJECTS.slice();
       discoverySource = "demo";
     }
+    syncConnectedFile({ refreshCode: false });
 
     const finishReady = () => {
       if (settings.auto || settings.skipLaunch) {
