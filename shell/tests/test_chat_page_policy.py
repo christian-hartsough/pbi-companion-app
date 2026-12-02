@@ -166,6 +166,16 @@ def test_workbench_names_rune_and_stages():
     assert 'class="stage-nav-icon"' in html
     assert 'id="chat-suggestions"' in html and 'class="msg-avatar"' in html
     assert 'class="code-rail"' in html and 'class="code-ai-actions"' in html
+    assert 'data-toolbelt="formula"' in html
+    assert 'data-formula-tool="enforce-standards"' in html
+    assert 'data-formula-tool="comment-code"' in html
+    assert 'data-formula-tool="remove-comments"' in html
+    assert 'data-formula-tool="optimize"' in html
+    assert 'data-formula-tool="debug"' in html
+    assert 'data-formula-tool="document"' in html
+    assert 'data-formula-tool="compare"' in html
+    assert 'data-formula-tool="save-snippet"' in html
+    assert "code-rail-divider" in html
     assert 'data-inspector-tab="results"' in html
     assert 'data-inspector-tab="perf"' in html
     assert 'data-inspector-tab="docs"' in html
@@ -182,6 +192,12 @@ def test_workbench_names_rune_and_stages():
     assert "appendBubble" in ts and "CHAT_ACTION_CARDS" in ts
     assert "renderCalcContext" in ts and "selectInspectorTab" in ts
     assert "renderInspectDocs" in ts and "renderInspectResultMeta" in ts
+    assert "runFormulaTool" in ts and "recordToolInvocation" in ts
+    assert "getToolInvocationLog" in ts and "stripDaxComments" in ts
+    assert "Never invent unverified business context" in ts
+    assert "rune:tool-invocation" in ts
+    assert "stroke-width: 1.75" in css
+    assert "transition-delay: 300ms" in css
     assert "var(--rune-accent" in css
     assert "DAX query and Trace ops stay blocked" not in html
     assert 'id="takeover-hero"' in html and 'id="takeover-starters"' in html
