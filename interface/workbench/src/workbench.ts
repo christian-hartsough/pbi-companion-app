@@ -1062,6 +1062,8 @@ function launchSession(projectId?: string): boolean {
   if (log) log.replaceChildren();
   // One session file everywhere: composer + Code dock follow the launch pick.
   syncConnectedFile({ refreshCode: true });
+  // Bind History to the launched file — same key connectSessionFile reloads later.
+  void loadHistoryForConnectedFile(project.id);
   // Owner-locked: Launch session opens full-size Rune chat (takeover), not Standards-first.
   // Expand hero carries the greeting; thread stays empty until a starter or typed send.
   enterTakeover();

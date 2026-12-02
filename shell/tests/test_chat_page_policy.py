@@ -293,6 +293,8 @@ def test_workbench_launch_entry_scaffold():
     # Launch session must open full-size Rune chat (takeover), not Standards-first only
     launch_fn = ts.split("function launchSession", 1)[1].split("function markLoadReady", 1)[0]
     assert "enterTakeover()" in launch_fn
+    # Launch must bind History to the launched project (same path as connectSessionFile).
+    assert "loadHistoryForConnectedFile" in launch_fn
     persona = (REPO / "docs" / "rune-persona.md").read_text(encoding="utf-8")
     assert "session-opener:begin" in persona and "session-opener:end" in persona
     assert "System Persona: Rune" in persona
