@@ -162,6 +162,17 @@ def test_workbench_names_rune_and_stages():
     assert "Read only" in html and "Auto approve" in html and "Full data access" in html
     assert ">Permissions<" not in html and ">Skills<" not in html
     assert ">Expand<" not in html and ">Minimize<" not in html
+    # Code mockup structure (ice-cyan scaffold)
+    assert 'class="stage-nav-icon"' in html
+    assert 'id="chat-suggestions"' in html and 'class="msg-avatar"' in html
+    assert 'class="code-rail"' in html and 'class="code-ai-actions"' in html
+    assert 'data-inspector-tab="results"' in html
+    assert 'data-inspector-tab="dax"' in html
+    assert 'id="code-result-copy"' in html
+    assert 'id="code-calc-context"' in html
+    assert "appendBubble" in ts and "CHAT_ACTION_CARDS" in ts
+    assert "renderCalcContext" in ts and "selectInspectorTab" in ts
+    assert "--rune-accent" in css and "#33e6ff" in css or "33e6ff" in css or "var(--rune-accent" in css
     assert "DAX query and Trace ops stay blocked" not in html
     assert 'id="takeover-hero"' in html and 'id="takeover-starters"' in html
     assert "App tour" in html and "Workshop a calc" in html
