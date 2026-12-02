@@ -673,7 +673,10 @@ function finishThinking(opts?: { status?: string; pose?: PoseId }) {
   setStatus(opts?.status || (takeover ? "Chat with Rune" : "Ready."));
 }
 
-function startThinking() {
+function startThinking(opts?: { armTimeout?: boolean; status?: string }) {
+  // armTimeout defaults on for normal chat; approve/resume MCP applies leave it off so a
+  // slow Power BI write does not paint the 18s false-timeout bubble.
+  const armTimeout = opts?.armTimeout !== false;
   clearThinkingTimers();
   removeThinkingRow();
   thinkingToken += 1;
@@ -708,7 +711,7 @@ function startThinking() {
   log.appendChild(row);
   log.scrollTop = log.scrollHeight;
   setPose("busy");
-  setStatus("Rune is thinking…");
+  setStatus(opts?.status || "Rune is thinking…");
   if (!reduceMotion) {
     thinkingRotateTimer = window.setInterval(() => {
       if (token !== thinkingToken) return;
@@ -716,6 +719,7 @@ function startThinking() {
       text.textContent = THINKING_MESSAGES[idx];
     }, 1600);
   }
+  if (!armTimeout) return;
   thinkingTimeout = window.setTimeout(() => {
     if (token !== thinkingToken) return;
     finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
@@ -991,6 +995,12 @@ const liveToolCalls = new Map<string, { name: string; args: string }>();
 const liveCallBoxes = new Map<string, HTMLElement>();
 let approvalPending = false;
 
+function resetLiveApprovalState() {
+  approvalPending = false;
+  liveToolCalls.clear();
+  liveCallBoxes.clear();
+}
+
 function latestRealAssistantBubble(): HTMLElement | null {
   // Prefer the latest non-thinking assistant bubble — querySelector(":last-of-type") can
   // hit the thinking spinner bubble and the footer disappears when that row is removed.
@@ -1099,10 +1109,15 @@ function showLiveApprovalCard(interrupt: any) {
         approve.disabled = decline.disabled = reason.disabled = false;
         return;
       }
-      approvalPending = false;
+      // Keep approvalPending until TOOL_CALL_RESULT / non-interrupt RUN_FINISHED so Send
+      // cannot race the in-flight resume (Session is still busy).
       card.dataset.answered = approved ? "approve" : "decline";
-      if (approved) startThinking();
-      else finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
+      if (approved) {
+        startThinking({ armTimeout: false, status: "Applying change…" });
+      } else {
+        setStatus(takeover ? "Chat with Rune" : "Ready.");
+        setPose("idle");
+      }
     });
   }
   approve.addEventListener("click", () => answer(true));
@@ -1161,7 +1176,13 @@ function handleWorkbenchBridgeEvent(ev: any) {
     return;
   }
   if (ev.type === "RUNE_USAGE") {
-    finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
+    // Metadata only while an approval card is up — do not idle/Ready over waiting status.
+    if (!approvalPending) {
+      finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
+    } else {
+      clearThinkingTimers();
+      removeThinkingRow();
+    }
     const last = latestRealAssistantBubble();
     if (last) attachUsageFooter(last, ev.footer);
     updateSessionCostLabel(ev.sessionCost);
@@ -1201,6 +1222,8 @@ function newChat() {
   if (!log) return;
   clearThinkingTimers();
   thinkingToken += 1;
+  // Drop any open approval lock / tool-call caches — the card DOM is gone with the log.
+  resetLiveApprovalState();
   const project = openProjects.find((p) => p.id === selectedProjectId) || null;
   log.replaceChildren();
   takeoverChatting = false;
