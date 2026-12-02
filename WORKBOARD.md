@@ -85,6 +85,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-12-01 | **T-35 (Code formula APIs):** Rune can set/highlight/apply the formula box from demo chat (`setCodeDraft`, `selectCodeRange`, `highlightCodeText`, `applyCodeCalc`); undo-coherent | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 64 |
 | 2026-12-01 | **T-35 (Rune dock chrome):** Permissions + Skills; Minimize → floating left-edge Rune; Full data access gates Current Result | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 65 |
 | 2026-12-01 | **T-35 (dock header compact):** Permissions/Skills/Expand/Minimize as icon+tooltip; single nowrap header row | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-dock-header.md), row 69 |
+| 2026-12-01 | **T-35 (Code mockup structure):** IM chat + formula rail/AI actions + inspector tabs + calc context; ice-cyan | [Session note](docs/brainstorm/sessions/2026-12-01-t35-code-mockup-structure.md), row 70 |
 | 2026-12-01 | **T-35 (Expand takeover):** centered Rune + starter prompts; minimized float at 50% opacity | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 66 |
 
 ## 2. Decisions waiting
