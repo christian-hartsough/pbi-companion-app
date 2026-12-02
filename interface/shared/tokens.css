@@ -63,4 +63,12 @@ html[data-theme="light"] {
   --rune-warning-ink: #8a4b08;
   --rune-tool-rail: #eef2f7;
   --rune-success: #1f9d63;
+
+  /* Keep short aliases in lockstep with data-theme (do not inherit dark computed values). */
+  --ink: var(--rune-ink);
+  --canvas: var(--rune-canvas);
+  --accent: var(--rune-accent-strong);
+  --panel: var(--rune-panel);
+  --hairline: var(--rune-hairline);
+  --muted: var(--rune-ink-muted);
 }
