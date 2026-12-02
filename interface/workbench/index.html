@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
@@ -58,6 +58,15 @@
       <div class="rune-identity">
         <p class="rune-name">Rune</p>
         <span id="status" class="rune-status">Loading…</span>
+      </div>
+      <div class="session-connection" id="session-connection">
+        <span class="session-connection-light" id="session-connection-light" title="Connected" aria-hidden="true"></span>
+        <span class="session-connection-word" id="session-connection-word">Connected</span>
+        <label class="visually-hidden" for="session-file">Connected Power BI file</label>
+        <select id="session-file" class="session-file-select" title="Connect another file" aria-label="Connected Power BI file">
+          <option value="contoso-sales" selected>Contoso Sales</option>
+          <option value="throwaway-model">Throwaway Model</option>
+        </select>
       </div>
     </div>
     <nav class="stage-nav" aria-label="Stages">
@@ -123,17 +132,17 @@
             <path d="M8 3.2v9.6M3.2 8h9.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
         </button>
+        <button type="button" id="rune-minimize" class="dock-icon-btn" aria-label="Minimize chat to the left edge" title="Minimize chat to the left edge">
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
+            <path d="M3.2 3.2v9.6M6.2 8H13M6.2 8l2.4-2.4M6.2 8l2.4 2.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
         <button type="button" id="rune-expand" class="dock-icon-btn" aria-pressed="false" aria-label="Expand chat" title="Expand chat">
           <svg class="icon-expand" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
             <path d="M3.2 6.2V3.2h3M12.8 6.2V3.2h-3M3.2 9.8v3h3M12.8 9.8v3h-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           <svg class="icon-restore-dock" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false" hidden>
             <path d="M12.8 9.8V12.8h-3M3.2 9.8V12.8h3M12.8 6.2V3.2h-3M3.2 6.2V3.2h3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-        <button type="button" id="rune-minimize" class="dock-icon-btn" aria-label="Minimize chat to the left edge" title="Minimize chat to the left edge">
-          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
-            <path d="M3.2 3.2v9.6M6.2 8H13M6.2 8l2.4-2.4M6.2 8l2.4 2.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
       </div>
@@ -163,20 +172,11 @@
       <button type="button" class="chat-suggestion" data-suggestion="Check Standards on the open calc">Check Standards on the open calc</button>
     </div>
     <footer class="composer">
-      <div class="composer-tools" role="toolbar" aria-label="Composer tools">
+      <div class="composer-row">
         <button type="button" class="composer-tool" id="composer-attach" title="Attach (stub)" aria-label="Attach" disabled>
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10.2 4.2 5.4 9a2.2 2.2 0 0 0 3.1 3.1l5.2-5.2a3.4 3.4 0 0 0-4.8-4.8L3.5 7.7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
         </button>
-        <label class="composer-context muted" for="composer-context">
-          <span class="visually-hidden">Connected file</span>
-          <select id="composer-context" title="Connected file (session)" aria-label="Connected file">
-            <option value="contoso-sales" selected>Contoso Sales</option>
-            <option value="throwaway-model">Throwaway Model</option>
-          </select>
-        </label>
-      </div>
-      <div class="composer-row">
-        <textarea id="input" rows="2" placeholder="Talk to Rune, then press Enter"></textarea>
+        <input id="input" type="text" placeholder="Talk to Rune, then press Enter" autocomplete="off" aria-label="Message Rune">
         <button id="send" class="send" type="button" title="Send" aria-label="Send">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 8.2 13 3.5 8.2 13.5 7 9.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
         </button>
@@ -390,14 +390,6 @@
               </div>
               <textarea id="code-draft" spellcheck="false">Sales Amount =
 SUM ( 'Fact Sales'[Amount] )</textarea>
-              <div class="code-ai-actions" role="toolbar" aria-label="AI actions">
-                <span class="code-ai-label muted">AI actions</span>
-                <button type="button" class="code-ai-btn" data-ai-action="Improve this formula">Improve</button>
-                <button type="button" class="code-ai-btn" data-ai-action="Explain this formula">Explain</button>
-                <button type="button" class="code-ai-btn" data-ai-action="Optimize this formula">Optimize</button>
-                <button type="button" class="code-ai-btn" data-ai-action="Add error handling to this formula">Add error handling</button>
-                <button type="button" class="code-ai-more" title="More AI actions (stub)" aria-label="More AI actions" disabled>···</button>
-              </div>
             </div>
           </div>
           <div class="code-stubs">
@@ -621,7 +613,12 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
   <div class="settings-backdrop" id="settings-backdrop" role="presentation">
     <div class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <h2 id="settings-title">Settings</h2>
-      <p>Settings stays a dialog, not a stage — endpoint, MCP, theme, and New chat defaults land here later.</p>
+      <fieldset class="settings-fieldset">
+        <legend>Theme</legend>
+        <label class="settings-choice"><input type="radio" name="rune-theme" value="dark" id="theme-dark" checked> Dark</label>
+        <label class="settings-choice"><input type="radio" name="rune-theme" value="light" id="theme-light"> Light</label>
+      </fieldset>
+      <p>Endpoint, MCP, and New chat defaults land here later. Theme follows Arcane Technical Minimalism.</p>
       <div class="dialog-actions">
         <button type="button" id="settings-close">Close</button>
         <button type="button" class="primary" id="settings-done">Done</button>
