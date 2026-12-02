@@ -5,16 +5,27 @@
 import { SESSION_OPENER } from "./session-opener.generated";
 import {
   DEMO_HISTORY_CHANGES,
-  DEMO_OBJECT_VERSIONS,
+  buildExpressionDiff,
   changesForObject,
   filterChanges,
   findChange,
   formatHistoryShortDate,
   formatHistoryTime,
+  getActiveHistoryFileKey,
+  getLedgerChanges,
   groupChangesByDay,
+  isShowingHistorySeed,
   kindGlyph,
+  loadHistoryForFile,
+  onHistoryLedgerChange,
+  persistHistoryLedger,
+  recordHistoryBatch,
+  recordHistoryChange,
+  setHistoryPersistBridge,
   statusLabel,
+  versionsForObject,
   type HistoryChange,
+  type HistoryRecordInput,
   type SourceFilter,
 } from "./history-ledger";
 
@@ -1051,6 +1062,8 @@ function launchSession(projectId?: string): boolean {
   if (log) log.replaceChildren();
   // One session file everywhere: composer + Code dock follow the launch pick.
   syncConnectedFile({ refreshCode: true });
+  // Bind History to the launched file — same key connectSessionFile reloads later.
+  void loadHistoryForConnectedFile(project.id);
   // Owner-locked: Launch session opens full-size Rune chat (takeover), not Standards-first.
   // Expand hero carries the greeting; thread stays empty until a starter or typed send.
   enterTakeover();
@@ -1137,6 +1150,7 @@ function tryDemoFormulaChat(text: string): boolean {
       return true;
     }
     setCodeDraft(rewritten, { focus: true });
+    lastFormulaTouchSource = "ai";
     highlightCodeText("SUMX");
     appendBubble(
       "assistant",
@@ -1274,10 +1288,25 @@ function showRelationshipPropose(draft: ModelRelDraft) {
 function applyRelationshipDraft() {
   if (!modelRelDraft) return;
   const draft = modelRelDraft;
+  const title = fieldRefLabel(draft.from) + " → " + fieldRefLabel(draft.to);
   // Demo stub: no schema mutation yet — keep the proposal visible as a toast-style status.
-  setStatus("Relationship apply stub · " + fieldRefLabel(draft.from) + " → " + fieldRefLabel(draft.to));
+  setStatus("Relationship apply stub · " + title);
   setPose("casting");
   window.setTimeout(() => setPose("idle"), 700);
+  recordHistoryChange({
+    objectKey: "relationship:" + draft.from.table + "." + draft.from.field + ">" + draft.to.table + "." + draft.to.field,
+    title,
+    description: "Updated relationship",
+    kind: "relationship",
+    source: "manual",
+    status: "modified",
+    diff: `+ ${title}\n  ${draft.evaluation || ""}`.trim(),
+    properties: [
+      { name: "From", before: "—", after: fieldRefLabel(draft.from) },
+      { name: "To", before: "—", after: fieldRefLabel(draft.to) },
+    ],
+    validation: { tests: "Relationship draft · stub", standards: "Naming · review" },
+  });
   document.dispatchEvent(
     new CustomEvent("rune:model-rel-apply", {
       detail: { draft },
@@ -2507,6 +2536,16 @@ function runFormulaTool(tool: FormulaToolId) {
     }
     setCodeDraft(next, { focus: true });
     recordToolInvocation(tool, "local", { billed: false, path: "deterministic" });
+    recordCodePropertyHistory({
+      title: openCodeCalcId
+        ? activeCodeCalcs().find((c) => c.id === openCodeCalcId)?.name || "Formula"
+        : "Formula draft",
+      description: "Removed comments",
+      kind: "property",
+      source: "local",
+      before: formula,
+      after: next,
+    });
     appendBubble("assistant", "Removed comments from the formula. Local · No AI cost.");
     setStatus("Comments removed");
     return;
@@ -2569,6 +2608,17 @@ function runFormulaTool(tool: FormulaToolId) {
         path: "deterministic",
         detail: scored.detail,
       });
+      recordHistoryChange({
+        objectKey: historyObjectKeyForOpenCalc(),
+        title: openCalcTitle(),
+        description: "Enforced formatting standards",
+        kind: "standards",
+        source: "local",
+        status: "modified",
+        diff: "  (no expression change)\n  Standards · " + scored.detail,
+        properties: [{ name: "Standards", before: "unchecked", after: scored.detail }],
+        validation: { tests: "Deterministic", standards: scored.detail },
+      });
       appendBubble(
         "assistant",
         "Enforce Standards — deterministic checks look good (" +
@@ -2583,6 +2633,7 @@ function runFormulaTool(tool: FormulaToolId) {
       path: "ai",
       detail: scored.detail,
     });
+    lastFormulaTouchSource = "ai";
     appendBubble(
       "assistant",
       "Enforce Standards — deterministic flags: " +
@@ -2645,6 +2696,18 @@ function runFormulaTool(tool: FormulaToolId) {
 
   if (tool === "comment-code" || tool === "document") {
     recordToolInvocation(tool, "ai", { billed: true, path: "ai" });
+    lastFormulaTouchSource = "ai";
+    recordHistoryChange({
+      objectKey: historyObjectKeyForOpenCalc(),
+      title: openCalcTitle(),
+      description: tool === "document" ? "Requested documentation" : "Requested code comments",
+      kind: "documentation",
+      source: "ai",
+      status: "modified",
+      diff: "  (AI documentation request — apply when Rune returns a draft)",
+      properties: [{ name: "Tool", before: "—", after: tool }],
+      validation: { tests: "Pending AI", standards: "—" },
+    });
     routeFormulaToolToChat(tool, formula);
     return;
   }
@@ -2983,12 +3046,94 @@ function selectInspectorTab(tab: InspectorTab) {
   if (tab === "history") renderCodeInspectHistory();
 }
 
-/* ---- History stage + Code inspect History (offline Contoso ledger) ------- */
+/* ---- History stage + Code inspect History (live ledger + Contoso seed) --- */
 let historySourceFilter: SourceFilter = "all";
 let historySearchQuery = "";
 let selectedHistoryChangeId: string | null = null;
 let historyInspectorTab: "changes" | "impact" | "validation" | "details" = "changes";
 let codeHistObjectKey = "measure:sales-amount";
+/** Last AI/local touch on the formula — colors Apply source when chat/tools drove the draft. */
+let lastFormulaTouchSource: "manual" | "ai" | "local" = "manual";
+
+function historyObjectKeyForOpenCalc(): string {
+  const calc = activeCodeCalcs().find((c) => c.id === openCodeCalcId);
+  if (!calc) return "measure:draft";
+  return (calc.kind === "column" ? "column:" : "measure:") + calc.id;
+}
+
+function openCalcTitle(): string {
+  const calc = activeCodeCalcs().find((c) => c.id === openCodeCalcId);
+  return calc ? calc.name : "Formula draft";
+}
+
+function recordCodePropertyHistory(opts: {
+  title: string;
+  description: string;
+  kind: HistoryRecordInput["kind"];
+  source: HistoryRecordInput["source"];
+  before: string;
+  after: string;
+}) {
+  recordHistoryChange({
+    objectKey: historyObjectKeyForOpenCalc(),
+    title: opts.title,
+    description: opts.description,
+    kind: opts.kind,
+    source: opts.source,
+    status: "modified",
+    diff: buildExpressionDiff(opts.before, opts.after),
+    properties: [{ name: "Expression", before: opts.before.slice(0, 80), after: opts.after.slice(0, 80) }],
+    validation: { tests: "Not run offline", standards: "—" },
+  });
+}
+
+function installHistoryPersistBridge() {
+  setHistoryPersistBridge({
+    load: async (fileKey) => {
+      const api = (window as any).pywebview && (window as any).pywebview.api;
+      if (api && typeof api.history_load === "function") {
+        const result = await Promise.resolve(api.history_load(fileKey));
+        if (result && result.ok && Array.isArray(result.changes)) {
+          return result.changes as HistoryChange[];
+        }
+        return [];
+      }
+      return null;
+    },
+    save: async (fileKey, changes) => {
+      const api = (window as any).pywebview && (window as any).pywebview.api;
+      if (api && typeof api.history_save === "function") {
+        const result = await Promise.resolve(api.history_save(fileKey, changes));
+        return !!(result && result.ok);
+      }
+      return false;
+    },
+  });
+}
+
+async function undoViaBridge(changeId: string, forceDrift = false): Promise<Record<string, unknown>> {
+  const api = (window as any).pywebview && (window as any).pywebview.api;
+  if (!api || typeof api.undo !== "function") {
+    return { ok: false, reason: "undo bridge not available" };
+  }
+  const result = await Promise.resolve(api.undo(changeId, forceDrift));
+  if (result && result.ok) {
+    const prior = findChange(changeId);
+    recordHistoryChange({
+      objectKey: prior?.objectKey || "restore:" + changeId,
+      title: prior?.title || changeId,
+      description: "Previous version restored",
+      kind: "restore",
+      source: "restore",
+      status: "modified",
+      diff: prior?.changes.diff || `↺ restored ${changeId}`,
+      properties: [{ name: "Restored change", before: changeId, after: "reverted" }],
+      detailsExtra: { restoredChangeId: changeId },
+      validation: { tests: "Undo bridge", standards: "—" },
+    });
+  }
+  return result && typeof result === "object" ? result : { ok: false, reason: "unexpected undo result" };
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -3084,9 +3229,9 @@ function renderHistoryVersions(objectKey: string, title: string) {
   const list = $("history-versions-list");
   const titleEl = $("history-versions-title");
   const sub = $("history-versions-sub");
-  const versions = DEMO_OBJECT_VERSIONS[objectKey];
+  const versions = versionsForObject(objectKey);
   if (!wrap || !list) return;
-  if (!versions || !versions.length) {
+  if (!versions.length) {
     wrap.hidden = true;
     return;
   }
@@ -3167,10 +3312,11 @@ function renderCodeInspectHistory() {
   const list = $("inspect-history-list");
   const lead = $("inspect-history-lead");
   if (!list) return;
-  const versions = DEMO_OBJECT_VERSIONS[codeHistObjectKey] || [];
+  const versions = versionsForObject(codeHistObjectKey);
   if (lead) {
+    const seedNote = isShowingHistorySeed() ? " · Contoso seed" : " · live ledger";
     lead.textContent =
-      "Sales Amount · versions preview · open a revision in the History stage";
+      "Sales Amount · versions preview · open a revision in the History stage" + seedNote;
   }
   list.innerHTML = versions
     .map((v) => {
@@ -3194,10 +3340,31 @@ function renderCodeInspectHistory() {
     .join("");
 }
 
+function refreshHistoryViews() {
+  const ledger = getLedgerChanges();
+  if (
+    selectedHistoryChangeId &&
+    !ledger.some((c) => c.id === selectedHistoryChangeId)
+  ) {
+    selectedHistoryChangeId = ledger[0]?.id || null;
+  }
+  if (!selectedHistoryChangeId && ledger[0]) {
+    selectedHistoryChangeId = ledger[0].id;
+  }
+  selectHistoryChange(selectedHistoryChangeId);
+  renderCodeInspectHistory();
+}
+
+async function loadHistoryForConnectedFile(fileKey?: string | null) {
+  const key = (fileKey || selectedProjectId || "default").trim() || "default";
+  codeHistObjectKey = codeHistObjectKey || "measure:sales-amount";
+  await loadHistoryForFile(key);
+  refreshHistoryViews();
+}
+
 function resetHistoryStageUi() {
   historySearchQuery = "";
   historySourceFilter = "all";
-  selectedHistoryChangeId = DEMO_HISTORY_CHANGES[0]?.id || null;
   historyInspectorTab = "changes";
   const search = $("history-search") as HTMLInputElement | null;
   if (search) search.value = "";
@@ -3207,11 +3374,12 @@ function resetHistoryStageUi() {
     btn.classList.toggle("is-active", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
   });
-  selectHistoryChange(selectedHistoryChangeId);
-  renderCodeInspectHistory();
+  void loadHistoryForConnectedFile(selectedProjectId);
 }
 
 function wireHistoryStage() {
+  installHistoryPersistBridge();
+  onHistoryLedgerChange(() => refreshHistoryViews());
   resetHistoryStageUi();
 
   $("history-search")?.addEventListener("input", (e) => {
@@ -3738,6 +3906,25 @@ function applyCodeCalc(): boolean {
     renderCodeCalcs();
     openCodeCalc(id);
     const projectName = openProjects.find((p) => p.id === selectedProjectId)?.name || "session";
+    const applySource = lastFormulaTouchSource === "ai" ? "ai" : "manual";
+    recordHistoryChange({
+      objectKey: (calc.kind === "column" ? "column:" : "measure:") + calc.id,
+      title: calc.name,
+      description: "Created calculation",
+      kind: calc.kind === "column" ? "column" : "measure",
+      source: applySource,
+      status: "created",
+      diff: boundFormula
+        .split("\n")
+        .map((line) => "+ " + line)
+        .join("\n"),
+      properties: [
+        { name: "Kind", before: "—", after: calc.kind },
+        { name: "Table", before: "—", after: calc.table || "—" },
+      ],
+      validation: { tests: "No tests bound", standards: "New calc · review pending" },
+    });
+    lastFormulaTouchSource = "manual";
     appendBubble("assistant", "Applied — created " + calcDisplayName(calc) + " in " + projectName + ".");
     setStatus("Applied new calc");
     return true;
@@ -3745,6 +3932,7 @@ function applyCodeCalc(): boolean {
 
   const calc = activeCodeCalcs().find((c) => c.id === openCodeCalcId);
   if (!calc) return false;
+  const beforeFormula = calc.formula;
   calc.formula = formula;
   const named = parseFormulaName(formula);
   if (named) calc.name = named;
@@ -3758,6 +3946,19 @@ function applyCodeCalc(): boolean {
   const stub = CODE_RESULT_STUBS[calc.id] || { prev: "—", curr: "—" };
   CODE_RESULT_STUBS[calc.id] = { prev: stub.curr, curr: stub.curr };
   updateCodeResultStubs(calc.id);
+  const applySource = lastFormulaTouchSource === "ai" ? "ai" : "manual";
+  recordHistoryChange({
+    objectKey: (calc.kind === "column" ? "column:" : "measure:") + calc.id,
+    title: calc.name,
+    description: "Updated calculation logic",
+    kind: calc.kind === "column" ? "column" : "measure",
+    source: applySource,
+    status: "modified",
+    diff: buildExpressionDiff(beforeFormula, formula),
+    properties: [{ name: "Expression", before: beforeFormula.slice(0, 120), after: formula.slice(0, 120) }],
+    validation: { tests: "Not run offline", standards: "—" },
+  });
+  lastFormulaTouchSource = "manual";
   appendBubble("assistant", "Applied — updated " + calcDisplayName(calc) + ".");
   setStatus("Applied " + calc.name);
   return true;
@@ -4009,6 +4210,26 @@ function wireStandardsEditor() {
   editor?.addEventListener("input", () => {
     standardsDrafts[standardsSection] = editor.value;
   });
+  editor?.addEventListener("change", () => {
+    const section = standardsSection;
+    const text = editor.value;
+    standardsDrafts[section] = text;
+    recordHistoryChange({
+      objectKey: "standards:" + section,
+      title: STANDARDS_SECTION_LABELS[section] || section,
+      description: "Updated standards text",
+      kind: "standards",
+      source: "manual",
+      status: "modified",
+      diff: text
+        .split("\n")
+        .slice(0, 12)
+        .map((line) => "  " + line)
+        .join("\n"),
+      properties: [{ name: "Section", before: section, after: section }],
+      validation: { tests: "—", standards: "Draft saved locally" },
+    });
+  });
 }
 
 function wireChrome() {
@@ -4149,7 +4370,19 @@ const workbench = {
     return !!findChange(id);
   },
   openHistoryStageForChange: (id: string | null) => openHistoryStageForChange(id),
-  getHistoryChanges: () => DEMO_HISTORY_CHANGES.slice(),
+  getHistoryChanges: () => getLedgerChanges().slice(),
+  isShowingHistorySeed: () => isShowingHistorySeed(),
+  getHistoryFileKey: () => getActiveHistoryFileKey(),
+  loadHistoryForFile: (fileKey: string) => loadHistoryForConnectedFile(fileKey),
+  persistHistory: () => persistHistoryLedger(),
+  recordHistoryChange: (input: HistoryRecordInput) => recordHistoryChange(input),
+  recordHistoryBatch: (
+    inputs: HistoryRecordInput[],
+    meta: { title: string; description?: string; source?: HistoryRecordInput["source"] },
+  ) => recordHistoryBatch(inputs, meta),
+  recordExternalHistoryChange: (input: HistoryRecordInput) =>
+    recordHistoryChange({ ...input, source: "external" }),
+  undoViaBridge: (changeId: string, forceDrift?: boolean) => undoViaBridge(changeId, !!forceDrift),
   applyTheme,
   switchStage: (id: string) => (isStage(id) ? switchStage(id) : false),
   proposeStage: (id: string, reason?: string) => (isStage(id) ? proposeStage(id, reason) : false),

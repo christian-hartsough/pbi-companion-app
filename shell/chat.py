@@ -73,6 +73,33 @@ def page_functions(app: ChatApp) -> list[Callable[..., Any]]:
         """Thin bridge to Session.undo for Desktop confirmation until History UI (phase 4)."""
         return session.undo(str(change_id), force_drift=bool(force_drift))
 
+    def _history_store():
+        from companion.governance.audit import data_root
+        from companion.governance.history_store import HistoryStore
+
+        root = getattr(session.gov.audit, "root", None) or data_root()
+        return HistoryStore(root)
+
+    def history_load(file_key: str = "") -> dict[str, Any]:
+        """Load the durable Change Log for a connected file (empty → Contoso seed in UI)."""
+        key = str(file_key or getattr(session, "file_key", None) or "default")
+        store = _history_store()
+        changes = store.load(key)
+        return {
+            "ok": True,
+            "file_key": key,
+            "changes": changes,
+            "empty": len(changes) == 0,
+            "path": str(store.path_for(key)),
+            "max_per_file": store.max_per_file,
+        }
+
+    def history_save(file_key: str, changes: list | None = None) -> dict[str, Any]:
+        """Replace the durable Change Log for a connected file (capped per file)."""
+        key = str(file_key or getattr(session, "file_key", None) or "default")
+        payload = changes if isinstance(changes, list) else []
+        return _history_store().save(key, payload)
+
     def mark(name: str) -> bool:
         name = str(name)[:20]
         if name not in app.marks:
@@ -85,7 +112,7 @@ def page_functions(app: ChatApp) -> list[Callable[..., Any]]:
         app.finished.set()
         return True
 
-    return [ready, ping, send, respond, undo, mark, finish]
+    return [ready, ping, send, respond, undo, history_load, history_save, mark, finish]
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
