@@ -32,7 +32,7 @@ body.launch-boot {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(15, 27, 45, 0.28);
+  background: var(--rune-scrim);
   backdrop-filter: blur(2px);
 }
 .launch-splash[hidden] { display: none !important; }
@@ -43,7 +43,7 @@ body.launch-boot {
   background: var(--rune-panel);
   border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius);
-  box-shadow: 0 12px 36px rgba(15, 27, 45, 0.14);
+  box-shadow: 0 12px 36px var(--rune-shadow-strong);
 }
 .launch-splash-orb {
   position: relative;
@@ -68,7 +68,7 @@ body.launch-boot {
   border-radius: 50%;
   border: 1.5px solid transparent;
   border-top-color: var(--rune-accent);
-  border-right-color: rgba(85, 204, 255, 0.35);
+  border-right-color: var(--rune-accent-ring);
   animation: launch-ring-spin 2.4s linear infinite;
   z-index: 1;
 }
@@ -80,7 +80,7 @@ body.launch-boot {
   background: var(--rune-accent);
   opacity: 0;
   z-index: 3;
-  box-shadow: 0 0 8px rgba(85, 204, 255, 0.55);
+  box-shadow: 0 0 8px var(--rune-accent-ring-strong);
 }
 .launch-spark-a {
   top: 10px;
@@ -155,7 +155,7 @@ body.launch-boot {
   background: var(--rune-panel);
   border: 1px solid var(--rune-hairline);
   border-radius: calc(var(--rune-radius) + 2px);
-  box-shadow: 0 16px 40px rgba(15, 27, 45, 0.12);
+  box-shadow: 0 16px 40px var(--rune-shadow-mid);
   padding: 22px 22px 20px;
 }
 .launch-hero {
@@ -293,7 +293,7 @@ body.launch-boot {
   border-radius: var(--rune-radius-sm);
   border: 1px solid var(--rune-accent-strong);
   background: var(--rune-accent-strong);
-  color: #fff;
+  color: var(--rune-on-accent);
   cursor: pointer;
 }
 .launch-session:hover:not(:disabled) {
@@ -560,7 +560,7 @@ body.rune-takeover-active .dock-resize {
   border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius-sm);
   background: var(--rune-panel);
-  box-shadow: 0 10px 28px rgba(15, 35, 55, 0.12);
+  box-shadow: 0 10px 28px var(--rune-shadow-panel);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -617,7 +617,7 @@ body.rune-dock-minimized .dock-resize {
   background:
     radial-gradient(120% 120% at 30% 20%, var(--rune-accent-soft) 0%, transparent 55%),
     var(--rune-panel);
-  box-shadow: 0 6px 16px rgba(15, 35, 55, 0.12);
+  box-shadow: 0 6px 16px var(--rune-shadow-panel);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -642,7 +642,7 @@ body.rune-dock-minimized .dock-resize {
   transform: translateY(-1px);
 }
 .preview-box.is-gated {
-  color: var(--rune-ink-muted, #5a6b7a);
+  color: var(--rune-ink-muted);
   font-size: 13px;
   line-height: 1.35;
   background:
@@ -650,8 +650,8 @@ body.rune-dock-minimized .dock-resize {
       -45deg,
       transparent,
       transparent 6px,
-      rgba(43, 159, 212, 0.05) 6px,
-      rgba(43, 159, 212, 0.05) 12px
+      var(--rune-accent-stripe) 6px,
+      var(--rune-accent-stripe) 12px
     ),
     var(--rune-panel);
 }
@@ -726,7 +726,7 @@ body.rune-takeover-active.rune-takeover-chatting .takeover-hero {
   height: auto;
   object-fit: contain;
   display: block;
-  filter: drop-shadow(0 16px 28px rgba(43, 159, 212, 0.18));
+  filter: drop-shadow(0 16px 28px var(--rune-accent-bloom));
 }
 body.rune-takeover-active.rune-takeover-chatting .takeover-mascot {
   width: min(110px, 20vw);
@@ -782,7 +782,7 @@ body.rune-takeover-active:not(.rune-takeover-chatting) .chat-suggestions {
 }
 body.rune-takeover-active .bubble.assistant {
   border-color: var(--rune-accent);
-  box-shadow: 0 4px 14px rgba(43, 159, 212, 0.08);
+  box-shadow: 0 4px 14px var(--rune-accent-bloom-soft);
 }
 body.rune-takeover-active .composer {
   padding: 12px 20px 18px;
@@ -1030,7 +1030,7 @@ body.rune-takeover-active .composer {
   height: 36px;
   padding: 0;
   background: var(--rune-accent-strong);
-  color: #fff;
+  color: var(--rune-on-accent);
   border: 1px solid var(--rune-accent-strong);
   border-radius: var(--rune-radius-sm);
   cursor: pointer;
@@ -1155,7 +1155,7 @@ body.rune-takeover-active .composer {
   color: var(--rune-ink);
   font-size: 11px;
   line-height: 1.3;
-  box-shadow: 0 4px 14px rgba(15, 27, 45, 0.1);
+  box-shadow: 0 4px 14px var(--rune-shadow);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0ms linear 0ms;
@@ -1234,7 +1234,7 @@ body.rune-takeover-active .composer {
 .code-action-primary {
   background: var(--rune-accent-strong);
   border-color: var(--rune-accent-strong);
-  color: #fff;
+  color: var(--rune-on-accent);
 }
 .code-action-primary:hover {
   filter: brightness(0.96);
@@ -1287,13 +1287,13 @@ body.rune-takeover-active .composer {
   background: currentColor;
 }
 .code-standards.is-good {
-  color: #1f8a4c;
+  color: var(--rune-success-strong);
 }
 .code-standards.is-warning {
-  color: #c47f00;
+  color: var(--rune-warning-strong);
 }
 .code-standards.is-bad {
-  color: #c0392b;
+  color: var(--rune-danger);
 }
 .code-editor-pane textarea {
   flex: 1;
@@ -1418,10 +1418,10 @@ body.rune-takeover-active .composer {
   margin: 6px 0 0;
   font-size: 12px;
   font-weight: 600;
-  color: #1f8a4c;
+  color: var(--rune-success-strong);
 }
 .inspect-result-delta.is-down {
-  color: #c0392b;
+  color: var(--rune-danger);
 }
 .inspect-result-foot {
   margin: 8px 0 0;
@@ -1457,7 +1457,7 @@ body.rune-takeover-active .composer {
 .inspect-perf-bar {
   height: 10px;
   border-radius: 999px;
-  background: rgba(15, 35, 55, 0.08);
+  background: var(--rune-ink-wash);
   overflow: hidden;
 }
 .inspect-perf-fill {
@@ -1466,7 +1466,7 @@ body.rune-takeover-active .composer {
   border-radius: inherit;
 }
 .inspect-perf-fill.is-prev {
-  background: rgba(15, 35, 55, 0.28);
+  background: var(--rune-ink-wash-strong);
 }
 .inspect-perf-fill.is-curr {
   background: var(--rune-accent-strong);
@@ -1475,7 +1475,7 @@ body.rune-takeover-active .composer {
   margin: 10px 0 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #1f8a4c;
+  color: var(--rune-success-strong);
 }
 .inspect-perf-breakdown {
   margin: 0 0 8px;
@@ -2083,7 +2083,7 @@ body.rune-takeover-active .composer {
   min-height: 180px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 1px 1px, rgba(0, 200, 230, 0.14) 1px, transparent 0) 0 0 / 18px 18px,
+    radial-gradient(circle at 1px 1px, var(--rune-grid-dot) 1px, transparent 0) 0 0 / 18px 18px,
     var(--rune-canvas);
   cursor: grab;
   user-select: none;
@@ -2112,7 +2112,7 @@ body.rune-takeover-active .composer {
   border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius-sm);
   background: var(--rune-panel-elevated);
-  box-shadow: 0 4px 14px rgba(15, 27, 45, 0.1);
+  box-shadow: 0 4px 14px var(--rune-shadow);
   cursor: crosshair;
   overflow: hidden;
 }
@@ -2174,7 +2174,7 @@ body.rune-takeover-active .composer {
   stroke-width: 3;
 }
 .model-edge.is-selected {
-  filter: drop-shadow(0 0 4px rgba(51, 230, 255, 0.55));
+  filter: drop-shadow(0 0 4px var(--rune-accent-glow));
 }
 .model-rel-strip {
   flex-shrink: 0;
@@ -2242,7 +2242,7 @@ body.rune-takeover-active .composer {
   border: 1.5px solid var(--rune-hairline);
   border-radius: var(--rune-radius);
   background: var(--rune-panel);
-  box-shadow: 0 2px 8px rgba(15, 27, 45, 0.06);
+  box-shadow: 0 2px 8px var(--rune-shadow-soft);
   text-align: left;
   /* Top-left origin — expanding fields must not jump the block. */
   transform: none;
@@ -2379,7 +2379,7 @@ body.rune-takeover-active .composer {
   min-width: 1.6em;
 }
 .model-field-kind[data-kind="key"] { color: var(--rune-accent-strong); }
-.model-field-kind[data-kind="measure"] { color: #0a7ea4; }
+.model-field-kind[data-kind="measure"] { color: var(--rune-measure); }
 .model-field-name {
   min-width: 0;
   overflow: hidden;
@@ -2393,7 +2393,7 @@ body.rune-takeover-active .composer {
   flex-shrink: 0;
   border-top: 1px solid var(--rune-accent);
   background:
-    linear-gradient(180deg, rgba(51, 230, 255, 0.14) 0%, var(--rune-panel) 55%);
+    linear-gradient(180deg, var(--rune-accent-dot) 0%, var(--rune-panel) 55%);
   padding: 8px 14px 10px;
 }
 .model-rel-propose[hidden] {
@@ -2433,7 +2433,7 @@ body.rune-takeover-active .composer {
   cursor: pointer;
 }
 .model-rel-apply:hover {
-  background: rgba(51, 230, 255, 0.28);
+  background: var(--rune-accent-mid);
 }
 
 /* Stubs shared */
@@ -2472,7 +2472,7 @@ button.linkish {
   gap: 6px;
   padding: 8px;
   margin: 4px 0 2px;
-  background: linear-gradient(180deg, #eef6fb 0%, #e4eef6 100%);
+  background: linear-gradient(180deg, var(--rune-accent-soft) 0%, var(--rune-steel) 100%);
   border: 1px dashed var(--rune-accent);
   border-radius: var(--rune-radius);
 }
@@ -2495,7 +2495,7 @@ button.linkish {
   border-color: var(--rune-accent-strong);
   color: var(--rune-ink);
   font-weight: 600;
-  box-shadow: 0 1px 0 rgba(15, 27, 45, 0.06);
+  box-shadow: 0 1px 0 var(--rune-shadow-soft);
 }
 .standards-editor-label {
   font-size: 12px;
@@ -2540,7 +2540,7 @@ button.linkish {
 .settings-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 27, 45, 0.35);
+  background: var(--rune-scrim-strong);
   z-index: 40;
   display: none;
   align-items: center;
@@ -2553,7 +2553,7 @@ button.linkish {
   border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius);
   padding: 18px 20px;
-  box-shadow: 0 8px 28px rgba(15, 27, 45, 0.12);
+  box-shadow: 0 8px 28px var(--rune-shadow-mid);
 }
 .settings-dialog h2 { margin: 0 0 6px; font-size: 16px; }
 .settings-dialog p {
@@ -2578,7 +2578,7 @@ button.linkish {
 .settings-dialog button.primary {
   background: var(--rune-accent-strong);
   border-color: var(--rune-accent-strong);
-  color: #fff;
+  color: var(--rune-on-accent);
 }
 
 .propose-toast {
@@ -2594,7 +2594,7 @@ button.linkish {
   gap: 10px;
   align-items: center;
   z-index: 30;
-  box-shadow: 0 4px 16px rgba(15, 27, 45, 0.1);
+  box-shadow: 0 4px 16px var(--rune-shadow);
   font-size: 13px;
 }
 .propose-toast.is-visible { display: flex; }
@@ -2610,7 +2610,7 @@ button.linkish {
 .propose-toast button.accept {
   background: var(--rune-accent-strong);
   border-color: var(--rune-accent-strong);
-  color: #fff;
+  color: var(--rune-on-accent);
 }
 
 
@@ -2637,13 +2637,13 @@ button.linkish {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--rune-success, #3ecf8e);
-  box-shadow: 0 0 0 3px rgba(62, 207, 142, 0.16);
+  background: var(--rune-success);
+  box-shadow: 0 0 0 3px var(--rune-success-glow);
   flex: 0 0 auto;
 }
 .session-connection.is-switching .session-connection-light {
-  background: var(--rune-warning-ink, #e0a84a);
-  box-shadow: 0 0 0 3px rgba(224, 168, 74, 0.18);
+  background: var(--rune-warning-ink);
+  box-shadow: 0 0 0 3px var(--rune-warning-glow);
 }
 .session-connection-word {
   font-size: 11px;

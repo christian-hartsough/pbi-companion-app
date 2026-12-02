@@ -6,7 +6,7 @@ How we run agents so the workboard rules stay honest. Product docs: [Cloud Agent
 
 | Practice | Enforced by | Soft vs hard |
 |---|---|---|
-| Repo checks and offline tests on every PR/push | GitHub Actions [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) (T-05) | **Hard** — merge is blocked once branch protection requires the checks |
+| Repo checks and offline tests on every PR/push | GitHub Actions [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) (T-05; includes CSS token gate T-36) | **Hard** — merge is blocked once branch protection requires the checks |
 | Agent reads workboard, one task, updates board/decisions/session note | [`CLAUDE.md`](../../CLAUDE.md) (and this page) | Soft — agents are instructed; you still review the PR |
 | No Windows Desktop claims from a Linux cloud session | `CLAUDE.md` + PR automation prompt | Soft — called out in review comments |
 | Extra PR commentary / Bugbot | Cursor Automation (paste [`.cursor/automations/pr-checks.md`](../../.cursor/automations/pr-checks.md)) | Soft — UI-configured; prompt is versioned here |
