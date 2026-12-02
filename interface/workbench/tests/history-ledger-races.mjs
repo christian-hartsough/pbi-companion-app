@@ -206,8 +206,11 @@ test("mid-load record cannot persist prior file rows under the new key", async (
   }
   // While bridge for B is in flight, activeFileKey is already B but prior rows
   // must already be cleared — a mid-load record must not re-attach a1.
+  // Contoso seed must not flash: empty/loading until the bridge returns.
   assert.equal(mod.getActiveHistoryFileKey(), "file-b");
-  assert.equal(mod.isShowingHistorySeed(), true);
+  assert.equal(mod.isHistoryLedgerLoading(), true);
+  assert.equal(mod.isShowingHistorySeed(), false);
+  assert.equal(mod.getLedgerChanges().length, 0);
   assert.equal(mod.getLedgerChanges().some((c) => c.id === "a1"), false);
 
   const mid = mod.recordHistoryChange({
@@ -221,6 +224,7 @@ test("mid-load record cannot persist prior file rows under the new key", async (
 
   releaseB();
   assert.equal(await loadB, "disk");
+  assert.equal(mod.isHistoryLedgerLoading(), false);
   assert.equal(mod.getLedgerChanges()[0]?.id, "b1");
   assert.equal(mod.getLedgerChanges().some((c) => c.id === "a1"), false);
   assert.equal(mod.getLedgerChanges().some((c) => c.id === mid.id), false);
@@ -237,4 +241,39 @@ test("mid-load record cannot persist prior file rows under the new key", async (
     0,
     "mid-load pending persist must be cleared when load finishes",
   );
+});
+
+test("async load does not flash Contoso seed before disk rows arrive", async () => {
+  const { mod } = await loadLedgerModule();
+  mod.resetHistoryLedgerForTests();
+
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  mod.setHistoryPersistBridge({
+    load: async () => {
+      await gate;
+      return [sampleChange("disk1", "From Disk")];
+    },
+    save: async () => true,
+  });
+
+  // Start from Contoso seed (empty session), then load a file with disk rows.
+  assert.equal(mod.isShowingHistorySeed(), true);
+  assert.ok(mod.getLedgerChanges().length > 0);
+
+  const pending = mod.loadHistoryForFile("contoso-sales");
+  for (let i = 0; i < 20 && !mod.isHistoryLedgerLoading(); i += 1) {
+    await Promise.resolve();
+  }
+  assert.equal(mod.isHistoryLedgerLoading(), true);
+  assert.equal(mod.isShowingHistorySeed(), false);
+  assert.equal(mod.getLedgerChanges().length, 0, "must not show DEMO while load is in flight");
+
+  release();
+  assert.equal(await pending, "disk");
+  assert.equal(mod.isHistoryLedgerLoading(), false);
+  assert.equal(mod.isShowingHistorySeed(), false);
+  assert.equal(mod.getLedgerChanges()[0]?.id, "disk1");
 });
