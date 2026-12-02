@@ -1104,9 +1104,14 @@ function showLiveApprovalCard(interrupt: any) {
     approve.disabled = decline.disabled = reason.disabled = true;
     const why = approved ? null : reason.value.trim() || "Declined in the window.";
     apiCall<any>("respond", String(interrupt.id), approved, digest || null, why).then((reply) => {
-      if (reply && reply.ok === false) {
-        outcome.textContent = "Not accepted: " + (reply.reason || "refused");
+      // apiCall returns null when the bridge is missing or throws — treat as failure so we
+      // do not leave approvalPending + no-timeout thinking with no RUN_FINISHED coming.
+      if (!reply || reply.ok === false) {
+        outcome.textContent =
+          "Not accepted: " + ((reply && reply.reason) || "bridge unavailable");
         approve.disabled = decline.disabled = reason.disabled = false;
+        approvalPending = false;
+        finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
         return;
       }
       // Keep approvalPending until TOOL_CALL_RESULT / non-interrupt RUN_FINISHED so Send

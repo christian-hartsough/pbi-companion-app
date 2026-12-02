@@ -280,8 +280,16 @@ def test_workbench_names_rune_and_stages():
     rune_block = bridge_fn.split('ev.type === "RUNE_USAGE"', 1)[1].split('ev.type === "RUN_FINISHED"', 1)[0]
     assert "approvalPending" in rune_block
     answer_fn = ts.split("function answer(approved", 1)[1].split("approve.addEventListener", 1)[0]
-    assert "approvalPending = false" not in answer_fn
     assert "armTimeout: false" in answer_fn
+    assert "!reply || reply.ok === false" in answer_fn
+    assert "bridge unavailable" in answer_fn
+    # Failure path clears the lock; success path keeps approvalPending until TOOL_CALL_RESULT.
+    fail_block = answer_fn.split("!reply || reply.ok === false", 1)[1].split(
+      "Keep approvalPending until", 1
+    )[0]
+    assert "approvalPending = false" in fail_block
+    success_block = answer_fn.split("Keep approvalPending until", 1)[1]
+    assert "approvalPending = false" not in success_block
     new_chat = ts.split("function newChat()", 1)[1].split("function offlineStarterReply", 1)[0]
     assert "resetLiveApprovalState" in new_chat
     assert "function resetLiveApprovalState" in ts
