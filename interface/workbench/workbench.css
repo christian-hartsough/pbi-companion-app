@@ -696,6 +696,19 @@ body.rune-takeover-active #rune-expand {
   background: var(--rune-accent-soft);
   color: var(--rune-ink);
 }
+#rune-expand .icon-restore-dock[hidden],
+#rune-expand .icon-expand[hidden] {
+  display: none !important;
+}
+body.rune-takeover-active #rune-expand .icon-expand {
+  display: none !important;
+}
+body.rune-takeover-active #rune-expand .icon-restore-dock {
+  display: block !important;
+}
+body:not(.rune-takeover-active) #rune-expand .icon-restore-dock {
+  display: none !important;
+}
 .takeover-hero {
   display: none;
   flex-direction: column;
@@ -2219,7 +2232,10 @@ body.rune-takeover-active .composer {
   border-top: 1px solid var(--rune-accent);
   background:
     linear-gradient(180deg, var(--rune-accent-soft) 0%, var(--rune-panel) 42%);
-  padding: 8px 14px 10px;
+  padding: 16px 18px 18px;
+  min-height: 168px;
+  max-height: min(48vh, 300px);
+  overflow-y: auto;
 }
 .model-rel-strip[hidden] {
   display: none !important;
@@ -2229,7 +2245,7 @@ body.rune-takeover-active .composer {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 10px;
 }
 .model-rel-strip-head strong {
   font-size: 12px;
@@ -2239,8 +2255,8 @@ body.rune-takeover-active .composer {
 }
 .model-rel-details {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 6px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px 20px;
   margin: 0;
 }
 .model-rel-details div {
@@ -2255,8 +2271,9 @@ body.rune-takeover-active .composer {
   color: var(--rune-ink-muted);
 }
 .model-rel-details dd {
-  margin: 1px 0 0;
-  font-size: 12px;
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
   color: var(--rune-ink);
   font-family: var(--rune-mono);
 }
