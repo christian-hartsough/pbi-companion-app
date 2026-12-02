@@ -212,12 +212,15 @@ def test_workbench_names_rune_and_stages():
     assert 'id="code-calc-context"' in html
     assert "inspect-perf-compare" in html
     assert "inspect-open-history-stage" in html
+    assert "Open History stage" in html
     assert 'id="stage-history"' in html and 'class="stage stage-history"' in html
     assert 'id="history-log-list"' in html and 'id="history-inspector"' in html
     assert 'data-hist-tab="changes"' in html and 'data-hist-tab="impact"' in html
     assert 'data-hist-tab="validation"' in html and 'data-hist-tab="details"' in html
-    assert 'data-code-hist-tab="changes"' in html
+    assert "data-code-hist-tab" not in html
+    assert "inspect-history-detail" not in html
     assert "DEMO_HISTORY_CHANGES" in ts and "wireHistoryStage" in ts
+    assert "openHistoryStageForChange" in ts
     assert "renderInspectorPayload" in ts and "history-ledger" in ts
     assert "DAX Info" not in html
     assert "appendBubble" in ts and "CHAT_ACTION_CARDS" in ts
