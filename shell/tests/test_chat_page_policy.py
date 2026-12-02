@@ -156,7 +156,9 @@ def test_workbench_names_rune_and_stages():
     assert 'aria-label="Permissions"' in html and 'aria-label="Skills"' in html
     assert 'aria-label="Expand chat"' in html
     assert 'aria-label="Minimize chat to the left edge"' in html
-    assert "flex-wrap: nowrap" in css
+    assert "flex-flow: row nowrap" in css
+    assert "Ask away" not in html or 'title="Ask away"' in html
+    assert 'class="dock-sub"' not in html
     assert "Read only" in html and "Auto approve" in html and "Full data access" in html
     assert ">Permissions<" not in html and ">Skills<" not in html
     assert ">Expand<" not in html and ">Minimize<" not in html
