@@ -221,6 +221,9 @@ test("mid-load record cannot persist prior file rows under the new key", async (
     source: "manual",
   });
   assert.ok(mid.id);
+  // Mid-load record must not clear loadingHistory (that would open the debounce window).
+  assert.equal(mod.isHistoryLedgerLoading(), true);
+  assert.equal(mod.getLedgerChanges().length, 0);
 
   releaseB();
   assert.equal(await loadB, "disk");
@@ -240,6 +243,65 @@ test("mid-load record cannot persist prior file rows under the new key", async (
     saves.filter((s) => s.fileKey === "file-b" && s.ids.includes(mid.id)).length,
     0,
     "mid-load pending persist must be cleared when load finishes",
+  );
+});
+
+test("mid-load debounce cannot write disk before in-flight load finishes", async () => {
+  const { mod } = await loadLedgerModule();
+  mod.resetHistoryLedgerForTests();
+
+  const saves = [];
+  let releaseB;
+  const gateB = new Promise((resolve) => {
+    releaseB = resolve;
+  });
+
+  mod.setHistoryPersistBridge({
+    load: async (fileKey) => {
+      if (fileKey === "file-a") return [sampleChange("a1", "From A")];
+      await gateB;
+      return [sampleChange("b1", "From B")];
+    },
+    save: async (fileKey, changes) => {
+      saves.push({ fileKey, ids: changes.map((c) => c.id) });
+      return true;
+    },
+  });
+
+  assert.equal(await mod.loadHistoryForFile("file-a"), "disk");
+  const loadB = mod.loadHistoryForFile("file-b");
+  for (let i = 0; i < 20 && !mod.isHistoryLedgerLoading(); i += 1) {
+    await Promise.resolve();
+  }
+  assert.equal(mod.isHistoryLedgerLoading(), true);
+
+  const mid = mod.recordHistoryChange({
+    objectKey: "measure:mid",
+    title: "Mid Load",
+    description: "Would clobber disk if debounce wrote",
+    kind: "measure",
+    source: "manual",
+  });
+  assert.ok(mid.id);
+
+  // Debounce is 120ms — wait past it while load is still gated.
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(mod.isHistoryLedgerLoading(), true);
+  assert.equal(
+    saves.filter((s) => s.fileKey === "file-b").length,
+    0,
+    "history_save must not fire for the new key while load is in flight",
+  );
+  assert.equal(await mod.flushPendingPersist(), false);
+  assert.equal(await mod.persistHistoryLedger(), false);
+
+  releaseB();
+  assert.equal(await loadB, "disk");
+  assert.equal(mod.getLedgerChanges()[0]?.id, "b1");
+  assert.equal(
+    saves.filter((s) => s.fileKey === "file-b").length,
+    0,
+    "completed load must not leave a mid-load partial on disk",
   );
 });
 
