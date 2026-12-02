@@ -633,6 +633,20 @@ const CHAT_ACTION_CARDS: { label: string; prompt: string; icon: string }[] = [
   },
 ];
 
+/** Dock suggestion chips — keep in sync with `data-suggestion` in workbench HTML. */
+const CHAT_SUGGESTION_PROMPTS = [
+  "Create a % of total sales measure",
+  "Explain this Sales Amount measure",
+  "Check Standards on the open calc",
+] as const;
+
+/** Code AI action chip prompts (legacy strip under the formula / any reintroduced buttons). */
+const CODE_AI_ACTION_PROMPTS = [
+  "Improve this formula",
+  "Explain this formula",
+  "Optimize this formula",
+] as const;
+
 function clearThinkingTimers() {
   if (thinkingTimer != null) {
     window.clearTimeout(thinkingTimer);
@@ -2810,12 +2824,42 @@ function parseNewCalcExplicitName(raw: string): string | undefined {
   return undefined;
 }
 
+/**
+ * Chip / starter prompts that must not become a New Calc bare name when
+ * they flow through `sendChatMessage` (takeover, dock suggestions, AI actions).
+ */
+function reservedNewCalcChatPrompts(): string[] {
+  const out: string[] = [];
+  for (const s of TAKEOVER_STARTERS) out.push(s.prompt);
+  for (const c of CHAT_ACTION_CARDS) out.push(c.prompt);
+  for (const p of CHAT_SUGGESTION_PROMPTS) out.push(p);
+  for (const p of CODE_AI_ACTION_PROMPTS) out.push(p);
+  // Live chips on the page cover HTML drift and dynamically rendered cards.
+  for (const el of document.querySelectorAll(
+    "[data-suggestion], [data-ai-action], [data-chat-action]",
+  )) {
+    for (const attr of ["data-suggestion", "data-ai-action", "data-chat-action"] as const) {
+      const value = el.getAttribute(attr);
+      if (value && value.trim()) out.push(value.trim());
+    }
+  }
+  return out;
+}
+
 /** Reserved chat phrases that must not become a New Calc bare name. */
 function isReservedNewCalcChat(raw: string): boolean {
   const q = raw.trim().toLowerCase();
   if (!q) return true;
   if (isApplyChatIntent(q)) return true;
-  if (TAKEOVER_STARTERS.some((s) => s.prompt.toLowerCase() === q)) return true;
+  if (reservedNewCalcChatPrompts().some((p) => p.toLowerCase() === q)) return true;
+  // Formula toolbelt AI routes open with these fixed stems (plus the draft body).
+  if (
+    /^(optimize this dax|debug this formula|document this calculation|comment code|enforce contoso)\b/i.test(
+      raw.trim(),
+    )
+  ) {
+    return true;
+  }
   if (/\bhighlight\b/.test(q) && /\bsum\b/.test(q)) return true;
   if ((/\brewrite\b/.test(q) || /\bchange\b/.test(q) || /\bconvert\b/.test(q)) && /\bsumx\b/.test(q)) return true;
   if (/^(?:set|put|use)\s+formula\s*(?:to|=)\s*/i.test(raw.trim())) return true;

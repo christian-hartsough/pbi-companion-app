@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 3, interface MVP (phase 2 exited; minimum Desktop product path confirmed) ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-12-02 (T-38 History live ledger)
+- **Last updated:** 2026-12-02 (B-12 reserved New Calc chat)
 
 ## How to use this board
 
@@ -95,6 +95,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-12-02 | **T-36:** CSS token gate (`check_css_tokens.py` + allowlist); workbench literals moved to `--rune-*`; History stage phone screenshots | [Session note](docs/brainstorm/sessions/2026-12-02-t36-css-token-check.md), row 76 |
 | 2026-12-02 | **T-37:** History stage Change Log + offline inspector tabs + object versions (Contoso ledger) | [Session note](docs/brainstorm/sessions/2026-12-02-t37-history-stage.md), row 77 |
 | 2026-12-02 | **T-38:** History live ledger + durable per-file store under data root (cap 200) | [Session note](docs/brainstorm/sessions/2026-12-02-t38-history-live-ledger.md), row 79 |
+| 2026-12-02 | **B-12:** Reserve AI / dock suggestion chip prompts from New Calc bare-name binding | [Session note](docs/brainstorm/sessions/2026-12-02-b12-reserved-new-calc-chat.md), row 80 |
 
 ## 2. Decisions waiting
 
@@ -114,6 +115,7 @@ Every bug records its root cause, not just the fix. If it could happen again, it
 
 | ID | Found | Symptom | Root cause | Fix | Status |
 |---|---|---|---|---|---|
+| B-12 | 2026-12-02 | During New Calc, Improve/Explain/Optimize and dock suggestions became the calc name | `isReservedNewCalcChat` only skipped takeover starters; chip prompts matched the bare-name regex via `sendChatMessage` | Reserve suggestion + AI action prompts (constants + live chip attrs) and formula-toolbelt AI stems | Done (this PR) |
 | B-08 | 2026-11-29 | Concurrent writes could capture another call's before-state | `Governance.injected_before` was a shared mutable slot set and cleared around `take_snapshot` | Per-call `before` parameter into `take_snapshot`; production `call_tool` never writes the shared field | Done (this PR) |
 | B-09 | 2026-11-29 | Timed-out or failed writes stayed `applied` and blocked undoing earlier overlaps | Snapshots were stored as `applied` before the MCP write; failure only audited | Undoable writes start `pending`; success → `applied`, failure/timeout → `failed`; `newer_blocking` skips `failed` | Done (this PR) |
 | B-10 | 2026-11-29 | Undo could leave model, store, and audit disagreeing | Reverse MCP and `mark(reverted)` were not one success contract; non-raising error payloads could still mark reverted | Mark `reverted` only after observed successful reverse; error payloads fail closed; mark failure → `diverged` audit, refuse | Done (this PR) |
