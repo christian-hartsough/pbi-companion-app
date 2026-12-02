@@ -56,8 +56,10 @@ body.launch-boot {
 .launch-splash-mark {
   position: relative;
   z-index: 2;
-  width: 52px;
-  height: 52px;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  display: block;
   animation: launch-mark-float 2.8s ease-in-out infinite;
 }
 .launch-splash-ring {
@@ -329,6 +331,8 @@ body.launch-boot {
   width: 32px;
   height: 32px;
   flex-shrink: 0;
+  object-fit: contain;
+  display: block;
 }
 .rune-identity {
   display: flex;
@@ -494,12 +498,6 @@ body.rune-takeover-active .dock-resize {
   flex-shrink: 0;
   min-width: 0;
   overflow: visible;
-}
-.dock-mascot {
-  width: 32px;
-  height: auto;
-  flex: 0 0 auto;
-  display: block;
 }
 .dock-actions {
   display: flex;
@@ -690,9 +688,6 @@ body.rune-takeover-active .stage-host {
   pointer-events: none;
   display: none;
 }
-body.rune-takeover-active .dock-mascot {
-  display: none;
-}
 body.rune-takeover-active .dock-actions {
   margin-left: auto;
 }
@@ -700,6 +695,19 @@ body.rune-takeover-active #rune-expand {
   border-color: var(--rune-accent);
   background: var(--rune-accent-soft);
   color: var(--rune-ink);
+}
+#rune-expand .icon-restore-dock[hidden],
+#rune-expand .icon-expand[hidden] {
+  display: none !important;
+}
+body.rune-takeover-active #rune-expand .icon-expand {
+  display: none !important;
+}
+body.rune-takeover-active #rune-expand .icon-restore-dock {
+  display: block !important;
+}
+body:not(.rune-takeover-active) #rune-expand .icon-restore-dock {
+  display: none !important;
 }
 .takeover-hero {
   display: none;
@@ -831,6 +839,34 @@ body.rune-takeover-active .composer {
   flex-shrink: 0;
   display: block;
   margin-top: 2px;
+}
+.msg.is-thinking .msg-avatar {
+  opacity: 0.92;
+}
+.thinking-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--rune-ink-muted);
+  font-size: 13px;
+}
+.thinking-spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid var(--rune-hairline);
+  border-top-color: var(--rune-accent-strong);
+  flex-shrink: 0;
+  animation: thinking-spin 0.8s linear infinite;
+}
+.thinking-text {
+  min-width: 0;
+}
+@keyframes thinking-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thinking-spinner { animation: none; border-top-color: var(--rune-accent); }
 }
 .msg-body {
   min-width: 0;
@@ -2099,9 +2135,13 @@ body.rune-takeover-active .composer {
     radial-gradient(circle at 1px 1px, rgba(0, 200, 230, 0.14) 1px, transparent 0) 0 0 / 18px 18px,
     var(--rune-canvas);
   cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .model-viewport.is-panning {
   cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .model-diagram {
   position: absolute;
@@ -2109,21 +2149,27 @@ body.rune-takeover-active .composer {
   margin: 0;
   transform-origin: 0 0;
   will-change: transform;
+  user-select: none;
 }
 .model-minimap {
-  position: relative;
-  flex-shrink: 0;
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 6;
+  width: 148px;
   height: 96px;
-  border-top: 1px solid var(--rune-hairline);
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
   background:
-    linear-gradient(180deg, rgba(230, 248, 255, 0.55), rgba(248, 252, 255, 0.9)),
+    linear-gradient(180deg, rgba(230, 248, 255, 0.92), rgba(248, 252, 255, 0.96)),
     var(--rune-panel);
+  box-shadow: 0 4px 14px rgba(15, 27, 45, 0.1);
   cursor: crosshair;
   overflow: hidden;
 }
 .model-minimap-world {
   position: absolute;
-  inset: 8px 12px;
+  inset: 8px;
 }
 .model-minimap-node {
   position: absolute;
@@ -2186,7 +2232,10 @@ body.rune-takeover-active .composer {
   border-top: 1px solid var(--rune-accent);
   background:
     linear-gradient(180deg, var(--rune-accent-soft) 0%, var(--rune-panel) 42%);
-  padding: 8px 14px 10px;
+  padding: 16px 18px 18px;
+  min-height: 168px;
+  max-height: min(48vh, 300px);
+  overflow-y: auto;
 }
 .model-rel-strip[hidden] {
   display: none !important;
@@ -2196,7 +2245,7 @@ body.rune-takeover-active .composer {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 10px;
 }
 .model-rel-strip-head strong {
   font-size: 12px;
@@ -2206,8 +2255,8 @@ body.rune-takeover-active .composer {
 }
 .model-rel-details {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 6px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px 20px;
   margin: 0;
 }
 .model-rel-details div {
@@ -2222,8 +2271,9 @@ body.rune-takeover-active .composer {
   color: var(--rune-ink-muted);
 }
 .model-rel-details dd {
-  margin: 1px 0 0;
-  font-size: 12px;
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
   color: var(--rune-ink);
   font-family: var(--rune-mono);
 }
@@ -2245,9 +2295,11 @@ body.rune-takeover-active .composer {
   background: var(--rune-panel);
   box-shadow: 0 2px 8px rgba(15, 27, 45, 0.06);
   text-align: left;
-  transform: translate(-50%, -50%);
+  /* Top-left origin — expanding fields must not jump the block. */
+  transform: none;
   transition: border-color 0.12s ease, box-shadow 0.12s ease;
   overflow: hidden;
+  user-select: none;
 }
 .model-node:hover {
   border-color: var(--rune-accent);
@@ -2266,21 +2318,29 @@ body.rune-takeover-active .composer {
 .model-node-head {
   display: grid;
   grid-template-columns: 1fr auto;
-  grid-template-rows: auto auto;
-  gap: 0 6px;
+  align-items: stretch;
+  gap: 0;
   width: 100%;
   margin: 0;
-  padding: 10px 10px 10px 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.model-node-select {
+  display: grid;
+  grid-template-rows: auto auto;
+  gap: 0;
+  margin: 0;
+  padding: 10px 6px 10px 12px;
   border: none;
   background: transparent;
   text-align: left;
   cursor: pointer;
   font: inherit;
   color: inherit;
+  min-width: 0;
 }
 .model-node-kind {
-  grid-column: 1;
-  grid-row: 1;
   display: block;
   font-size: 10px;
   font-weight: 600;
@@ -2290,25 +2350,38 @@ body.rune-takeover-active .composer {
   margin-bottom: 2px;
 }
 .model-node-name {
-  grid-column: 1;
-  grid-row: 2;
   display: block;
   font-size: 13px;
   font-weight: 600;
   color: var(--rune-ink);
 }
 .model-node-chevron {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
+  display: inline-grid;
+  place-items: center;
+  align-self: stretch;
+  width: 28px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-left: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  color: var(--rune-ink-muted);
+}
+.model-node-chevron::before {
+  content: "";
   width: 0;
   height: 0;
   border-left: 4px solid transparent;
   border-right: 4px solid transparent;
-  border-top: 5px solid var(--rune-ink-muted);
+  border-top: 5px solid currentColor;
   transition: transform 0.12s ease;
 }
-.model-node.is-open .model-node-chevron {
+.model-node-chevron:hover {
+  color: var(--rune-accent-strong);
+  background: var(--rune-accent-soft);
+}
+.model-node.is-open .model-node-chevron::before {
   transform: rotate(180deg);
 }
 .model-node-fields {

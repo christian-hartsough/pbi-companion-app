@@ -133,7 +133,8 @@ def test_workbench_names_rune_and_stages():
     assert "wireModelFieldDrag" in ts and "showRelationshipPropose" in ts
     assert "wireCodeStage" in ts and "openCodeCalc" in ts and "refCodeCalc" in ts
     assert "code-dock-collapse" in ts or "setCodeDockCollapsed" in ts or "code-side-dock" in ts
-    assert "filterCodeCalcs" in ts and "CODE_CALCS" in ts
+    assert "filterCodeCalcs" in ts and "DEMO_CALCS_BY_PROJECT" in ts and "activeCodeCalcs" in ts
+    assert "syncConnectedFile" in ts and "refreshCodeForConnectedFile" in ts
     assert "selectCodeDockTab" in ts
     assert "scoreCodeStandards" in ts and "undoCodeDraft" in ts and "redoCodeDraft" in ts
     assert "startNewCalc" in ts and "applyCodeCalc" in ts and "calcDisplayName" in ts
@@ -155,13 +156,27 @@ def test_workbench_names_rune_and_stages():
     assert 'class="dock-icon-btn"' in html
     assert 'aria-label="Permissions"' in html and 'aria-label="Skills"' in html
     assert 'aria-label="Expand chat"' in html
+    assert 'class="icon-restore-dock"' in html  # Expand toggles to restore left dock
     assert 'aria-label="Minimize chat to the left edge"' in html
+    assert 'id="composer-model"' not in html  # Open Model icon removed from composer
+    assert 'id="composer-context"' in html and 'value="contoso-sales"' in html
+    assert "min-height: 168px" in css  # Model details strip vertical room
+    enter_takeover = ts.split("function enterTakeover", 1)[1].split("function refreshModelAfterLayout", 1)[0]
+    assert "applyNav(null)" in enter_takeover  # no stage highlight while takeover owns the view
     assert "flex-flow: row nowrap" in css
-    assert "Ask away" not in html or 'title="Ask away"' in html
+    assert 'class="dock-mascot"' not in html  # chrome mascot removed; message avatars remain
+    assert 'class="msg-avatar"' in html
+    assert "Ask away" not in html
     assert 'class="dock-sub"' not in html
     assert "Read only" in html and "Auto approve" in html and "Full data access" in html
     assert ">Permissions<" not in html and ">Skills<" not in html
     assert ">Expand<" not in html and ">Minimize<" not in html
+    assert "rune-logo-r-polished.png" in html
+    assert 'data-table-expand="' in html and 'class="model-node-select"' in html
+    assert "startThinking" in ts and "finishThinking" in ts
+    assert "hasLiveChatBridge" in ts and "THINKING_MESSAGES" in ts
+    assert "showTableDetailsStrip" in ts
+    assert "user-select: none" in css
     # Code mockup structure (ice-cyan scaffold)
     assert 'class="stage-nav-icon"' in html
     assert 'id="chat-suggestions"' in html and 'class="msg-avatar"' in html
@@ -254,7 +269,7 @@ def test_workbench_launch_entry_scaffold():
     assert "session-opener:begin" in persona and "session-opener:end" in persona
     assert "System Persona: Rune" in persona
     assert (WORKBENCH_SRC / "src" / "session-opener.generated.ts").is_file()
-    assert 'class="dock-mascot"' in html and 'id="rune-expand"' in html
+    assert 'id="rune-expand"' in html and 'id="rune-edge"' in html
     from shell.workbench import DEMO_OPEN_PROJECTS, workbench_functions, workbench_page_config
     from shell.chat import ChatApp, parse_args
     from shell.reporter import Reporter
