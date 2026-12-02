@@ -237,11 +237,26 @@ let splashThresholdMs = DEFAULT_SPLASH_MS;
 let selectedProjectId: string | null = null;
 let openProjects: OpenProject[] = DEMO_OPEN_PROJECTS.slice();
 let discoverySource: "demo" | "bridge" | "config" = "demo";
+/** Shell --demo / no live chatBridge — local replies complete the UI. */
+let demoMode = true;
 let dockWidthPct = DOCK_DEFAULT_PCT;
 /** Dock collapsed to a floating Rune on the left edge. */
 let dockMinimized = false;
 /** Expand takeover has begun a chat (hides empty hero thread state). */
 let takeoverChatting = false;
+let thinkingTimer: number | null = null;
+let thinkingRotateTimer: number | null = null;
+let thinkingTimeout: number | null = null;
+let thinkingToken = 0;
+const THINKING_MESSAGES = [
+  "Consulting the Contoso star schema…",
+  "Tracing relationships…",
+  "Checking filter context…",
+  "Sharpening the crystal…",
+  "Weighing Standards…",
+  "Almost there…",
+];
+const THINKING_TIMEOUT_MS = 18000;
 
 const TAKEOVER_STARTERS: { id: string; label: string; prompt: string; stage?: StageId }[] = [
   { id: "app-tour", label: "App tour", prompt: "App tour" },
@@ -551,9 +566,89 @@ const CHAT_ACTION_CARDS: { label: string; prompt: string; icon: string }[] = [
   },
 ];
 
+function clearThinkingTimers() {
+  if (thinkingTimer != null) {
+    window.clearTimeout(thinkingTimer);
+    thinkingTimer = null;
+  }
+  if (thinkingRotateTimer != null) {
+    window.clearInterval(thinkingRotateTimer);
+    thinkingRotateTimer = null;
+  }
+  if (thinkingTimeout != null) {
+    window.clearTimeout(thinkingTimeout);
+    thinkingTimeout = null;
+  }
+}
+
+function removeThinkingRow() {
+  document.querySelectorAll(".msg.is-thinking").forEach((row) => row.remove());
+}
+
+function finishThinking(opts?: { status?: string; pose?: PoseId }) {
+  clearThinkingTimers();
+  removeThinkingRow();
+  setPose(opts?.pose || "idle");
+  setStatus(opts?.status || (takeover ? "Chat with Rune" : "Ready."));
+}
+
+function startThinking() {
+  clearThinkingTimers();
+  removeThinkingRow();
+  thinkingToken += 1;
+  const token = thinkingToken;
+  const log = $("log");
+  if (!log) return;
+  const row = document.createElement("div");
+  row.className = "msg assistant is-thinking";
+  row.setAttribute("aria-live", "polite");
+  const avatar = document.createElement("img");
+  avatar.className = "msg-avatar";
+  avatar.src = "rune-mascot-dock.png";
+  avatar.width = 28;
+  avatar.height = 32;
+  avatar.alt = "";
+  row.appendChild(avatar);
+  const body = document.createElement("div");
+  body.className = "msg-body";
+  const bubble = document.createElement("div");
+  bubble.className = "bubble assistant thinking-bubble";
+  const spinner = document.createElement("span");
+  spinner.className = "thinking-spinner";
+  spinner.setAttribute("aria-hidden", "true");
+  const text = document.createElement("span");
+  text.className = "thinking-text";
+  let idx = 0;
+  text.textContent = THINKING_MESSAGES[0];
+  bubble.appendChild(spinner);
+  bubble.appendChild(text);
+  body.appendChild(bubble);
+  row.appendChild(body);
+  log.appendChild(row);
+  log.scrollTop = log.scrollHeight;
+  setPose("busy");
+  setStatus("Rune is thinking…");
+  if (!reduceMotion) {
+    thinkingRotateTimer = window.setInterval(() => {
+      if (token !== thinkingToken) return;
+      idx = (idx + 1) % THINKING_MESSAGES.length;
+      text.textContent = THINKING_MESSAGES[idx];
+    }, 1600);
+  }
+  thinkingTimeout = window.setTimeout(() => {
+    if (token !== thinkingToken) return;
+    finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
+    appendBubble(
+      "assistant",
+      "That turn took too long and timed out. Try again, or pick another starter — nothing was left mid-spell.",
+    );
+  }, THINKING_TIMEOUT_MS);
+}
+
 function appendBubble(role: "user" | "assistant", text: string, opts?: { actions?: boolean }) {
   const log = $("log");
   if (!log) return;
+  removeThinkingRow();
   const row = document.createElement("div");
   row.className = "msg " + role;
   if (role === "assistant") {
@@ -594,6 +689,8 @@ function appendBubble(role: "user" | "assistant", text: string, opts?: { actions
 function newChat() {
   const log = $("log");
   if (!log) return;
+  clearThinkingTimers();
+  thinkingToken += 1;
   const project = openProjects.find((p) => p.id === selectedProjectId) || null;
   log.replaceChildren();
   takeoverChatting = false;
@@ -624,6 +721,30 @@ function offlineStarterReply(text: string): string | null {
   return null;
 }
 
+function completeLocalChatReply(text: string, starter?: (typeof TAKEOVER_STARTERS)[number]) {
+  const token = thinkingToken;
+  thinkingTimer = window.setTimeout(() => {
+    if (token !== thinkingToken) return;
+    if (starter?.stage && isStage(starter.stage)) {
+      lastStageBeforeTakeover = starter.stage;
+      if (takeover) exitTakeover();
+      switchStage(starter.stage);
+    }
+    const starterReply = offlineStarterReply(text);
+    finishThinking();
+    appendBubble(
+      "assistant",
+      starterReply ||
+        "Scaffold reply (offline / demo). Try “highlight the SUM”, “rewrite to SUMX”, or “apply” on the Code stage.",
+    );
+  }, 450);
+}
+
+function hasLiveChatBridge(): boolean {
+  const bridge = (window as any).chatBridge;
+  return !!(bridge && typeof bridge.receive === "function");
+}
+
 function sendChatMessage(raw: string) {
   const text = String(raw || "").trim();
   if (!text) return;
@@ -634,54 +755,61 @@ function sendChatMessage(raw: string) {
     syncExpandControl();
   }
   appendBubble("user", text);
-  setPose("busy");
-  setStatus("Rune is thinking…");
+  startThinking();
 
   // Demo formula / exact apply intents win over New Calc bare-name binding.
   if (tryDemoFormulaChat(text)) {
-    window.setTimeout(() => setPose("idle"), 500);
+    const token = thinkingToken;
+    thinkingTimer = window.setTimeout(() => {
+      if (token !== thinkingToken) return;
+      finishThinking();
+    }, 500);
     return;
   }
 
   const starter = TAKEOVER_STARTERS.find((s) => s.prompt.toLowerCase() === text.toLowerCase());
   if (starter?.stage && isStage(starter.stage)) {
-    // Remember where Expand should return; soft-hand toward the related stage after reply.
     lastStageBeforeTakeover = starter.stage;
   }
 
   // Starters must not be swallowed as a New Calc name while drafting.
   if (!starter && tryBindNewCalcChat(text)) {
-    window.setTimeout(() => setPose("idle"), 500);
+    const token = thinkingToken;
+    thinkingTimer = window.setTimeout(() => {
+      if (token !== thinkingToken) return;
+      finishThinking();
+    }, 500);
     return;
   }
 
   const api = (window as any).pywebview && (window as any).pywebview.api;
-  if (api && typeof api.send === "function") {
-    Promise.resolve(api.send(text)).then(
-      (reply: any) => {
-        if (reply && reply.ok === false) {
-          appendBubble("assistant", "Not sent: " + (reply.reason || "refused"));
-          setPose("idle");
-          setStatus(takeover ? "Chat with Rune" : "Ready.");
-        }
-      },
-      () => {
-        setPose("idle");
-        setStatus(takeover ? "Chat with Rune" : "Ready.");
-      },
-    );
+  const liveBridge = hasLiveChatBridge();
+  // Workbench --demo has api.send but no chatBridge/Pusher — local completion avoids stuck thinking.
+  const useLocal =
+    demoMode || !api || typeof api.send !== "function" || !liveBridge || !!offlineStarterReply(text);
+
+  if (useLocal) {
+    completeLocalChatReply(text, starter);
     return;
   }
-  window.setTimeout(() => {
-    const starterReply = offlineStarterReply(text);
-    appendBubble(
-      "assistant",
-      starterReply ||
-        "Scaffold reply (offline page). Try “highlight the SUM”, “rewrite to SUMX”, or “apply” on the Code stage — or launch with python -m shell.workbench --demo.",
-    );
-    setPose("idle");
-    setStatus(takeover ? "Chat with Rune" : "Ready.");
-  }, 350);
+
+  const token = thinkingToken;
+  Promise.resolve(api.send(text)).then(
+    (reply: any) => {
+      if (token !== thinkingToken) return;
+      if (reply && reply.ok === false) {
+        finishThinking();
+        appendBubble("assistant", "Not sent: " + (reply.reason || "refused"));
+        return;
+      }
+      // Live path: AG-UI/Pusher should deliver content. Keep thinking until then / timeout.
+    },
+    () => {
+      if (token !== thinkingToken) return;
+      finishThinking();
+      appendBubble("assistant", "Send failed — try again.");
+    },
+  );
 }
 
 function normalizeProjects(raw: unknown): OpenProject[] {
@@ -1136,14 +1264,25 @@ function renderModelNodeFields() {
 
 function setModelNodeOpen(id: ModelTableId, open: boolean) {
   const node = document.getElementById("node-" + id);
-  const head = node?.querySelector(".model-node-head") as HTMLButtonElement | null;
+  const chevron = node?.querySelector(
+    '.model-node-chevron[data-table-expand="' + id + '"]',
+  ) as HTMLButtonElement | null;
   const list = document.getElementById("fields-" + id);
-  if (!node || !head || !list) return;
+  if (!node || !list) return;
   node.classList.toggle("is-open", open);
-  head.setAttribute("aria-expanded", open ? "true" : "false");
+  if (chevron) {
+    chevron.setAttribute("aria-expanded", open ? "true" : "false");
+    chevron.title = open ? "Collapse fields" : "Expand fields";
+    chevron.setAttribute(
+      "aria-label",
+      (open ? "Collapse " : "Expand ") + (MODEL_TABLES.find((t) => t.id === id)?.label || id) + " fields",
+    );
+  }
   list.hidden = !open;
   if (open) modelNodeOpen.add(id);
   else modelNodeOpen.delete(id);
+  // Keep edges aligned after height change without moving the node's origin.
+  window.requestAnimationFrame(() => drawModelEdges());
 }
 
 function toggleModelNodeOpen(id: ModelTableId) {
@@ -1218,17 +1357,12 @@ function wireModelFieldDrag() {
   });
 }
 
-function showRelationshipStrip(edge: ModelEdgeInfo) {
+function fillDetailsStrip(title: string, rows: [string, string][]) {
   const strip = $("model-rel-strip");
   const details = $("model-rel-details");
+  const titleEl = $("model-rel-strip-title");
   if (!strip || !details) return;
-  const rows: [string, string][] = [
-    ["From", tableLabel(edge.from) + "[" + edge.fromColumn + "]"],
-    ["To", tableLabel(edge.to) + "[" + edge.toColumn + "]"],
-    ["Cardinality", edge.cardinality],
-    ["Status", edge.active ? "Active" : "Inactive"],
-    ["Cross-filter", edge.crossFilter],
-  ];
+  if (titleEl) titleEl.textContent = title;
   details.innerHTML = rows
     .map(
       ([label, value]) =>
@@ -1238,6 +1372,33 @@ function showRelationshipStrip(edge: ModelEdgeInfo) {
   strip.hidden = false;
 }
 
+function showRelationshipStrip(edge: ModelEdgeInfo) {
+  fillDetailsStrip("Relationship", [
+    ["From", tableLabel(edge.from) + "[" + edge.fromColumn + "]"],
+    ["To", tableLabel(edge.to) + "[" + edge.toColumn + "]"],
+    ["Cardinality", edge.cardinality],
+    ["Status", edge.active ? "Active" : "Inactive"],
+    ["Cross-filter", edge.crossFilter],
+  ]);
+}
+
+function showTableDetailsStrip(id: ModelTableId) {
+  const table = MODEL_TABLES.find((t) => t.id === id);
+  if (!table) return;
+  const related = [...relatedTables(id)]
+    .filter((t) => t !== id)
+    .map((t) => tableLabel(t))
+    .join(", ") || "None";
+  const keys = table.fields.filter((f) => f.kind === "key").map((f) => f.name).join(", ") || "—";
+  fillDetailsStrip("Table", [
+    ["Name", table.label],
+    ["Kind", table.kind === "Fact" ? "Fact" : "Dimension"],
+    ["Fields", String(table.fields.length)],
+    ["Keys", keys],
+    ["Related", related],
+  ]);
+}
+
 function applyModelLayout(layout: ModelLayoutId) {
   modelLayout = layout;
   const positions = MODEL_LAYOUTS[layout];
@@ -1245,8 +1406,9 @@ function applyModelLayout(layout: ModelLayoutId) {
     const node = document.getElementById("node-" + table.id) as HTMLElement | null;
     const pos = positions[table.id];
     if (!node || !pos) return;
-    node.style.left = pos.x + "%";
-    node.style.top = pos.y + "%";
+    // Center % from layout → top-left origin so open/close does not jump the block.
+    node.style.left = "calc(" + pos.x + "% - " + MODEL_NODE_W / 2 + "px)";
+    node.style.top = "calc(" + pos.y + "% - " + MODEL_NODE_H / 2 + "px)";
   });
   drawModelEdges();
 }
@@ -1262,11 +1424,9 @@ function drawModelEdges() {
   svg.setAttribute("height", String(height));
 
   const centerOf = (id: ModelTableId) => {
-    const node = document.getElementById("node-" + id);
-    if (!node) return { x: 0, y: 0 };
-    const left = parseFloat(node.style.left) || 50;
-    const top = parseFloat(node.style.top) || 50;
-    return { x: (left / 100) * width, y: (top / 100) * height };
+    const pos = MODEL_LAYOUTS[modelLayout][id];
+    if (!pos) return { x: 0, y: 0 };
+    return { x: (pos.x / 100) * width, y: (pos.y / 100) * height };
   };
 
   const related = selectedModelTable ? relatedTables(selectedModelTable) : new Set<ModelTableId>();
@@ -1302,7 +1462,7 @@ function clearModelHighlights() {
 function selectModelTable(id: ModelTableId) {
   selectedModelTable = id;
   selectedModelEdge = null;
-  hideRelationshipStrip();
+  hideRelationshipPropose();
   const related = relatedTables(id);
 
   clearModelHighlights();
@@ -1315,6 +1475,7 @@ function selectModelTable(id: ModelTableId) {
     node.classList.toggle("is-selected", table === id);
     node.classList.toggle("is-related", table !== id && isModelTable(table) && related.has(table));
   });
+  showTableDetailsStrip(id);
   drawModelEdges();
   updateModelMinimap();
 }
@@ -1533,13 +1694,21 @@ function wireModelStage() {
     });
   });
 
-  document.querySelectorAll<HTMLButtonElement>(".model-node-head[data-table]").forEach((btn) => {
+  document.querySelectorAll<HTMLButtonElement>(".model-node-select[data-table]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       const table = btn.getAttribute("data-table") || "";
       if (!isModelTable(table)) return;
+      // Table click: highlight + relationships + bottom details — never expand fields.
       selectModelTable(table);
-      // Chevron / second click on the already-selected head toggles the field dropdown.
+    });
+  });
+  document.querySelectorAll<HTMLButtonElement>("[data-table-expand]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const table = btn.getAttribute("data-table-expand") || "";
+      if (!isModelTable(table)) return;
+      selectModelTable(table);
       toggleModelNodeOpen(table);
     });
   });
@@ -1582,6 +1751,10 @@ function wireModelStage() {
   viewport?.addEventListener(
     "wheel",
     (e) => {
+      const target = e.target as HTMLElement | null;
+      // Field-list wheel scrolls the list; zoom only over empty canvas / non-scrollable surface.
+      if (target?.closest(".model-node-fields")) return;
+      if (target?.closest(".model-minimap")) return;
       e.preventDefault();
       const rect = viewport.getBoundingClientRect();
       const vx = e.clientX - rect.left;
@@ -1621,12 +1794,19 @@ function wireModelStage() {
   let panLastY = 0;
   viewport?.addEventListener("pointerdown", (e) => {
     const target = e.target as HTMLElement | null;
-    if (target?.closest(".model-node") || target?.closest("[data-edge]")) return;
+    if (target?.closest(".model-node") || target?.closest("[data-edge]") || target?.closest(".model-minimap")) {
+      return;
+    }
     if (e.button !== 0 && e.button !== 1) return;
     panPointer = e.pointerId;
     panLastX = e.clientX;
     panLastY = e.clientY;
     viewport.classList.add("is-panning");
+    try {
+      window.getSelection()?.removeAllRanges();
+    } catch {
+      /* ignore */
+    }
     viewport.setPointerCapture(e.pointerId);
   });
   viewport?.addEventListener("pointermove", (e) => {
@@ -1637,6 +1817,11 @@ function wireModelStage() {
     panLastY = e.clientY;
     modelCameraFocused = true;
     applyModelCamera();
+    try {
+      window.getSelection()?.removeAllRanges();
+    } catch {
+      /* ignore */
+    }
   });
   const endPan = (e: PointerEvent) => {
     if (panPointer !== e.pointerId) return;
@@ -3459,6 +3644,12 @@ const workbench = {
   }) => {
     if (typeof settings.splashThresholdMs === "number" && settings.splashThresholdMs >= 0) {
       splashThresholdMs = settings.splashThresholdMs;
+    }
+
+    if (typeof settings.demo === "boolean") {
+      demoMode = settings.demo;
+    } else if (settings.demo !== false) {
+      demoMode = true;
     }
 
     if (Array.isArray(settings.openProjects) && settings.openProjects.length) {
