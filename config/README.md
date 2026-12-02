@@ -12,6 +12,11 @@ The machine-checkable side of "plug in an endpoint". The core loads these files 
 | [`examples/endpoint.enterprise-bedrock.jsonc`](examples/endpoint.enterprise-bedrock.jsonc) | Enterprise: Amazon Bedrock with AWS IAM Identity Center. |
 | [`examples/endpoint-policy.locked.jsonc`](examples/endpoint-policy.locked.jsonc) | IT pins one endpoint; users cannot change it. |
 | [`examples/endpoint-policy.allowlist.jsonc`](examples/endpoint-policy.allowlist.jsonc) | Users may plug in endpoints that match IT's rules. |
+| [`pricing/catalog.example.json`](pricing/catalog.example.json) | Example AI Efficiency price catalog (fixture rates for tests / demo). Not live invoice prices. |
+
+## AI Efficiency pricing
+
+Copy `pricing/catalog.example.json` to `%LOCALAPPDATA%\PBICompanion\pricing\catalog.json` (or your `--data-root`) and edit provider/model rates. Historical ledger rows keep the snapshot applied at request time; updating the catalog does not reprice old events. The example file's `fixture-model` rates match the Efficiency spec §6.2 acceptance fixture — do not seed real usage with those dollars outside tests or labeled demo mode.
 
 ## Where these files live on a user's machine
 
@@ -19,6 +24,8 @@ The machine-checkable side of "plug in an endpoint". The core loads these files 
 |---|---|---|
 | Endpoint policy | `%ProgramData%\PBICompanion\policy\endpoint-policy.json` | Administrators, e.g. through Intune |
 | User endpoint profile | `%LOCALAPPDATA%\PBICompanion\endpoint.json` | The Settings form, or an imported `*.endpoint.json` file |
+| Price catalog | `%LOCALAPPDATA%\PBICompanion\pricing\catalog.json` | Copied/edited from `config/pricing/catalog.example.json` |
+| Usage ledger | `%LOCALAPPDATA%\PBICompanion\usage\<session_id>.jsonl` | Append-only by the Efficiency service (metadata only) |
 | Secrets | Windows Credential Manager (`credman:`) or a DPAPI-encrypted file (`dpapi:`, not built yet) | The Settings form, never these files |
 
 Developer builds may set `PBI_COMPANION_ENDPOINT` to a profile path when no machine policy exists ([spec §5](../docs/architecture/llm-endpoint.md#5-where-the-active-profile-comes-from)).

@@ -21,6 +21,7 @@ from shell.chat import (
 )
 from shell.navigation import install_navigation_guard
 from shell.paths import interface_dist
+from shell.pusher import Pusher
 from shell.reporter import Reporter
 
 T0 = time.perf_counter()
@@ -99,6 +100,7 @@ def parse_workbench_args(argv: list[str] | None = None) -> Any:
 
 def drive(app: ChatApp, window: Any, opts: Any, result: dict[str, Any],
           shown: dict[str, float]) -> None:
+    pusher: Pusher | None = None
     try:
         if not app.ready_event.wait(60):
             result["error"] = "the page never reported ready"
@@ -114,6 +116,9 @@ def drive(app: ChatApp, window: Any, opts: Any, result: dict[str, Any],
             result["session_start_s"] = app.session_start_s
         result["page_info"] = app.page_info
         app.reporter.emit("READY", {"ready_s": result["ready_s"]})
+        # Push AG-UI + RUNE_USAGE events into the workbench chat bridge (same contract as chat page).
+        pusher = Pusher(window, app.session.outbox, receiver="window.chatBridge.receive")
+        pusher.start()
         window.run_js(
             "window.workbench && window.workbench.configure("
             + json.dumps(workbench_page_config(opts))
@@ -135,6 +140,9 @@ def drive(app: ChatApp, window: Any, opts: Any, result: dict[str, Any],
     except Exception as error:
         result["error"] = f"{type(error).__name__}: {error}"[:300]
     finally:
+        if pusher is not None:
+            pusher.stop.set()
+            result["push"] = pusher.summary()
         app.session.close()
         if hasattr(app.session, "summary"):
             result["core"] = app.session.summary()
