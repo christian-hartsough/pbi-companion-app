@@ -506,7 +506,7 @@ function exitTakeover() {
   const log = $("log");
   if (log && !log.querySelector(".bubble")) {
     const project = openProjects.find((p) => p.id === selectedProjectId) || null;
-    appendBubble("assistant", sessionOpenerFor(project));
+    appendBubble("assistant", sessionOpenerFor(project), { actions: true });
   }
   applyDockWidth(dockWidthPct);
   syncExpandControl();
@@ -528,13 +528,66 @@ function closeSettings() {
   if (backdrop) backdrop.classList.remove("is-open");
 }
 
-function appendBubble(role: "user" | "assistant", text: string) {
+const CHAT_ACTION_CARDS: { label: string; prompt: string; icon: string }[] = [
+  {
+    label: "Write or improve a DAX calculation",
+    prompt: "Workshop a calc",
+    icon: '<svg class="msg-action-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5.5 4.5 2.5 8l3 3.5M10.5 4.5l3 3.5-3 3.5M9 3.5 7 12.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  },
+  {
+    label: "Analyze the model",
+    prompt: "Review data model",
+    icon: '<svg class="msg-action-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 4h4v3H3zm6 0h4v3H9zM3 9h4v3H3zm6 0h4v3H9z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
+  },
+  {
+    label: "Troubleshoot an issue",
+    prompt: "Health Check",
+    icon: '<svg class="msg-action-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2.8 13.2 12H2.8L8 2.8zM8 6.2v2.8M8 11.2h.01" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  },
+  {
+    label: "Build next",
+    prompt: "App tour",
+    icon: '<svg class="msg-action-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 12.5V8.2M6.8 12.5V5.5M10.2 12.5V7M13 12.5V3.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  },
+];
+
+function appendBubble(role: "user" | "assistant", text: string, opts?: { actions?: boolean }) {
   const log = $("log");
   if (!log) return;
+  const row = document.createElement("div");
+  row.className = "msg " + role;
+  if (role === "assistant") {
+    const avatar = document.createElement("img");
+    avatar.className = "msg-avatar";
+    avatar.src = "rune-mascot-dock.png";
+    avatar.width = 28;
+    avatar.height = 32;
+    avatar.alt = "";
+    row.appendChild(avatar);
+  }
+  const body = document.createElement("div");
+  body.className = "msg-body";
   const bubble = document.createElement("div");
   bubble.className = "bubble " + role;
   bubble.textContent = text;
-  log.appendChild(bubble);
+  body.appendChild(bubble);
+  if (role === "assistant" && opts?.actions) {
+    const actions = document.createElement("div");
+    actions.className = "msg-actions";
+    actions.setAttribute("role", "group");
+    actions.setAttribute("aria-label", "Suggested starts");
+    for (const card of CHAT_ACTION_CARDS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "msg-action";
+      btn.setAttribute("data-chat-action", card.prompt);
+      btn.innerHTML = card.icon + "<span>" + card.label + "</span>";
+      actions.appendChild(btn);
+    }
+    body.appendChild(actions);
+  }
+  row.appendChild(body);
+  log.appendChild(row);
   log.scrollTop = log.scrollHeight;
 }
 
@@ -547,7 +600,7 @@ function newChat() {
   if (takeover) {
     syncExpandControl();
   } else {
-    appendBubble("assistant", sessionOpenerFor(project));
+    appendBubble("assistant", sessionOpenerFor(project), { actions: true });
   }
   setPose("idle");
   setStatus(takeover ? "New chat · with Rune" : "New chat");
@@ -939,6 +992,22 @@ function wireLocalChat() {
     const starter = TAKEOVER_STARTERS.find((s) => s.id === id);
     if (!starter) return;
     sendChatMessage(starter.prompt);
+  });
+  $("log")?.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest("[data-chat-action]") as HTMLElement | null;
+    if (!btn) return;
+    const prompt = btn.getAttribute("data-chat-action") || "";
+    if (prompt) sendChatMessage(prompt);
+  });
+  $("chat-suggestions")?.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest("[data-suggestion]") as HTMLElement | null;
+    if (!btn) return;
+    const prompt = btn.getAttribute("data-suggestion") || "";
+    if (prompt) sendChatMessage(prompt);
+  });
+  $("composer-model")?.addEventListener("click", () => {
+    if (takeover) exitTakeover();
+    switchStage("model");
   });
 }
 
@@ -1876,6 +1945,249 @@ function updateCodeCalcTitle(text: string) {
   if (title) title.textContent = text;
 }
 
+function updateCodeCalcKind(kind?: CodeCalcKind | null) {
+  const badge = $("code-calc-kind");
+  if (!badge) return;
+  if (!kind) {
+    badge.textContent = "Draft";
+    return;
+  }
+  badge.textContent = kind === "measure" ? "Measure" : "Column";
+}
+
+type CalcContextStub = {
+  table: string;
+  dtype: string;
+  format: string;
+  usedBy: number;
+  dependsOn: number;
+  similar: number;
+};
+
+const CALC_CONTEXT_STUBS: Record<string, CalcContextStub> = {
+  "sales-amount": {
+    table: "Fact Sales",
+    dtype: "Decimal number",
+    format: "Currency ($)",
+    usedBy: 5,
+    dependsOn: 0,
+    similar: 2,
+  },
+  "cost-amount": {
+    table: "Fact Sales",
+    dtype: "Decimal number",
+    format: "Currency ($)",
+    usedBy: 3,
+    dependsOn: 0,
+    similar: 2,
+  },
+  "margin-pct": {
+    table: "Fact Sales",
+    dtype: "Decimal number",
+    format: "Percentage",
+    usedBy: 2,
+    dependsOn: 2,
+    similar: 1,
+  },
+  "order-count": {
+    table: "Fact Sales",
+    dtype: "Whole number",
+    format: "General",
+    usedBy: 4,
+    dependsOn: 0,
+    similar: 1,
+  },
+  "fact-margin": {
+    table: "Fact Sales",
+    dtype: "Decimal number",
+    format: "Currency ($)",
+    usedBy: 1,
+    dependsOn: 2,
+    similar: 2,
+  },
+  "dim-date-year": {
+    table: "Dim Date",
+    dtype: "Whole number",
+    format: "General",
+    usedBy: 6,
+    dependsOn: 1,
+    similar: 0,
+  },
+  "dim-product-brand": {
+    table: "Dim Product",
+    dtype: "Text",
+    format: "General",
+    usedBy: 3,
+    dependsOn: 1,
+    similar: 0,
+  },
+};
+
+function renderCalcContext(calc: CodeCalc | null) {
+  const stub =
+    (calc && CALC_CONTEXT_STUBS[calc.id]) ||
+    (calc
+      ? {
+          table: calc.table || (calc.kind === "measure" ? "Model" : "—"),
+          dtype: calc.kind === "measure" ? "Decimal number" : "Text",
+          format: "General",
+          usedBy: 0,
+          dependsOn: 0,
+          similar: 0,
+        }
+      : {
+          table: "—",
+          dtype: "—",
+          format: "—",
+          usedBy: 0,
+          dependsOn: 0,
+          similar: 0,
+        });
+  const set = (id: string, value: string) => {
+    const el = $(id);
+    if (el) el.textContent = value;
+  };
+  set("ctx-table", stub.table);
+  set("ctx-dtype", stub.dtype);
+  set("ctx-format", stub.format);
+  set("ctx-used-by", String(stub.usedBy));
+  set("ctx-depends-on", String(stub.dependsOn));
+  set("ctx-similar", String(stub.similar));
+  set("ctx-related-count", "(" + String(3) + ")");
+}
+
+type InspectorTab =
+  | "results"
+  | "deps"
+  | "perf"
+  | "standards"
+  | "tests"
+  | "docs"
+  | "history";
+
+const INSPECTOR_TABS: InspectorTab[] = [
+  "results",
+  "deps",
+  "perf",
+  "standards",
+  "tests",
+  "docs",
+  "history",
+];
+
+function selectInspectorTab(tab: InspectorTab) {
+  document.querySelectorAll<HTMLButtonElement>("[data-inspector-tab]").forEach((btn) => {
+    const id = btn.getAttribute("data-inspector-tab") || "";
+    btn.setAttribute("aria-selected", id === tab ? "true" : "false");
+  });
+  for (const id of INSPECTOR_TABS) {
+    const panel = $("inspector-panel-" + id);
+    if (panel) panel.hidden = id !== tab;
+  }
+}
+
+type InspectDocs = { business: string; technical: string; usage: string };
+
+const CALC_DOCS_STUBS: Record<string, InspectDocs> = {
+  "sales-amount": {
+    business: "Total recognized sales across the applicable filter context.",
+    technical: "Aggregates the Amount column from the Fact Sales table using SUM.",
+    usage:
+      "Respects active relationships and report filter context. Returns blank when no applicable rows exist.",
+  },
+  "cost-amount": {
+    business: "Total product cost for sales in the active filter context.",
+    technical: "SUM of 'Fact Sales'[Cost].",
+    usage: "Pair with Sales Amount for margin analysis; blank when no rows match.",
+  },
+  "margin-pct": {
+    business: "Gross margin as a share of sales.",
+    technical: "DIVIDE ( [Sales Amount] - [Cost Amount], [Sales Amount] ).",
+    usage: "Prefer DIVIDE over / so divide-by-zero stays blank.",
+  },
+};
+
+const DEFAULT_DOCS: InspectDocs = {
+  business: "Stub business meaning for the open calculation.",
+  technical: "Stub technical definition derived from the formula box.",
+  usage: "Stub usage notes — Contoso demo only.",
+};
+
+function renderInspectDocs(calc: CodeCalc | null) {
+  const docs = (calc && CALC_DOCS_STUBS[calc.id]) || DEFAULT_DOCS;
+  const set = (id: string, value: string) => {
+    const el = $(id);
+    if (el) el.textContent = value;
+  };
+  set("docs-business", docs.business);
+  set("docs-technical", docs.technical);
+  set("docs-usage", docs.usage);
+}
+
+function parseCurrencyStub(text: string): number | null {
+  const cleaned = text.replace(/·.*$/, "").replace(/[^0-9.-]/g, "");
+  if (!cleaned) return null;
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : null;
+}
+
+function formatCurrencyDelta(prev: number, curr: number): string {
+  const delta = curr - prev;
+  const pct = prev === 0 ? 0 : (delta / prev) * 100;
+  const sign = delta >= 0 ? "+" : "−";
+  const abs = Math.abs(delta).toLocaleString("en-US");
+  return sign + "$" + abs + " (" + sign + Math.abs(pct).toFixed(2) + "%)";
+}
+
+function renderInspectResultMeta(gated: boolean) {
+  const delta = $("code-result-delta");
+  const timing = $("code-result-timing");
+  const filter = $("code-result-filter");
+  if (filter) filter.textContent = "Filter context: All dates · All products";
+  if (gated) {
+    if (delta) {
+      delta.hidden = true;
+      delta.textContent = "";
+    }
+    if (timing) timing.textContent = "—";
+    return;
+  }
+  const prevText = $("code-result-prev")?.textContent || "";
+  const currText = $("code-result-curr")?.textContent || "";
+  const prev = parseCurrencyStub(prevText);
+  const curr = parseCurrencyStub(currText);
+  if (delta) {
+    if (prev != null && curr != null && prev !== curr) {
+      delta.hidden = false;
+      delta.textContent = formatCurrencyDelta(prev, curr);
+      delta.classList.toggle("is-down", curr < prev);
+    } else if (prev != null && curr != null) {
+      delta.hidden = false;
+      delta.textContent = "$0 (0.00%)";
+      delta.classList.remove("is-down");
+    } else {
+      delta.hidden = true;
+      delta.textContent = "";
+    }
+  }
+  if (timing) timing.textContent = "42 ms";
+}
+
+function copyCurrentResult() {
+  const curr = $("code-result-curr");
+  const text = curr ? curr.textContent || "" : "";
+  if (!text) return;
+  const nav = navigator as any;
+  if (nav.clipboard && typeof nav.clipboard.writeText === "function") {
+    nav.clipboard.writeText(text).then(
+      () => setStatus("Copied current result"),
+      () => setStatus("Copy failed"),
+    );
+  } else {
+    setStatus("Clipboard unavailable — select the result and copy");
+  }
+}
+
 function copyCodeDraft() {
   const draft = $("code-draft") as HTMLTextAreaElement | null;
   if (!draft) return;
@@ -2063,13 +2375,26 @@ function renderCurrentResult() {
   if (!runePermissions.fullDataAccess) {
     curr.textContent = FULL_DATA_REQUIRED_MSG;
     curr.classList.add("is-gated");
-    if (hint) hint.textContent = "Needs Full data access to evaluate";
+    if (hint) {
+      hint.hidden = false;
+      hint.textContent = "Needs Full data access to evaluate";
+    }
+    renderInspectResultMeta(true);
     return;
   }
   const stub = (openCodeCalcId && CODE_RESULT_STUBS[openCodeCalcId]) || null;
-  curr.textContent = stub ? stub.curr : "—";
+  // Demo: show a slightly higher current than previous when both are currency stubs.
+  let shown = stub ? stub.curr : "—";
+  if (stub && stub.prev === "$1,248,310" && !/·/.test(stub.curr)) {
+    shown = "$1,250,245";
+  }
+  curr.textContent = shown;
   curr.classList.remove("is-gated");
-  if (hint) hint.textContent = "Demo stub — refresh to re-stamp (Full data access on)";
+  if (hint) {
+    hint.hidden = true;
+    hint.textContent = "";
+  }
+  renderInspectResultMeta(false);
 }
 
 /** Demo: refresh Current Result only — never runs on formula edit. */
@@ -2139,6 +2464,9 @@ function openCodeCalc(id: string) {
   openCodeCalcId = id;
   setCodeDraftValue(calc.formula, true);
   updateCodeCalcTitle(calcDisplayName(calc));
+  updateCodeCalcKind(calc.kind);
+  renderCalcContext(calc);
+  renderInspectDocs(calc);
   draft.focus();
   draft.setSelectionRange(draft.value.length, draft.value.length);
   markOpenCalcRow(id);
@@ -2169,6 +2497,9 @@ function startNewCalc() {
   openCodeCalcId = null;
   markOpenCalcRow(null);
   updateCodeCalcTitle("New calculation");
+  updateCodeCalcKind(null);
+  renderCalcContext(null);
+  renderInspectDocs(null);
   setCodeDraftValue("New Measure =\n", true);
   updateCodeResultStubs(null);
   appendBubble(
@@ -2239,6 +2570,8 @@ function applyCodeCalc(): boolean {
   if (named) calc.name = named;
   calc.ref = calc.kind === "measure" ? "[" + calc.name + "]" : "'" + (calc.table || "Table") + "'[" + calc.name + "]";
   updateCodeCalcTitle(calcDisplayName(calc));
+  updateCodeCalcKind(calc.kind);
+  renderCalcContext(calc);
   renderCodeCalcs();
   markOpenCalcRow(calc.id);
   const stub = CODE_RESULT_STUBS[calc.id] || { prev: "—", curr: "—" };
@@ -2311,6 +2644,9 @@ function wireCodeStage() {
     updateCodeResultStubs(openCodeCalcId);
     const initial = CODE_CALCS.find((c) => c.id === openCodeCalcId);
     updateCodeCalcTitle(initial ? calcDisplayName(initial) : "New calculation");
+    updateCodeCalcKind(initial ? initial.kind : null);
+    renderCalcContext(initial || null);
+    renderInspectDocs(initial || null);
     draft.addEventListener("input", () => {
       if (codeHistoryQuiet) return;
       refreshCodeStandards(draft.value);
@@ -2328,6 +2664,41 @@ function wireCodeStage() {
   $("code-new-calc")?.addEventListener("click", () => startNewCalc());
   $("code-apply")?.addEventListener("click", () => applyCodeCalc());
   $("code-result-refresh")?.addEventListener("click", () => refreshCurrentResult());
+  $("code-result-copy")?.addEventListener("click", () => copyCurrentResult());
+
+  document.querySelectorAll<HTMLButtonElement>("[data-ai-action]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const prompt = btn.getAttribute("data-ai-action") || "";
+      if (prompt) sendChatMessage(prompt);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-inspector-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.getAttribute("data-inspector-tab") as InspectorTab | null;
+      if (tab) selectInspectorTab(tab);
+    });
+  });
+
+  $("inspect-history-list")?.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest(
+      "[data-history-revert]",
+    ) as HTMLButtonElement | null;
+    if (!btn || btn.disabled) return;
+    const ver = btn.getAttribute("data-history-revert") || "";
+    setStatus("Revert stub — would restore " + ver + " (demo)");
+    appendBubble(
+      "assistant",
+      "History revert is a stub — " +
+        ver +
+        " would restore that formula draft. Open the History stage for the full audit timeline.",
+    );
+  });
+  $("inspect-open-history-stage")?.addEventListener("click", () => {
+    if (takeover) exitTakeover();
+    switchStage("history");
+    setStatus("Stage: History");
+  });
 
   const search = $("code-calc-search") as HTMLInputElement | null;
   search?.addEventListener("input", () => filterCodeCalcs(search.value));
