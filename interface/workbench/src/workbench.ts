@@ -3,6 +3,19 @@
 // Launch session opens full-size Rune takeover with persona opener (docs/rune-persona.md).
 
 import { SESSION_OPENER } from "./session-opener.generated";
+import {
+  DEMO_HISTORY_CHANGES,
+  DEMO_OBJECT_VERSIONS,
+  filterChanges,
+  findChange,
+  formatHistoryShortDate,
+  formatHistoryTime,
+  groupChangesByDay,
+  kindGlyph,
+  statusLabel,
+  type HistoryChange,
+  type SourceFilter,
+} from "./history-ledger";
 
 type StageId = "standards" | "model" | "code" | "history" | "canvas" | "health";
 type PoseId = "idle" | "casting" | "celebrating" | "busy";
@@ -2144,6 +2157,7 @@ function connectSessionFile(projectId: string): boolean {
   openCodeCalcId = null;
   clearModelSelectionIfPresent();
   syncConnectedFile({ refreshCode: true });
+  resetHistoryStageUi();
   newChat();
   setStatus("Session · " + project.name);
   setPose("idle");
@@ -2965,6 +2979,307 @@ function selectInspectorTab(tab: InspectorTab) {
     const panel = $("inspector-panel-" + id);
     if (panel) panel.hidden = id !== tab;
   }
+  if (tab === "history") renderCodeInspectHistory();
+}
+
+/* ---- History stage + Code inspect History (offline Contoso ledger) ------- */
+let historySourceFilter: SourceFilter = "all";
+let historySearchQuery = "";
+let selectedHistoryChangeId: string | null = null;
+let historyInspectorTab: "changes" | "impact" | "validation" | "details" = "changes";
+let codeHistObjectKey = "measure:sales-amount";
+let codeHistSelectedChangeId: string | null = "chg-sales-v3";
+let codeHistTab: "changes" | "impact" | "validation" | "details" = "changes";
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderInspectorPayload(
+  change: HistoryChange,
+  tab: "changes" | "impact" | "validation" | "details",
+): string {
+  if (tab === "changes") {
+    const rows = change.changes.properties
+      .map(
+        (p) =>
+          `<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.before)}</td><td>${escapeHtml(p.after)}</td></tr>`,
+      )
+      .join("");
+    return (
+      `<pre class="history-diff">${escapeHtml(change.changes.diff)}</pre>` +
+      `<table class="history-prop-table"><thead><tr><th>Property</th><th>Before</th><th>After</th></tr></thead><tbody>${rows}</tbody></table>`
+    );
+  }
+  if (tab === "impact") {
+    const dep = change.impact.dependsOn.map((x) => `<li>${escapeHtml(x)}</li>`).join("") || "<li class='muted'>None</li>";
+    const aff = change.impact.affected.map((x) => `<li>${escapeHtml(x)}</li>`).join("") || "<li class='muted'>None recorded</li>";
+    return `<p><strong>Depends on</strong></p><ul>${dep}</ul><p><strong>Affected</strong></p><ul>${aff}</ul>`;
+  }
+  if (tab === "validation") {
+    return (
+      `<p><strong>Previous result</strong> · ${escapeHtml(change.validation.previousResult || "—")}</p>` +
+      `<p><strong>Current result</strong> · ${escapeHtml(change.validation.currentResult || "—")}</p>` +
+      `<p><strong>Tests</strong> · ${escapeHtml(change.validation.tests)}</p>` +
+      `<p><strong>Standards</strong> · ${escapeHtml(change.validation.standards)}</p>`
+    );
+  }
+  const extras = Object.entries(change.detailsExtra)
+    .map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`)
+    .join("");
+  return (
+    `<dl class="code-calc-context-grid">` +
+    `<div><dt>Timestamp</dt><dd>${escapeHtml(formatHistoryShortDate(change.at) + " · " + formatHistoryTime(change.at))}</dd></div>` +
+    `<div><dt>Author</dt><dd>${escapeHtml(change.author)}</dd></div>` +
+    `<div><dt>Source</dt><dd>${escapeHtml(change.sourceLabel)}</dd></div>` +
+    `<div><dt>Description</dt><dd>${escapeHtml(change.description)}</dd></div>` +
+    extras +
+    `</dl>`
+  );
+}
+
+function renderHistoryLog() {
+  const list = $("history-log-list");
+  const empty = $("history-log-empty");
+  if (!list) return;
+  const filtered = filterChanges(historySearchQuery, historySourceFilter);
+  if (empty) empty.hidden = filtered.length > 0;
+  if (!filtered.length) {
+    list.innerHTML = "";
+    return;
+  }
+  const groups = groupChangesByDay(filtered);
+  list.innerHTML = groups
+    .map((g) => {
+      const cards = g.items
+        .map((c) => {
+          const selected = c.id === selectedHistoryChangeId ? " is-selected" : "";
+          const st =
+            c.status === "created" ? " is-created" : c.status === "deleted" ? " is-deleted" : "";
+          return (
+            `<button type="button" class="history-card${selected}" data-history-id="${escapeHtml(c.id)}">` +
+            `<span class="history-card-icon" aria-hidden="true">${kindGlyph(c.kind)}</span>` +
+            `<span class="history-card-body">` +
+            `<span class="history-card-title">${escapeHtml(c.title)}</span>` +
+            `<span class="history-card-desc">${escapeHtml(c.description)}</span>` +
+            `<span class="history-card-meta">v${c.version} · ${escapeHtml(c.sourceLabel)}</span>` +
+            `</span>` +
+            `<span class="history-card-aside">` +
+            `<span class="history-card-time">${escapeHtml(formatHistoryTime(c.at))}</span>` +
+            `<span class="history-card-status${st}">${escapeHtml(statusLabel(c.status))}</span>` +
+            `</span></button>`
+          );
+        })
+        .join("");
+      return `<section class="history-day"><h3 class="history-day-label">${escapeHtml(g.label)}</h3>${cards}</section>`;
+    })
+    .join("");
+}
+
+function renderHistoryVersions(objectKey: string, title: string) {
+  const wrap = $("history-versions");
+  const list = $("history-versions-list");
+  const titleEl = $("history-versions-title");
+  const sub = $("history-versions-sub");
+  const versions = DEMO_OBJECT_VERSIONS[objectKey];
+  if (!wrap || !list) return;
+  if (!versions || !versions.length) {
+    wrap.hidden = true;
+    return;
+  }
+  wrap.hidden = false;
+  if (titleEl) titleEl.textContent = title;
+  if (sub) sub.textContent = `Version history · ${versions.length} revisions`;
+  list.innerHTML = versions
+    .map((v) => {
+      const cls =
+        (v.current ? " is-current" : "") + (v.checkpoint ? " is-checkpoint" : "");
+      const badge = v.current ? `<span class="history-current-badge">Current</span>` : "";
+      return (
+        `<li class="history-version-item${cls}">` +
+        `<span class="history-version-node" aria-hidden="true"></span>` +
+        `<div class="history-version-title">v${v.version} — ${escapeHtml(v.title)}${badge}</div>` +
+        `<p class="history-version-meta">${escapeHtml(formatHistoryShortDate(v.at))} · ${escapeHtml(v.sourceLabel)} · ${escapeHtml(v.kindLabel)}</p>` +
+        `</li>`
+      );
+    })
+    .join("");
+}
+
+function selectHistoryChange(id: string | null) {
+  selectedHistoryChangeId = id;
+  const empty = $("history-side-empty");
+  const inspector = $("history-inspector");
+  const change = id ? findChange(id) : undefined;
+  if (!change) {
+    if (empty) empty.hidden = false;
+    if (inspector) inspector.hidden = true;
+    $("history-versions") && (($("history-versions") as HTMLElement).hidden = true);
+    renderHistoryLog();
+    return;
+  }
+  if (empty) empty.hidden = true;
+  if (inspector) inspector.hidden = false;
+  const title = $("history-inspector-title");
+  const sub = $("history-inspector-sub");
+  if (title) title.textContent = change.title;
+  if (sub) {
+    sub.textContent = `v${change.version} · ${change.sourceLabel} · ${statusLabel(change.status)}`;
+  }
+  selectHistoryInspectorTab(historyInspectorTab);
+  renderHistoryVersions(change.objectKey, change.title);
+  renderHistoryLog();
+}
+
+function selectHistoryInspectorTab(tab: "changes" | "impact" | "validation" | "details") {
+  historyInspectorTab = tab;
+  document.querySelectorAll<HTMLButtonElement>("[data-hist-tab]").forEach((btn) => {
+    const id = btn.getAttribute("data-hist-tab");
+    btn.setAttribute("aria-selected", id === tab ? "true" : "false");
+  });
+  for (const id of ["changes", "impact", "validation", "details"] as const) {
+    const panel = $("hist-panel-" + id);
+    if (!panel) continue;
+    panel.hidden = id !== tab;
+    if (id === tab && selectedHistoryChangeId) {
+      const change = findChange(selectedHistoryChangeId);
+      panel.innerHTML = change ? renderInspectorPayload(change, tab) : "";
+    }
+  }
+}
+
+function renderCodeInspectHistory() {
+  const list = $("inspect-history-list");
+  const lead = $("inspect-history-lead");
+  const detail = $("inspect-history-detail");
+  const body = $("inspect-history-tab-body");
+  if (!list) return;
+  const versions = DEMO_OBJECT_VERSIONS[codeHistObjectKey] || [];
+  if (lead) {
+    lead.textContent =
+      "Sales Amount · object versions · Contoso demo ledger (offline, no API)";
+  }
+  list.innerHTML = versions
+    .map((v) => {
+      const changeId = v.changeId || "";
+      const selected = changeId && changeId === codeHistSelectedChangeId;
+      const currentBtn = v.current
+        ? `<button type="button" class="inspect-history-revert" disabled>Current</button>`
+        : `<button type="button" class="inspect-history-revert" data-history-select="${escapeHtml(changeId || "v" + v.version)}">${changeId ? "Inspect" : "Checkpoint"}</button>`;
+      return (
+        `<li class="inspect-history-item${selected ? " is-selected" : ""}">` +
+        `<div class="inspect-history-node" aria-hidden="true"></div>` +
+        `<div class="inspect-history-body">` +
+        `<strong>v${v.version} — ${escapeHtml(v.title)}</strong>` +
+        `<p class="muted">${escapeHtml(formatHistoryShortDate(v.at))} · ${escapeHtml(v.sourceLabel)} · ${escapeHtml(v.kindLabel)}</p>` +
+        currentBtn +
+        `</div></li>`
+      );
+    })
+    .join("");
+  const change = codeHistSelectedChangeId ? findChange(codeHistSelectedChangeId) : undefined;
+  if (detail) detail.hidden = !change;
+  if (body && change) body.innerHTML = renderInspectorPayload(change, codeHistTab);
+  document.querySelectorAll<HTMLButtonElement>("[data-code-hist-tab]").forEach((btn) => {
+    const id = btn.getAttribute("data-code-hist-tab");
+    btn.setAttribute("aria-selected", id === codeHistTab ? "true" : "false");
+  });
+}
+
+function resetHistoryStageUi() {
+  historySearchQuery = "";
+  historySourceFilter = "all";
+  selectedHistoryChangeId = DEMO_HISTORY_CHANGES[0]?.id || null;
+  historyInspectorTab = "changes";
+  const search = $("history-search") as HTMLInputElement | null;
+  if (search) search.value = "";
+  document.querySelectorAll<HTMLButtonElement>("[data-history-filter]").forEach((btn) => {
+    const id = (btn.getAttribute("data-history-filter") || "all") as SourceFilter;
+    const on = id === historySourceFilter;
+    btn.classList.toggle("is-active", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  selectHistoryChange(selectedHistoryChangeId);
+  renderCodeInspectHistory();
+}
+
+function wireHistoryStage() {
+  resetHistoryStageUi();
+
+  $("history-search")?.addEventListener("input", (e) => {
+    historySearchQuery = (e.target as HTMLInputElement).value;
+    renderHistoryLog();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-history-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = (btn.getAttribute("data-history-filter") || "all") as SourceFilter;
+      historySourceFilter = id;
+      document.querySelectorAll<HTMLButtonElement>("[data-history-filter]").forEach((b) => {
+        const match = b.getAttribute("data-history-filter") === id;
+        b.classList.toggle("is-active", match);
+        b.setAttribute("aria-pressed", match ? "true" : "false");
+      });
+      renderHistoryLog();
+    });
+  });
+
+  $("history-log-list")?.addEventListener("click", (e) => {
+    const card = (e.target as HTMLElement | null)?.closest("[data-history-id]") as HTMLElement | null;
+    const id = card?.getAttribute("data-history-id");
+    if (id) selectHistoryChange(id);
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-hist-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.getAttribute("data-hist-tab");
+      if (tab === "changes" || tab === "impact" || tab === "validation" || tab === "details") {
+        selectHistoryInspectorTab(tab);
+      }
+    });
+  });
+
+  $("history-export")?.addEventListener("click", () => {
+    setStatus("Export stub — Contoso change log stays local");
+  });
+  $("history-filter-more")?.addEventListener("click", () => {
+    setStatus("More filters stub — use All / Manual / AI / Local chips");
+  });
+
+  $("inspect-history-list")?.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest(
+      "[data-history-select],[data-history-revert]",
+    ) as HTMLButtonElement | null;
+    if (!btn || btn.disabled) return;
+    const id = btn.getAttribute("data-history-select") || btn.getAttribute("data-history-revert") || "";
+    if (id.startsWith("chg-")) {
+      codeHistSelectedChangeId = id;
+      renderCodeInspectHistory();
+      setStatus("Inspecting " + id + " (offline ledger)");
+      return;
+    }
+    setStatus("Revert stub — would restore " + id + " (demo)");
+    appendBubble(
+      "assistant",
+      "History revert is a stub — " +
+        id +
+        " would restore that formula draft. Open the History stage for the full audit timeline.",
+    );
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-code-hist-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.getAttribute("data-code-hist-tab");
+      if (tab === "changes" || tab === "impact" || tab === "validation" || tab === "details") {
+        codeHistTab = tab;
+        renderCodeInspectHistory();
+      }
+    });
+  });
 }
 
 type InspectDocs = { business: string; technical: string; usage: string };
@@ -3566,20 +3881,7 @@ function wireCodeStage() {
     });
   });
 
-  $("inspect-history-list")?.addEventListener("click", (e) => {
-    const btn = (e.target as HTMLElement | null)?.closest(
-      "[data-history-revert]",
-    ) as HTMLButtonElement | null;
-    if (!btn || btn.disabled) return;
-    const ver = btn.getAttribute("data-history-revert") || "";
-    setStatus("Revert stub — would restore " + ver + " (demo)");
-    appendBubble(
-      "assistant",
-      "History revert is a stub — " +
-        ver +
-        " would restore that formula draft. Open the History stage for the full audit timeline.",
-    );
-  });
+  wireHistoryStage();
   $("inspect-open-history-stage")?.addEventListener("click", () => {
     if (takeover) exitTakeover();
     switchStage("history");
@@ -3862,6 +4164,11 @@ const workbench = {
   getOpenProjects: () => openProjects.slice(),
   syncConnectedFile,
   connectSessionFile,
+  selectHistoryChange: (id: string) => {
+    selectHistoryChange(id);
+    return !!findChange(id);
+  },
+  getHistoryChanges: () => DEMO_HISTORY_CHANGES.slice(),
   applyTheme,
   switchStage: (id: string) => (isStage(id) ? switchStage(id) : false),
   proposeStage: (id: string, reason?: string) => (isStage(id) ? proposeStage(id, reason) : false),
