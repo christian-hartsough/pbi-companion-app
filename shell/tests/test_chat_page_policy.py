@@ -221,7 +221,16 @@ def test_workbench_names_rune_and_stages():
     assert "inspect-history-detail" not in html
     assert "DEMO_HISTORY_CHANGES" in ts and "wireHistoryStage" in ts
     assert "openHistoryStageForChange" in ts
+    assert "recordHistoryChange" in ts and "loadHistoryForFile" in ts
+    assert "history_load" in ts or "installHistoryPersistBridge" in ts
+    assert "undoViaBridge" in ts
+    ledger_ts = (REPO / "interface" / "workbench" / "src" / "history-ledger.ts").read_text(
+        encoding="utf-8"
+    )
+    assert "flushPendingPersist" in ledger_ts and "loadGeneration" in ledger_ts
+    assert "pendingPersist" in ledger_ts
     assert "renderInspectorPayload" in ts and "history-ledger" in ts
+    assert "MAX_HISTORY_PER_FILE" in (REPO / "interface" / "workbench" / "src" / "history-ledger.ts").read_text(encoding="utf-8")
     assert "DAX Info" not in html
     assert "appendBubble" in ts and "CHAT_ACTION_CARDS" in ts
     assert "renderCalcContext" in ts and "selectInspectorTab" in ts
@@ -284,6 +293,8 @@ def test_workbench_launch_entry_scaffold():
     # Launch session must open full-size Rune chat (takeover), not Standards-first only
     launch_fn = ts.split("function launchSession", 1)[1].split("function markLoadReady", 1)[0]
     assert "enterTakeover()" in launch_fn
+    # Launch must bind History to the launched project (same path as connectSessionFile).
+    assert "loadHistoryForConnectedFile" in launch_fn
     persona = (REPO / "docs" / "rune-persona.md").read_text(encoding="utf-8")
     assert "session-opener:begin" in persona and "session-opener:end" in persona
     assert "System Persona: Rune" in persona
