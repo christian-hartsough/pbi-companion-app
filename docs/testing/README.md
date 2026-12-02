@@ -368,6 +368,7 @@ The window talks to the core in AG-UI events (T-04), so these prove the approval
 | `test_shell_undo_expose_refuses_unknown_change` | After Session start, exposed `undo` refuses an unknown `change_id` with a plain reason (no app object) | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), row 36 | Pass |
 | `test_shell_build_session_wires_durable_data_root` | `build_session` passes `--data-root` / `--file-key` into Session and wires `mcp` for undo | Desktop confirmation prep, row 51 | Pass |
 | `test_shell_history_load_save_round_trip` | Exposed `history_load` / `history_save` persist Change Log JSON under `{data_root}/history/{file_key}/` | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), row 79 | Pass |
+| `test_history_ledger_stale_load_and_persist_key_races` | Stale `loadHistoryForFile` cannot overwrite after a file switch; debounced persist flushes to the prior `file_key` | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), row 79 | Pass |
 | `test_shell_editor_page_address_has_no_query_or_fragment` | Product editor addresses have no `?` or `#` (B-03) | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
 | `test_shell_editor_page_functions_reach_nothing_else` | Editor expose surface is exactly ready/ping/mark/refresh/finish; crafted calls reach nothing | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 
