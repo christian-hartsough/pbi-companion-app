@@ -1,32 +1,66 @@
-/* Rune workbench palette — CSP / file:// safe; Segoe UI; no CDN fonts.
-   Source: docs/workbench-stage-map (ice blue accent, cool canvas, navy ink, white panels). */
-:root {
-  /* Ice cyan from updated Rune sheet (navy visor + cyan glow) */
+/* Rune — Arcane Technical Minimalism tokens (CSP / file:// safe; no CDN fonts).
+   ~95% professional tooling / ~5% restrained cyan energy. */
+
+:root,
+html[data-theme="dark"] {
+  --rune-obsidian: #0b121a;
+  --rune-graphite: #141c28;
+  --rune-steel: #1e2936;
+  --rune-frost: #e8eef5;
+  --rune-cyan: #33e6ff;
+  --rune-teal: #1aa6b8;
+
   --rune-accent: #33e6ff;
-  --rune-accent-strong: #00c8e6;
-  --rune-accent-soft: #d7f8ff;
-  --rune-ink: #0a0e1a;
-  --rune-ink-muted: #4a5568;
-  --rune-canvas: #f2f6fa;
-  --rune-panel: #ffffff;
-  --rune-hairline: #d5dde6;
-  --rune-hairline-strong: #b8c4d1;
-  --rune-warning-bg: #fff8e1;
-  --rune-warning-border: #f0d58c;
-  --rune-warning-ink: #8a4b08;
-  --rune-tool-rail: #e8eef4;
-  --rune-radius: 8px;
+  --rune-accent-strong: #5aefff;
+  --rune-accent-soft: rgba(51, 230, 255, 0.12);
+  --rune-ink: #e8eef5;
+  --rune-ink-muted: #8b9aab;
+  --rune-canvas: #0b121a;
+  --rune-panel: #141c28;
+  --rune-panel-elevated: #17202c;
+  --rune-hairline: rgba(232, 238, 245, 0.1);
+  --rune-hairline-strong: rgba(232, 238, 245, 0.18);
+  --rune-warning-bg: rgba(224, 168, 74, 0.12);
+  --rune-warning-border: rgba(224, 168, 74, 0.45);
+  --rune-warning-ink: #e0a84a;
+  --rune-tool-rail: #1e2936;
+  --rune-success: #3ecf8e;
+  --rune-radius: 6px;
   --rune-radius-sm: 4px;
   --rune-stage-ms: 200ms;
   --rune-font: "Segoe UI", sans-serif;
   --rune-mono: Consolas, "Cascadia Mono", monospace;
   --rune-band-height: 52px;
 
-  /* Aliases kept for pages migrating off hard-coded hex */
   --ink: var(--rune-ink);
   --canvas: var(--rune-canvas);
   --accent: var(--rune-accent-strong);
   --panel: var(--rune-panel);
   --hairline: var(--rune-hairline);
   --muted: var(--rune-ink-muted);
+}
+
+html[data-theme="light"] {
+  --rune-obsidian: #e8eef5;
+  --rune-graphite: #ffffff;
+  --rune-steel: #eef2f7;
+  --rune-frost: #0f1a24;
+  --rune-cyan: #0496b0;
+  --rune-teal: #0d7a8a;
+
+  --rune-accent: #0496b0;
+  --rune-accent-strong: #02849c;
+  --rune-accent-soft: rgba(4, 150, 176, 0.1);
+  --rune-ink: #0f1a24;
+  --rune-ink-muted: #4a5b6c;
+  --rune-canvas: #e8eef5;
+  --rune-panel: #ffffff;
+  --rune-panel-elevated: #f7f9fc;
+  --rune-hairline: rgba(15, 26, 36, 0.1);
+  --rune-hairline-strong: rgba(15, 26, 36, 0.18);
+  --rune-warning-bg: #fff8e1;
+  --rune-warning-border: #f0d58c;
+  --rune-warning-ink: #8a4b08;
+  --rune-tool-rail: #eef2f7;
+  --rune-success: #1f9d63;
 }
