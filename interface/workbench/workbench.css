@@ -1319,44 +1319,6 @@ body.rune-takeover-active .composer {
   resize: none;
   caret-color: var(--rune-accent-strong);
 }
-.code-ai-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px 10px;
-}
-.code-ai-label {
-  font-size: 11px;
-  margin-right: 2px;
-}
-.code-ai-btn {
-  font: inherit;
-  font-size: 11px;
-  padding: 4px 8px;
-  border: 1px solid var(--rune-hairline);
-  border-radius: var(--rune-radius-sm);
-  background: var(--rune-panel);
-  color: var(--rune-ink);
-  cursor: pointer;
-}
-.code-ai-btn:hover {
-  border-color: var(--rune-accent);
-  background: var(--rune-accent-soft);
-}
-.code-ai-more {
-  font: inherit;
-  font-size: 14px;
-  line-height: 1;
-  width: 28px;
-  height: 24px;
-  border: 1px solid transparent;
-  border-radius: var(--rune-radius-sm);
-  background: transparent;
-  color: var(--rune-ink-muted);
-  cursor: default;
-  opacity: 0.55;
-}
 .code-editor-pane textarea::selection {
   background: var(--rune-accent-soft);
   color: var(--rune-ink);
@@ -2754,7 +2716,6 @@ button.linkish {
   display: grid;
   place-items: center;
 }
-.code-ai-actions { display: none !important; }
 
 .settings-fieldset {
   margin: 0 0 12px;
