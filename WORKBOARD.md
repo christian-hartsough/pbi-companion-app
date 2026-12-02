@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 3, interface MVP (phase 2 exited; minimum Desktop product path confirmed) ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-12-01 (T-35 Rune dock header compact)
+- **Last updated:** 2026-12-01 (T-35 Code formula toolbelt)
 
 ## How to use this board
 
@@ -86,6 +86,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-12-01 | **T-35 (Rune dock chrome):** Permissions + Skills; Minimize → floating left-edge Rune; Full data access gates Current Result | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 65 |
 | 2026-12-01 | **T-35 (dock header compact):** Permissions/Skills/Expand/Minimize as icon+tooltip; single nowrap header row | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-dock-header.md), row 69 |
 | 2026-12-01 | **T-35 (Code mockup structure):** IM chat + formula rail/AI actions + inspector tabs + calc context; ice-cyan | [Session note](docs/brainstorm/sessions/2026-12-01-t35-code-mockup-structure.md), row 70 |
+| 2026-12-01 | **T-35 (Code formula toolbelt):** Lucide vertical rail; local/hybrid/AI distinct handlers; `rune:tool-invocation` efficiency hooks; Comment Code quality rule | [Session note](docs/brainstorm/sessions/2026-12-01-t35-formula-toolbelt.md), row 71 |
 | 2026-12-01 | **T-35 (Expand takeover):** centered Rune + starter prompts; minimized float at 50% opacity | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 66 |
 
 ## 2. Decisions waiting
