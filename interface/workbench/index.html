@@ -609,13 +609,142 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
       </div>
     </section>
 
-    <section class="stage stage-stub" id="stage-canvas" data-stage="canvas" aria-label="Canvas" hidden>
-      <h2>Canvas</h2>
-      <p>Dashboards and visuals — layout and style surface for building reports. Stub for the first scaffold.</p>
-      <div class="stub-panel canvas-board" aria-hidden="true">
-        <div class="viz-slot">Title</div>
-        <div class="viz-slot">KPI</div>
-        <div class="viz-slot wide">Chart</div>
+    <section class="stage stage-canvas" id="stage-canvas" data-stage="canvas" aria-label="Canvas" hidden>
+      <div class="canvas-split">
+        <div class="canvas-main" aria-label="Design workspace">
+          <header class="canvas-toolbar">
+            <div class="canvas-toolbar-lead">
+              <input type="text" id="canvas-design-title" class="canvas-design-title" value="Sales Performance" aria-label="Design name">
+              <span id="canvas-save-status" class="canvas-save-status" data-state="saved">Saved</span>
+              <span id="canvas-workflow-step" class="canvas-workflow-step">Collaborate · blockout layout</span>
+            </div>
+            <div class="canvas-toolbar-actions">
+              <button type="button" id="canvas-undo" class="canvas-tool-btn" title="Undo">Undo</button>
+              <button type="button" id="canvas-redo" class="canvas-tool-btn" title="Redo">Redo</button>
+              <button type="button" id="canvas-generate" class="canvas-tool-btn primary" title="Generate concept mockup">Generate</button>
+              <button type="button" id="canvas-approve" class="canvas-tool-btn" title="Lock design and open Blueprint">Lock &amp; approve</button>
+              <button type="button" id="canvas-zoom-fit" class="canvas-tool-btn" title="Fit">Fit</button>
+              <button type="button" id="canvas-inspect-prompt" class="canvas-tool-btn" title="Inspect compiled prompt">Prompt</button>
+              <details class="canvas-overflow">
+                <summary class="canvas-tool-btn" title="Export">Export</summary>
+                <div class="canvas-overflow-menu">
+                  <button type="button" id="canvas-export-png">Export PNG</button>
+                  <button type="button" id="canvas-export-wireframe">Export wireframe PNG</button>
+                  <button type="button" id="canvas-export-spec">Export design JSON</button>
+                  <button type="button" id="canvas-export-blueprint">Export blueprint</button>
+                </div>
+              </details>
+            </div>
+          </header>
+          <p id="canvas-capability-gate" class="canvas-capability-gate" role="status"></p>
+          <p id="canvas-stale-banner" class="canvas-stale-banner" hidden role="status">Settings changed since this mockup — regenerate to refresh.</p>
+          <p id="canvas-status-banner" class="canvas-status-banner" hidden role="status"></p>
+          <div class="canvas-workspace-tabs" role="tablist" aria-label="Canvas workspace">
+            <button type="button" role="tab" data-canvas-tab="blockout" aria-controls="canvas-panel-blockout" aria-selected="true">Blockout</button>
+            <button type="button" role="tab" data-canvas-tab="mockup" aria-controls="canvas-panel-mockup" aria-selected="false">Mockup</button>
+            <button type="button" role="tab" data-canvas-tab="blueprint" aria-controls="canvas-panel-blueprint" aria-selected="false">Blueprint</button>
+          </div>
+          <div class="canvas-version-strip" id="canvas-version-strip" aria-label="Design versions"></div>
+          <div class="canvas-workspace-body">
+            <div class="canvas-workspace-panel" id="canvas-panel-blockout" role="tabpanel" aria-label="Blockout">
+              <div class="canvas-blockout-surface" id="canvas-blockout-surface"></div>
+            </div>
+            <div class="canvas-workspace-panel" id="canvas-panel-mockup" role="tabpanel" aria-label="Mockup" hidden>
+              <div class="canvas-mockup-wrap">
+                <p id="canvas-mockup-label" class="canvas-mockup-label">Concept mockup · illustrative data</p>
+                <div class="canvas-mockup-frame" id="canvas-mockup-frame">
+                  <div class="canvas-mockup-placeholder">No mockup yet.</div>
+                  <div id="canvas-crop-overlay" class="canvas-crop-overlay" hidden></div>
+                </div>
+                <p id="canvas-mockup-error" class="canvas-mockup-error" hidden></p>
+                <div class="canvas-mockup-tools">
+                  <button type="button" id="canvas-crop-toggle" class="canvas-tool-btn">Crop region</button>
+                  <button type="button" id="canvas-crop-attach" class="canvas-tool-btn">Attach crop to chat</button>
+                </div>
+              </div>
+            </div>
+            <div class="canvas-workspace-panel" id="canvas-panel-blueprint" role="tabpanel" aria-label="Blueprint" hidden>
+              <p id="canvas-blueprint-approved" class="canvas-blueprint-approved" hidden>Approved — ready for Build (deferred). No Power BI writes from Canvas Phase 1.</p>
+              <pre class="canvas-blueprint-body" id="canvas-blueprint-body"></pre>
+            </div>
+          </div>
+          <aside class="canvas-prompt-inspect" id="canvas-prompt-inspect" hidden aria-label="Compiled prompt">
+            <header>Compiled prompt <span class="muted">(deterministic · no API call)</span></header>
+            <pre id="canvas-prompt-body"></pre>
+          </aside>
+        </div>
+        <aside class="canvas-design-dock" aria-label="Design configuration">
+          <div class="canvas-dock-tabs" role="tablist" aria-label="Design dock">
+            <button type="button" role="tab" data-canvas-dock-tab="layout" aria-selected="true">Layout</button>
+            <button type="button" role="tab" data-canvas-dock-tab="elements" aria-selected="false">Elements</button>
+            <button type="button" role="tab" data-canvas-dock-tab="style" aria-selected="false">Style</button>
+            <button type="button" role="tab" data-canvas-dock-tab="context" aria-selected="false">Context</button>
+          </div>
+          <div class="canvas-dock-panel" id="canvas-dock-layout" role="tabpanel">
+            <label class="canvas-field">Width <input id="canvas-cfg-width" type="number" min="320" step="1"></label>
+            <label class="canvas-field">Height <input id="canvas-cfg-height" type="number" min="240" step="1"></label>
+            <label class="canvas-field">Density
+              <select id="canvas-cfg-density">
+                <option value="compact">Compact</option>
+                <option value="balanced">Balanced</option>
+                <option value="spacious">Spacious</option>
+              </select>
+            </label>
+            <label class="canvas-check"><input type="checkbox" id="canvas-cfg-grid"> Grid</label>
+            <label class="canvas-check"><input type="checkbox" id="canvas-cfg-snap"> Snap to grid</label>
+            <label class="canvas-field">Margins <input id="canvas-cfg-margins" type="number" min="0" max="0.3" step="0.01"></label>
+            <label class="canvas-field">Spacing <input id="canvas-cfg-spacing" type="number" min="0" max="0.2" step="0.01"></label>
+            <label class="canvas-field">Template <input id="canvas-cfg-template" type="text"></label>
+            <label class="canvas-field">Navigation
+              <select id="canvas-cfg-nav">
+                <option value="top">Top</option>
+                <option value="left">Left</option>
+                <option value="none">None</option>
+              </select>
+            </label>
+            <p class="muted canvas-dock-note">Local layout only — edits never call the model or write Power BI files.</p>
+          </div>
+          <div class="canvas-dock-panel" id="canvas-dock-elements" role="tabpanel" hidden>
+            <button type="button" id="canvas-add-element" class="canvas-tool-btn primary">Add element</button>
+            <ul class="canvas-elements-list" id="canvas-elements-list"></ul>
+            <div id="canvas-element-detail" class="canvas-element-detail"></div>
+          </div>
+          <div class="canvas-dock-panel" id="canvas-dock-style" role="tabpanel" hidden>
+            <label class="canvas-field">Theme
+              <select id="canvas-cfg-theme">
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+                <option value="custom">Custom</option>
+              </select>
+            </label>
+            <label class="canvas-field">Palette (HEX) <input id="canvas-cfg-palette" type="text"></label>
+            <label class="canvas-field">Font <input id="canvas-cfg-font" type="text"></label>
+            <label class="canvas-field">Corner radius <input id="canvas-cfg-radius" type="number" min="0" max="24"></label>
+            <label class="canvas-check"><input type="checkbox" id="canvas-cfg-borders"> Borders</label>
+            <label class="canvas-check"><input type="checkbox" id="canvas-cfg-shadows"> Shadows</label>
+            <label class="canvas-field">Creative freedom
+              <select id="canvas-cfg-freedom">
+                <option value="strict">Strict layout</option>
+                <option value="balanced">Balanced</option>
+                <option value="experimental">Experimental</option>
+              </select>
+            </label>
+            <label class="canvas-field">Sample data
+              <select id="canvas-cfg-data-policy">
+                <option value="synthetic_only">Synthetic only</option>
+                <option value="model_aware_synthetic">Model-aware synthetic</option>
+              </select>
+            </label>
+          </div>
+          <div class="canvas-dock-panel" id="canvas-dock-context" role="tabpanel" hidden>
+            <p class="muted canvas-dock-note">Establish intent — objectives and audience stay local until you Generate.</p>
+            <label class="canvas-field">Dashboard title <input id="canvas-cfg-title" type="text"></label>
+            <label class="canvas-field">Audience <input id="canvas-cfg-audience" type="text"></label>
+            <label class="canvas-field">Objective <textarea id="canvas-cfg-objective" rows="3"></textarea></label>
+            <label class="canvas-field">Business subject <input id="canvas-cfg-subject" type="text"></label>
+            <label class="canvas-field">Additional instructions <textarea id="canvas-cfg-extra" rows="3"></textarea></label>
+          </div>
+        </aside>
       </div>
     </section>
 

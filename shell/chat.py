@@ -100,7 +100,59 @@ def page_functions(app: ChatApp) -> list[Callable[..., Any]]:
         payload = changes if isinstance(changes, list) else []
         return _history_store().save(key, payload)
 
-    def mark(name: str) -> bool:
+    def _canvas_store():
+        from companion.governance.audit import data_root
+        from companion.governance.canvas_store import CanvasDesignStore
+
+        root = getattr(session.gov.audit, "root", None) or data_root()
+        return CanvasDesignStore(root)
+
+    def canvas_load(file_key: str = "") -> dict[str, Any]:
+        """Load the durable Canvas design + versions for a connected file (empty → UI seed)."""
+        key = str(file_key or getattr(session, "file_key", None) or "default")
+        store = _canvas_store()
+        spec = store.load_design(key)
+        versions = store.load_versions(key)
+        return {
+            "ok": True,
+            "file_key": key,
+            "empty": spec is None,
+            "spec": spec,
+            "versions": versions,
+            "path": str(store.design_path(key)),
+            "image_generation": {
+                "available": False,
+                "reason": "No image-generation provider is configured on this endpoint yet.",
+            },
+        }
+
+    def canvas_save(file_key: str, payload: dict | None = None) -> dict[str, Any]:
+        """Persist Canvas design spec and optional version index for a connected file."""
+        key = str(file_key or getattr(session, "file_key", None) or "default")
+        body = payload if isinstance(payload, dict) else {}
+        store = _canvas_store()
+        result: dict[str, Any] = {"ok": True, "file_key": key}
+        if "spec" in body and isinstance(body["spec"], dict):
+            saved = store.save_design(key, body["spec"], meta=body.get("meta") if isinstance(body.get("meta"), dict) else {})
+            result["design"] = saved
+        if "versions" in body and isinstance(body["versions"], list):
+            result["versions"] = store.save_versions(key, body["versions"])
+        if "design" not in result and "versions" not in result:
+            return {"ok": False, "reason": "payload requires spec and/or versions", "file_key": key}
+        return result
+
+    def image_generation_capabilities() -> dict[str, Any]:
+        """Gate Generate/Regenerate until a real image provider adapter exists (ADR-0004)."""
+        return {
+            "available": False,
+            "supports_edit": False,
+            "supports_cancel": False,
+            "reason": "No image-generation provider is configured on this endpoint yet.",
+            "provider": None,
+            "model": None,
+        }
+
+    def mark(name: str):
         name = str(name)[:20]
         if name not in app.marks:
             app.marks[name] = round(time.perf_counter() - T0, 2)
@@ -155,7 +207,9 @@ def page_functions(app: ChatApp) -> list[Callable[..., Any]]:
             return {"ok": False, "recorded": False}
 
     return [
-        ready, ping, send, respond, undo, history_load, history_save, mark, finish,
+        ready, ping, send, respond, undo, history_load, history_save,
+        canvas_load, canvas_save, image_generation_capabilities,
+        mark, finish,
         efficiency_dashboard, session_usage_summary, message_usage,
         efficiency_settings, record_tool_invocation,
     ]
