@@ -61,12 +61,12 @@
       </div>
     </div>
     <nav class="stage-nav" aria-label="Stages">
-      <button type="button" data-stage="standards" aria-current="page">Standards</button>
-      <button type="button" data-stage="model">Model</button>
-      <button type="button" data-stage="code">Code</button>
-      <button type="button" data-stage="history">History</button>
-      <button type="button" data-stage="canvas">Canvas</button>
-      <button type="button" data-stage="health">Health</button>
+      <button type="button" data-stage="standards" aria-current="page"><svg class="stage-nav-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 3.5h10v2H3zm0 3.5h10v2H3zm0 3.5h7v2H3z" fill="currentColor"/></svg>Standards</button>
+      <button type="button" data-stage="model"><svg class="stage-nav-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 4h4v3H3zm6 0h4v3H9zM3 9h4v3H3zm6 0h4v3H9z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>Model</button>
+      <button type="button" data-stage="code"><svg class="stage-nav-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M5.5 4.5 2.5 8l3 3.5M10.5 4.5l3 3.5-3 3.5M9 3.5 7 12.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>Code</button>
+      <button type="button" data-stage="history"><svg class="stage-nav-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 3.2a4.8 4.8 0 1 1-4.5 3.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M3.2 3.5v2.8H6M8 5.5V8l2 1.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>History</button>
+      <button type="button" data-stage="canvas"><svg class="stage-nav-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="2.5" y="3" width="11" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 10.5 7.2 7.8 9 9.5 11.2 6.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>Canvas</button>
+      <button type="button" data-stage="health"><svg class="stage-nav-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2.5 8h2.2l1.2-3.2L8.5 12l1.5-4H13.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>Health</button>
     </nav>
     <div class="band-actions">
       <button type="button" id="open-settings" class="icon-button" aria-haspopup="dialog" aria-label="Settings" title="Settings">
@@ -147,11 +147,41 @@
       </div>
     </div>
     <main id="log" class="thread" aria-live="polite">
-      <div class="bubble assistant">Rune online. Launch a session to begin.</div>
+      <div class="msg assistant">
+        <img class="msg-avatar" src="rune-mascot-dock.png" width="28" height="32" alt="">
+        <div class="msg-body">
+          <div class="bubble assistant">Rune online. Launch a session to begin.</div>
+        </div>
+      </div>
     </main>
+    <div class="chat-suggestions" id="chat-suggestions" aria-label="Suggested actions">
+      <p class="chat-suggestions-label muted">Suggestions for you</p>
+      <button type="button" class="chat-suggestion" data-suggestion="Create a % of total sales measure">Create a % of total sales measure</button>
+      <button type="button" class="chat-suggestion" data-suggestion="Explain this Sales Amount measure">Explain this Sales Amount measure</button>
+      <button type="button" class="chat-suggestion" data-suggestion="Check Standards on the open calc">Check Standards on the open calc</button>
+    </div>
     <footer class="composer">
-      <textarea id="input" rows="2" placeholder="Talk to Rune, then press Enter"></textarea>
-      <button id="send" class="send" type="button">Send</button>
+      <div class="composer-tools" role="toolbar" aria-label="Composer tools">
+        <button type="button" class="composer-tool" id="composer-attach" title="Attach (stub)" aria-label="Attach" disabled>
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10.2 4.2 5.4 9a2.2 2.2 0 0 0 3.1 3.1l5.2-5.2a3.4 3.4 0 0 0-4.8-4.8L3.5 7.7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        </button>
+        <button type="button" class="composer-tool" id="composer-model" title="Open Model" aria-label="Open Model">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 4h4v3H3zm6 0h4v3H9zM3 9h4v3H3zm6 0h4v3H9z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+        </button>
+        <label class="composer-context muted" for="composer-context">
+          <span class="visually-hidden">Context</span>
+          <select id="composer-context" title="Chat context">
+            <option selected>Contoso Sales</option>
+            <option>Throwaway</option>
+          </select>
+        </label>
+      </div>
+      <div class="composer-row">
+        <textarea id="input" rows="2" placeholder="Talk to Rune, then press Enter"></textarea>
+        <button id="send" class="send" type="button" title="Send" aria-label="Send">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 8.2 13 3.5 8.2 13.5 7 9.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
       <button id="meter" type="button" hidden>Check the meter</button>
       <button id="finish" type="button" hidden>Finish</button>
     </footer>
@@ -275,64 +305,218 @@
     <section class="stage stage-code" id="stage-code" data-stage="code" aria-label="Code" hidden>
       <div class="code-split">
         <div class="code-workshop">
-          <div class="code-editor-pane">
-            <div class="code-editor-head">
-              <label for="code-draft" id="code-calc-title" class="code-calc-title">[Sales Amount]</label>
-              <div class="code-editor-actions">
-                <button type="button" id="code-new-calc" class="code-action">New Calc</button>
-                <button type="button" id="code-apply" class="code-action code-action-primary">Apply</button>
-              </div>
-              <div class="code-editor-tools">
-                <span
-                  id="code-standards"
-                  class="code-standards is-good"
-                  title="Standards: good"
-                  aria-label="Standards status: good"
-                  role="img"
-                ></span>
-                <button type="button" id="code-undo" class="code-tool" title="Undo" aria-label="Undo formula edit" disabled>
-                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
-                    <path d="M4.5 7.5H11a2.5 2.5 0 1 1 0 5H9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-                    <path d="M6.5 5.5 4 7.5l2.5 2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </button>
-                <button type="button" id="code-redo" class="code-tool" title="Redo" aria-label="Redo formula edit" disabled>
-                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
-                    <path d="M11.5 7.5H5a2.5 2.5 0 1 0 0 5H6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-                    <path d="M9.5 5.5 12 7.5l-2.5 2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </button>
-                <button type="button" id="code-copy" class="code-tool" title="Copy formula" aria-label="Copy formula">
-                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
-                    <rect x="5" y="5" width="8" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
-                    <path d="M3.5 11V3.5A1.5 1.5 0 0 1 5 2h5.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-                  </svg>
-                </button>
-              </div>
-            </div>
-            <textarea id="code-draft" spellcheck="false">Sales Amount =
-SUM ( 'Fact Sales'[Amount] )</textarea>
-          </div>
-          <div class="code-stubs">
-            <div class="code-result-split">
-              <div class="code-stub-block">
-                <h2>Previous result</h2>
-                <p class="muted">Stub — last evaluated value</p>
-                <div class="stub-panel preview-box" id="code-result-prev">$1,248,310</div>
-              </div>
-              <div class="code-stub-block">
-                <div class="code-result-head">
-                  <h2>Current result</h2>
-                  <button type="button" id="code-result-refresh" class="code-result-refresh" title="Refresh current result" aria-label="Refresh current result">
-                    <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
-                      <path d="M13 8a5 5 0 1 1-1.4-3.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-                      <path d="M13 3.5V6.5H10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <div class="code-editor-shell">
+            <aside class="code-rail" aria-label="Formula tools">
+              <button type="button" class="code-rail-btn is-active" title="Formula" aria-label="Formula" aria-pressed="true">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5.5 4.5 2.5 8l3 3.5M10.5 4.5l3 3.5-3 3.5M9 3.5 7 12.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <button type="button" class="code-rail-btn" title="Standards cleanup (stub)" aria-label="Standards cleanup" disabled>
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3.5h10v2H3zm0 3.5h10v2H3zm0 3.5h7v2H3z" fill="currentColor"/></svg>
+              </button>
+              <button type="button" class="code-rail-btn" title="Comment (stub)" aria-label="Comment" disabled>
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3.5h10v7.5H7.2L4 13.5V11H3z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+              </button>
+              <button type="button" class="code-rail-btn" title="Aggregate hint (stub)" aria-label="Aggregate hint" disabled>
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 12.5V8.2M6.8 12.5V5.5M10.2 12.5V7M13 12.5V3.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              </button>
+              <button type="button" class="code-rail-btn" title="Annotate (stub)" aria-label="Annotate" disabled>
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 12.2 11.2 4.5l1.4 1.4L4.9 13.6H3.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+              </button>
+            </aside>
+            <div class="code-editor-pane">
+              <div class="code-editor-head">
+                <div class="code-title-wrap">
+                  <label for="code-draft" id="code-calc-title" class="code-calc-title">[Sales Amount]</label>
+                  <span id="code-calc-kind" class="code-kind-badge">Measure</span>
+                </div>
+                <div class="code-editor-actions">
+                  <button type="button" id="code-new-calc" class="code-action">New Calc</button>
+                  <button type="button" id="code-apply" class="code-action code-action-primary">Apply</button>
+                </div>
+                <div class="code-editor-tools">
+                  <span
+                    id="code-standards"
+                    class="code-standards is-good"
+                    title="Standards: good"
+                    aria-label="Standards status: good"
+                    role="img"
+                  ></span>
+                  <button type="button" id="code-run-stub" class="code-tool" title="Evaluate (stub)" aria-label="Evaluate" disabled>
+                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                      <path d="M5 3.8v8.4L12.2 8z" fill="currentColor"/>
+                    </svg>
+                  </button>
+                  <button type="button" id="code-undo" class="code-tool" title="Undo" aria-label="Undo formula edit" disabled>
+                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                      <path d="M4.5 7.5H11a2.5 2.5 0 1 1 0 5H9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                      <path d="M6.5 5.5 4 7.5l2.5 2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </button>
+                  <button type="button" id="code-redo" class="code-tool" title="Redo" aria-label="Redo formula edit" disabled>
+                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                      <path d="M11.5 7.5H5a2.5 2.5 0 1 0 0 5H6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                      <path d="M9.5 5.5 12 7.5l-2.5 2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </button>
+                  <button type="button" id="code-copy" class="code-tool" title="Copy formula" aria-label="Copy formula">
+                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                      <rect x="5" y="5" width="8" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                      <path d="M3.5 11V3.5A1.5 1.5 0 0 1 5 2h5.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
                     </svg>
                   </button>
                 </div>
-                <p class="muted" id="code-result-curr-hint">Needs Full data access to evaluate</p>
-                <div class="stub-panel preview-box is-gated" id="code-result-curr">Full data access required</div>
               </div>
+              <textarea id="code-draft" spellcheck="false">Sales Amount =
+SUM ( 'Fact Sales'[Amount] )</textarea>
+              <div class="code-ai-actions" role="toolbar" aria-label="AI actions">
+                <span class="code-ai-label muted">AI actions</span>
+                <button type="button" class="code-ai-btn" data-ai-action="Improve this formula">Improve</button>
+                <button type="button" class="code-ai-btn" data-ai-action="Explain this formula">Explain</button>
+                <button type="button" class="code-ai-btn" data-ai-action="Optimize this formula">Optimize</button>
+                <button type="button" class="code-ai-btn" data-ai-action="Add error handling to this formula">Add error handling</button>
+                <button type="button" class="code-ai-more" title="More AI actions (stub)" aria-label="More AI actions" disabled>···</button>
+              </div>
+            </div>
+          </div>
+          <div class="code-stubs">
+            <div class="code-inspector-tabs" role="tablist" aria-label="Formula inspector">
+              <button type="button" role="tab" id="inspector-tab-results" data-inspector-tab="results" aria-controls="inspector-panel-results" aria-selected="true">
+                <svg class="inspector-tab-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 3h4v4H3zm6 0h4v4H9zM3 9h4v4H3zm6 0h4v4H9z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+                Results
+              </button>
+              <button type="button" role="tab" id="inspector-tab-deps" data-inspector-tab="deps" aria-controls="inspector-panel-deps" aria-selected="false">
+                <svg class="inspector-tab-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="4" cy="4" r="1.4" fill="currentColor"/><circle cx="12" cy="4" r="1.4" fill="currentColor"/><circle cx="8" cy="12" r="1.4" fill="currentColor"/><path d="M4 5.4V8l4 2.8M12 5.4V8L8 10.8" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+                Dependencies
+              </button>
+              <button type="button" role="tab" id="inspector-tab-perf" data-inspector-tab="perf" aria-controls="inspector-panel-perf" aria-selected="false">
+                <svg class="inspector-tab-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 13.2A5.2 5.2 0 1 1 13.2 8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 8l3.2-2.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                Performance
+              </button>
+              <button type="button" role="tab" id="inspector-tab-standards" data-inspector-tab="standards" aria-controls="inspector-panel-standards" aria-selected="false">
+                <svg class="inspector-tab-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1.5 3.5 3.5v4.2c0 3.1 2 5.2 4.5 6.3 2.5-1.1 4.5-3.2 4.5-6.3V3.5L8 1.5z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6.2 8.1 7.4 9.3 9.9 6.7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                Standards
+              </button>
+              <button type="button" role="tab" id="inspector-tab-tests" data-inspector-tab="tests" aria-controls="inspector-panel-tests" aria-selected="false">
+                <svg class="inspector-tab-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6.2 2.5h3.6M6.5 2.5 5 8.2a3 3 0 0 0 6 0L9.5 2.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+                Tests
+              </button>
+              <button type="button" role="tab" id="inspector-tab-docs" data-inspector-tab="docs" aria-controls="inspector-panel-docs" aria-selected="false">
+                <svg class="inspector-tab-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 2.5h6.2L12 4.3V13.5H4z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6 7h4M6 9.5h4M6 12h2.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                Documentation
+              </button>
+              <button type="button" role="tab" id="inspector-tab-history" data-inspector-tab="history" aria-controls="inspector-panel-history" aria-selected="false">
+                <svg class="inspector-tab-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 3.2a4.8 4.8 0 1 1-4.5 3.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M3.2 3.5v2.8H6M8 5.5V8l2 1.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                History
+              </button>
+            </div>
+            <div class="code-inspector-panel" id="inspector-panel-results" role="tabpanel" aria-labelledby="inspector-tab-results">
+              <div class="inspect-result-cards">
+                <article class="inspect-result-card">
+                  <h2>Previous result</h2>
+                  <div class="inspect-result-value" id="code-result-prev">$1,248,310</div>
+                  <p class="muted inspect-result-foot">Last evaluated value</p>
+                </article>
+                <article class="inspect-result-card">
+                  <div class="code-result-head">
+                    <h2>Current result</h2>
+                    <div class="code-result-tools">
+                      <button type="button" id="code-result-copy" class="code-result-refresh" title="Copy current result" aria-label="Copy current result">
+                        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
+                          <rect x="5" y="5" width="8" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                          <path d="M3.5 11V3.5A1.5 1.5 0 0 1 5 2h5.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                        </svg>
+                      </button>
+                      <button type="button" id="code-result-refresh" class="code-result-refresh" title="Refresh current result" aria-label="Refresh current result">
+                        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
+                          <path d="M13 8a5 5 0 1 1-1.4-3.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                          <path d="M13 3.5V6.5H10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                  <p class="muted" id="code-result-curr-hint">Needs Full data access to evaluate</p>
+                  <div class="inspect-result-value is-gated" id="code-result-curr">Full data access required</div>
+                  <p class="inspect-result-delta" id="code-result-delta" hidden></p>
+                </article>
+              </div>
+              <div class="inspect-result-meta">
+                <span id="code-result-filter">Filter context: All dates · All products</span>
+                <span id="code-result-timing">—</span>
+              </div>
+              <p class="muted inspect-disclaimer">Interactive design concept — all inspection data is illustrative.</p>
+            </div>
+            <div class="code-inspector-panel" id="inspector-panel-deps" role="tabpanel" aria-labelledby="inspector-tab-deps" hidden>
+              <p class="muted code-inspector-stub">Stub — upstream columns and downstream visuals for the open calc.</p>
+            </div>
+            <div class="code-inspector-panel" id="inspector-panel-perf" role="tabpanel" aria-labelledby="inspector-tab-perf" hidden>
+              <div class="inspect-perf-compare">
+                <article class="inspect-perf-card">
+                  <h2>Previous execution</h2>
+                  <div class="inspect-perf-ms" id="perf-prev-ms">68 ms</div>
+                  <div class="inspect-perf-bar" aria-hidden="true"><span class="inspect-perf-fill is-prev" style="width:100%"></span></div>
+                </article>
+                <article class="inspect-perf-card">
+                  <h2>Current execution</h2>
+                  <div class="inspect-perf-ms" id="perf-curr-ms">42 ms</div>
+                  <div class="inspect-perf-bar" aria-hidden="true"><span class="inspect-perf-fill is-curr" style="width:62%"></span></div>
+                </article>
+              </div>
+              <p class="inspect-perf-delta" id="perf-delta">38.2% faster execution</p>
+              <dl class="inspect-perf-breakdown">
+                <div><dt>Formula engine</dt><dd id="perf-formula-ms">8 ms</dd></div>
+                <div><dt>Storage engine</dt><dd id="perf-storage-ms">34 ms</dd></div>
+              </dl>
+              <p class="muted inspect-disclaimer">Sample benchmark · Requires supported diagnostic access</p>
+              <p class="muted inspect-disclaimer">Interactive design concept — all inspection data is illustrative.</p>
+            </div>
+            <div class="code-inspector-panel" id="inspector-panel-standards" role="tabpanel" aria-labelledby="inspector-tab-standards" hidden>
+              <p class="muted code-inspector-stub">Stub — naming, format string, and folder standards for this calc.</p>
+            </div>
+            <div class="code-inspector-panel" id="inspector-panel-tests" role="tabpanel" aria-labelledby="inspector-tab-tests" hidden>
+              <p class="muted code-inspector-stub">Stub — expected-value checks against Contoso fixtures.</p>
+            </div>
+            <div class="code-inspector-panel" id="inspector-panel-docs" role="tabpanel" aria-labelledby="inspector-tab-docs" hidden>
+              <section class="inspect-docs">
+                <h2>Business definition</h2>
+                <p id="docs-business">Total recognized sales across the applicable filter context.</p>
+                <h2>Technical definition</h2>
+                <p id="docs-technical">Aggregates the Amount column from the Fact Sales table using SUM.</p>
+                <h2>Usage notes</h2>
+                <p id="docs-usage">Respects active relationships and report filter context. Returns blank when no applicable rows exist.</p>
+              </section>
+              <p class="muted inspect-disclaimer">Interactive design concept — all inspection data is illustrative.</p>
+            </div>
+            <div class="code-inspector-panel" id="inspector-panel-history" role="tabpanel" aria-labelledby="inspector-tab-history" hidden>
+              <ol class="inspect-history" id="inspect-history-list">
+                <li class="inspect-history-item">
+                  <div class="inspect-history-node" aria-hidden="true"></div>
+                  <div class="inspect-history-body">
+                    <strong>v3 — Current draft</strong>
+                    <p class="muted">Updated aggregation logic</p>
+                    <button type="button" class="inspect-history-revert" data-history-revert="v3" disabled title="Already current">Current</button>
+                  </div>
+                </li>
+                <li class="inspect-history-item">
+                  <div class="inspect-history-node" aria-hidden="true"></div>
+                  <div class="inspect-history-body">
+                    <strong>v2 — Last committed</strong>
+                    <p class="muted">Applied enterprise formatting</p>
+                    <button type="button" class="inspect-history-revert" data-history-revert="v2">Revert (stub)</button>
+                  </div>
+                </li>
+                <li class="inspect-history-item">
+                  <div class="inspect-history-node" aria-hidden="true"></div>
+                  <div class="inspect-history-body">
+                    <strong>v1 — Initial version</strong>
+                    <p class="muted">Created Sales Amount</p>
+                    <button type="button" class="inspect-history-revert" data-history-revert="v1">Revert (stub)</button>
+                  </div>
+                </li>
+              </ol>
+              <p class="inspect-history-footer">
+                <button type="button" id="inspect-open-history-stage" class="ghost">Open full History stage</button>
+              </p>
+              <p class="muted inspect-disclaimer">Interactive design concept — all inspection data is illustrative.</p>
             </div>
           </div>
         </div>
@@ -349,6 +533,22 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
             <input type="search" id="code-calc-search" class="code-calc-search" placeholder="Search calculations…" autocomplete="off">
             <ul class="code-calc-list" id="code-calc-list"></ul>
             <p class="muted code-calc-empty" id="code-calc-empty" hidden>No matching calculations.</p>
+            <section class="code-calc-context" id="code-calc-context" aria-label="Calculation context">
+              <h3>Calculation context</h3>
+              <dl class="code-calc-context-grid" id="code-calc-context-grid">
+                <div><dt>Table</dt><dd id="ctx-table">Fact Sales</dd></div>
+                <div><dt>Data type</dt><dd id="ctx-dtype">Decimal number</dd></div>
+                <div><dt>Format</dt><dd id="ctx-format">Currency ($)</dd></div>
+              </dl>
+              <div class="code-calc-related">
+                <h4>Related <span class="muted" id="ctx-related-count">(3)</span></h4>
+                <ul>
+                  <li>Used by <strong id="ctx-used-by">5</strong></li>
+                  <li>Depends on <strong id="ctx-depends-on">0</strong></li>
+                  <li>Similar calculations <strong id="ctx-similar">2</strong></li>
+                </ul>
+              </div>
+            </section>
           </div>
           <div class="code-dock-panel" id="code-panel-compare" role="tabpanel" aria-labelledby="code-tab-compare" hidden>
             <p class="muted code-compare-note">Stub — formula diff when Rune proposes an edit.</p>
