@@ -474,15 +474,17 @@ body.rune-takeover-active .dock-resize {
 .dock-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 8px 10px;
   border: none;
   border-bottom: none;
   background: transparent;
   flex-shrink: 0;
+  min-width: 0;
 }
 .dock-mascot {
-  width: 56px;
+  width: 40px;
   height: auto;
   flex-shrink: 0;
   display: block;
@@ -498,33 +500,42 @@ body.rune-takeover-active .dock-resize {
 .dock-sub {
   font-size: 12px;
   margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dock-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 4px;
   margin-left: auto;
+  flex: 0 0 auto;
   min-width: 0;
 }
-.dock-actions > button,
-.dock-menu-wrap > button {
-  font: inherit;
-  font-size: 12px;
-  padding: 5px 10px;
+.dock-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius-sm);
   background: var(--rune-panel);
-  color: var(--rune-ink);
+  color: var(--rune-ink-muted);
   cursor: pointer;
   flex-shrink: 0;
 }
-.dock-actions > button:hover,
-.dock-menu-wrap > button:hover,
-.dock-actions > button[aria-expanded="true"],
-.dock-menu-wrap > button[aria-expanded="true"] {
+.dock-icon-btn svg {
+  display: block;
+}
+.dock-icon-btn:hover,
+.dock-icon-btn[aria-expanded="true"],
+.dock-icon-btn[aria-pressed="true"] {
+  color: var(--rune-ink);
   border-color: var(--rune-accent);
+  background: var(--rune-accent-soft);
 }
 .dock-actions #new-chat[hidden],
 .dock-actions #rune-expand[hidden],
@@ -676,7 +687,7 @@ body.rune-takeover-active .dock-presence {
 body.rune-takeover-active #rune-expand {
   border-color: var(--rune-accent);
   background: var(--rune-accent-soft);
-  font-weight: 600;
+  color: var(--rune-ink);
 }
 .takeover-hero {
   display: none;
