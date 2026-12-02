@@ -247,6 +247,35 @@ def test_hybrid_unbilled_deterministic_path_is_local_cost(tmp_path):
     assert row["costs"]["calculated_cost"] == "0"
 
 
+def test_local_only_session_cost_is_zero_not_unavailable(tmp_path):
+    """Verified local toolbelt rows alone → Session: $0 · No AI (not Pricing unavailable)."""
+    svc = EfficiencyService(session_id="local-only", data_root=tmp_path)
+    assert svc.ingest_tool_invocation({
+        "tool": "remove-comments",
+        "mode": "local",
+        "billed": False,
+        "path": "deterministic",
+        "at": 11,
+    }) is not None
+    assert svc.ingest_tool_invocation({
+        "tool": "save-snippet",
+        "mode": "local",
+        "billed": False,
+        "path": "deterministic",
+        "at": 12,
+    }) is not None
+    agg = svc.aggregate_session()
+    assert agg["api_attempts"] == 0
+    assert agg["local_operations"] == 2
+    assert Decimal(str(agg["calculated_cost"])) == 0
+    assert agg["coverage"] == "local_only"
+    label = svc.session_cost_label()
+    assert label["empty"] is False
+    assert label["local_only"] is True
+    assert label["label"] == "Session: $0 · No AI"
+    assert "Pricing unavailable" not in label["label"]
+
+
 def test_billed_hybrid_and_ai_toolbelt_leave_cost_none(tmp_path):
     """Billed hybrid/AI shells must not look like $0 AI — cost stays None until the API row lands."""
     svc = EfficiencyService(session_id="s3b", data_root=tmp_path)

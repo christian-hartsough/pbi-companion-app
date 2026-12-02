@@ -986,13 +986,169 @@ function ingestToolInvocation(detail: Record<string, unknown>) {
   });
 }
 
+/** Live AG-UI tool-call cache (name + args) for approval cards. */
+const liveToolCalls = new Map<string, { name: string; args: string }>();
+const liveCallBoxes = new Map<string, HTMLElement>();
+let approvalPending = false;
+
+function latestRealAssistantBubble(): HTMLElement | null {
+  // Prefer the latest non-thinking assistant bubble — querySelector(":last-of-type") can
+  // hit the thinking spinner bubble and the footer disappears when that row is removed.
+  const log = $("log");
+  if (!log) return null;
+  const nodes = log.querySelectorAll(".bubble.assistant:not(.thinking-bubble)");
+  return nodes.length ? (nodes[nodes.length - 1] as HTMLElement) : null;
+}
+
+function describeToolChange(args: Record<string, unknown> | null): string {
+  const name = args && args.name ? "\u201c" + String(args.name) + "\u201d" : "";
+  const what = ((args && args.operation) || "change") + " measure " + name;
+  const base = String(what).charAt(0).toUpperCase() + String(what).slice(1);
+  return base + (args && args.table ? " in table " + String(args.table) : "") + ".";
+}
+
+function parseToolArgs(text: string): Record<string, unknown> | null {
+  try {
+    const parsed = JSON.parse(text);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+function showLiveToolCall(toolCallId: string) {
+  const log = $("log");
+  if (!log) return;
+  finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
+  const call = liveToolCalls.get(toolCallId) || { name: "?", args: "" };
+  const args = parseToolArgs(call.args);
+  const box = document.createElement("div");
+  box.className = "call";
+  const title = document.createElement("div");
+  title.className = "call-title";
+  title.textContent = "Proposed change: " + call.name;
+  box.appendChild(title);
+  const pre = document.createElement("pre");
+  pre.className = "call-args";
+  pre.textContent = args ? JSON.stringify(args, null, 2) : call.args;
+  box.appendChild(pre);
+  log.appendChild(box);
+  liveCallBoxes.set(toolCallId, box);
+  log.scrollTop = log.scrollHeight;
+}
+
+function showLiveApprovalCard(interrupt: any) {
+  const log = $("log");
+  if (!log || !interrupt) return;
+  approvalPending = true;
+  finishThinking({ status: "Waiting for your approval…" });
+  const toolCallId = String(interrupt.toolCallId || "");
+  const call = liveToolCalls.get(toolCallId) || { name: "?", args: "" };
+  const args = parseToolArgs(call.args);
+  const digest = String((interrupt.metadata && interrupt.metadata.args_digest) || "");
+  const card = document.createElement("section");
+  card.className = "card";
+  card.setAttribute("data-card", "");
+  const heading = document.createElement("h3");
+  heading.textContent = "Approve this change?";
+  card.appendChild(heading);
+  const summary = document.createElement("p");
+  summary.textContent = describeToolChange(args);
+  card.appendChild(summary);
+  const pre = document.createElement("pre");
+  pre.className = "call-args";
+  pre.textContent = args ? JSON.stringify(args, null, 2) : call.args;
+  card.appendChild(pre);
+  const fingerprint = document.createElement("p");
+  fingerprint.className = "fingerprint";
+  fingerprint.textContent = "Fingerprint of this exact change: " + digest.slice(0, 16);
+  card.appendChild(fingerprint);
+  const reason = document.createElement("input");
+  reason.className = "reason";
+  reason.type = "text";
+  reason.placeholder = "Reason, if you decline (optional)";
+  card.appendChild(reason);
+  const row = document.createElement("div");
+  row.className = "buttons";
+  const approve = document.createElement("button");
+  approve.type = "button";
+  approve.className = "approve";
+  approve.textContent = "Approve";
+  approve.setAttribute("data-approve", "");
+  const decline = document.createElement("button");
+  decline.type = "button";
+  decline.className = "decline";
+  decline.textContent = "Decline";
+  decline.setAttribute("data-decline", "");
+  row.appendChild(approve);
+  row.appendChild(decline);
+  card.appendChild(row);
+  const outcome = document.createElement("p");
+  outcome.className = "outcome";
+  card.appendChild(outcome);
+  const box = liveCallBoxes.get(toolCallId);
+  (box || log).appendChild(card);
+  log.scrollTop = log.scrollHeight;
+
+  function answer(approved: boolean) {
+    approve.disabled = decline.disabled = reason.disabled = true;
+    const why = approved ? null : reason.value.trim() || "Declined in the window.";
+    apiCall<any>("respond", String(interrupt.id), approved, digest || null, why).then((reply) => {
+      if (reply && reply.ok === false) {
+        outcome.textContent = "Not accepted: " + (reply.reason || "refused");
+        approve.disabled = decline.disabled = reason.disabled = false;
+        return;
+      }
+      approvalPending = false;
+      card.dataset.answered = approved ? "approve" : "decline";
+      if (approved) startThinking();
+      else finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
+    });
+  }
+  approve.addEventListener("click", () => answer(true));
+  decline.addEventListener("click", () => answer(false));
+}
+
 function handleWorkbenchBridgeEvent(ev: any) {
   if (!ev || typeof ev !== "object") return;
+  if (ev.type === "TOOL_CALL_START") {
+    liveToolCalls.set(String(ev.toolCallId || ""), {
+      name: String(ev.toolCallName || "?"),
+      args: "",
+    });
+    return;
+  }
+  if (ev.type === "TOOL_CALL_ARGS") {
+    const row = liveToolCalls.get(String(ev.toolCallId || ""));
+    if (row) row.args += String(ev.delta || "");
+    return;
+  }
+  if (ev.type === "TOOL_CALL_END") {
+    showLiveToolCall(String(ev.toolCallId || ""));
+    return;
+  }
+  if (ev.type === "TOOL_CALL_RESULT") {
+    const toolCallId = String(ev.toolCallId || "");
+    const box = liveCallBoxes.get(toolCallId);
+    const prior = box && box.querySelector("[data-card]");
+    if (prior) prior.remove();
+    approvalPending = false;
+    finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
+    const text = typeof ev.content === "string" ? ev.content : JSON.stringify(ev.content);
+    const note = document.createElement("p");
+    note.className = "outcome";
+    note.textContent = "Result: " + text;
+    (box || $("log"))?.appendChild(note);
+    return;
+  }
   if (ev.type === "TEXT_MESSAGE_CONTENT" && ev.delta) {
-    // Live stream path (when Session is pushing): append/extend assistant bubble.
+    // Live stream path: end thinking as soon as content arrives, then append/extend bubble.
+    finishThinking({ status: takeover ? "Chat with Rune" : "Rune is writing…", pose: "busy" });
     const log = $("log");
     if (!log) return;
-    let bubble = log.querySelector(".bubble.assistant[data-message-id=\"" + String(ev.messageId || "") + "\"]") as HTMLElement | null;
+    let bubble = log.querySelector(
+      ".bubble.assistant:not(.thinking-bubble)[data-message-id=\"" + String(ev.messageId || "") + "\"]",
+    ) as HTMLElement | null;
     if (!bubble) {
       bubble = document.createElement("div");
       bubble.className = "bubble assistant";
@@ -1005,20 +1161,27 @@ function handleWorkbenchBridgeEvent(ev: any) {
     return;
   }
   if (ev.type === "RUNE_USAGE") {
-    const log = $("log");
-    const last = log?.querySelector(".bubble.assistant:last-of-type") as HTMLElement | null;
+    finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
+    const last = latestRealAssistantBubble();
     if (last) attachUsageFooter(last, ev.footer);
     updateSessionCostLabel(ev.sessionCost);
     if (!document.getElementById("health-efficiency")?.hidden) refreshEfficiencyDashboard();
     return;
   }
   if (ev.type === "RUN_FINISHED") {
-    setPose("idle");
-    setStatus(takeover ? "Chat with Rune" : "Ready.");
+    const outcome = ev.outcome || {};
+    if (outcome.type === "interrupt" && Array.isArray(outcome.interrupts) && outcome.interrupts.length) {
+      showLiveApprovalCard(outcome.interrupts[0]);
+      return;
+    }
+    approvalPending = false;
+    finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
+    return;
   }
   if (ev.type === "RUN_ERROR") {
+    approvalPending = false;
+    finishThinking();
     appendBubble("assistant", "Error: " + (ev.message || "run failed"));
-    setPose("idle");
   }
 }
 
@@ -1094,7 +1257,7 @@ function hasLiveChatBridge(): boolean {
 
 function sendChatMessage(raw: string) {
   const text = String(raw || "").trim();
-  if (!text) return;
+  if (!text || approvalPending) return;
   const input = $("input") as HTMLTextAreaElement | null;
   if (input) input.value = "";
   if (takeover && !takeoverChatting) {
