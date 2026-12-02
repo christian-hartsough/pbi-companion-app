@@ -501,36 +501,12 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
               <p class="muted inspect-disclaimer">Interactive design concept — all inspection data is illustrative.</p>
             </div>
             <div class="code-inspector-panel" id="inspector-panel-history" role="tabpanel" aria-labelledby="inspector-tab-history" hidden>
-              <ol class="inspect-history" id="inspect-history-list">
-                <li class="inspect-history-item">
-                  <div class="inspect-history-node" aria-hidden="true"></div>
-                  <div class="inspect-history-body">
-                    <strong>v3 — Current draft</strong>
-                    <p class="muted">Updated aggregation logic</p>
-                    <button type="button" class="inspect-history-revert" data-history-revert="v3" disabled title="Already current">Current</button>
-                  </div>
-                </li>
-                <li class="inspect-history-item">
-                  <div class="inspect-history-node" aria-hidden="true"></div>
-                  <div class="inspect-history-body">
-                    <strong>v2 — Last committed</strong>
-                    <p class="muted">Applied enterprise formatting</p>
-                    <button type="button" class="inspect-history-revert" data-history-revert="v2">Revert (stub)</button>
-                  </div>
-                </li>
-                <li class="inspect-history-item">
-                  <div class="inspect-history-node" aria-hidden="true"></div>
-                  <div class="inspect-history-body">
-                    <strong>v1 — Initial version</strong>
-                    <p class="muted">Created Sales Amount</p>
-                    <button type="button" class="inspect-history-revert" data-history-revert="v1">Revert (stub)</button>
-                  </div>
-                </li>
-              </ol>
+              <p class="muted inspect-history-lead" id="inspect-history-lead">Object versions · Contoso demo ledger (offline)</p>
+              <ol class="inspect-history" id="inspect-history-list"></ol>
               <p class="inspect-history-footer">
-                <button type="button" id="inspect-open-history-stage" class="ghost">Open full History stage</button>
+                <button type="button" id="inspect-open-history-stage" class="inspect-history-open">Open History stage</button>
               </p>
-              <p class="muted inspect-disclaimer">Interactive design concept — all inspection data is illustrative.</p>
+              <p class="muted inspect-disclaimer">Deep-links into the full Change Log — no separate audit strip here.</p>
             </div>
           </div>
         </div>
@@ -574,15 +550,59 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
       </div>
     </section>
 
-    <section class="stage stage-stub" id="stage-history" data-stage="history" aria-label="History" hidden>
-      <h2>History</h2>
-      <p>Full audit and undo. Undoing a change is itself audited. Type filters and element-scoped history come later.</p>
-      <dl class="stub-panel">
-        <dt>Timeline</dt>
-        <dd>No changes listed yet — <code>undo(change_id)</code> stays on the shell bridge</dd>
-        <dt>Filters</dt>
-        <dd>By change type — later</dd>
-      </dl>
+    <section class="stage stage-history" id="stage-history" data-stage="history" aria-label="History" hidden>
+      <div class="history-split">
+        <div class="history-main" aria-label="Change log">
+          <header class="history-log-head">
+            <div class="history-log-title">
+              <span class="history-log-mark" aria-hidden="true">◷</span>
+              <h2>Change Log</h2>
+            </div>
+            <div class="history-log-actions">
+              <button type="button" id="history-export" class="history-icon-btn" title="Export (stub)" aria-label="Export change log">⬇</button>
+              <button type="button" id="history-filter-more" class="history-icon-btn" title="More filters (stub)" aria-label="More filters">▾</button>
+            </div>
+          </header>
+          <label class="history-search-label" for="history-search">Search changes</label>
+          <input type="search" id="history-search" class="history-search" placeholder="Search changes…" autocomplete="off">
+          <div class="history-source-filters" role="toolbar" aria-label="Source filters">
+            <button type="button" class="history-chip is-active" data-history-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="history-chip" data-history-filter="manual" aria-pressed="false">Manual</button>
+            <button type="button" class="history-chip" data-history-filter="ai" aria-pressed="false">AI</button>
+            <button type="button" class="history-chip" data-history-filter="local" aria-pressed="false">Local</button>
+          </div>
+          <div class="history-log-scroll" id="history-log-list"></div>
+          <p class="muted history-log-empty" id="history-log-empty" hidden>No changes match.</p>
+        </div>
+        <aside class="history-side" aria-label="Change detail">
+          <p class="muted history-side-empty" id="history-side-empty">Select a change to inspect Changes, Impact, Validation, and Details — offline Contoso ledger, no API call.</p>
+          <section class="history-inspector" id="history-inspector" hidden>
+            <header class="history-inspector-head">
+              <h3 id="history-inspector-title">Change</h3>
+              <p class="muted" id="history-inspector-sub"></p>
+            </header>
+            <div class="history-inspector-tabs" role="tablist" aria-label="History inspector">
+              <button type="button" role="tab" id="hist-tab-changes" data-hist-tab="changes" aria-controls="hist-panel-changes" aria-selected="true">Changes</button>
+              <button type="button" role="tab" id="hist-tab-impact" data-hist-tab="impact" aria-controls="hist-panel-impact" aria-selected="false">Impact</button>
+              <button type="button" role="tab" id="hist-tab-validation" data-hist-tab="validation" aria-controls="hist-panel-validation" aria-selected="false">Validation</button>
+              <button type="button" role="tab" id="hist-tab-details" data-hist-tab="details" aria-controls="hist-panel-details" aria-selected="false">Details</button>
+            </div>
+            <div class="history-inspector-panel" id="hist-panel-changes" role="tabpanel" aria-labelledby="hist-tab-changes"></div>
+            <div class="history-inspector-panel" id="hist-panel-impact" role="tabpanel" aria-labelledby="hist-tab-impact" hidden></div>
+            <div class="history-inspector-panel" id="hist-panel-validation" role="tabpanel" aria-labelledby="hist-tab-validation" hidden></div>
+            <div class="history-inspector-panel" id="hist-panel-details" role="tabpanel" aria-labelledby="hist-tab-details" hidden></div>
+          </section>
+          <section class="history-versions" id="history-versions" hidden aria-label="Object versions">
+            <header class="history-versions-head">
+              <div>
+                <h3 id="history-versions-title">Object</h3>
+                <p class="muted" id="history-versions-sub">Version history</p>
+              </div>
+            </header>
+            <ol class="history-versions-list" id="history-versions-list"></ol>
+          </section>
+        </aside>
+      </div>
     </section>
 
     <section class="stage stage-stub" id="stage-canvas" data-stage="canvas" aria-label="Canvas" hidden>
