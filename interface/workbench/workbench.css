@@ -1287,32 +1287,242 @@ body.rune-takeover-active .composer {
 }
 .code-inspector-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 0;
   border-bottom: 1px solid var(--rune-hairline);
   background: var(--rune-canvas);
 }
 .code-inspector-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font: inherit;
   font-size: 11px;
   font-weight: 600;
-  padding: 7px 10px;
+  padding: 7px 9px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--rune-ink-muted);
   cursor: pointer;
 }
+.inspector-tab-icon {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
 .code-inspector-tabs button[aria-selected="true"] {
   color: var(--rune-accent-strong);
   border-bottom-color: var(--rune-accent-strong);
 }
+.code-inspector-tabs button[aria-selected="true"] .inspector-tab-icon {
+  opacity: 1;
+  color: var(--rune-accent-strong);
+}
 .code-inspector-panel {
   min-height: 0;
+  padding: 10px 12px 8px;
 }
 .code-inspector-stub {
   margin: 0;
-  padding: 12px 14px;
+  padding: 4px 2px 8px;
   font-size: 12px;
+}
+.inspect-disclaimer {
+  margin: 8px 0 0;
+  font-size: 11px;
+}
+.inspect-result-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.inspect-result-card {
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background:
+    linear-gradient(165deg, rgba(230, 248, 255, 0.55), rgba(255, 255, 255, 0.96));
+  padding: 10px 12px;
+  min-width: 0;
+}
+.inspect-result-card h2 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--rune-ink-muted);
+}
+.inspect-result-value {
+  font-family: var(--rune-mono);
+  font-size: 22px;
+  font-weight: 650;
+  color: var(--rune-ink);
+  line-height: 1.2;
+  min-height: 1.2em;
+}
+.inspect-result-value.is-gated {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--rune-ink-muted);
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(51, 230, 255, 0.06),
+      rgba(51, 230, 255, 0.06) 6px,
+      rgba(255, 255, 255, 0.4) 6px,
+      rgba(255, 255, 255, 0.4) 12px
+    );
+  border: 1px dashed var(--rune-hairline);
+  border-radius: 6px;
+  padding: 10px 8px;
+}
+.inspect-result-delta {
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1f8a4c;
+}
+.inspect-result-delta.is-down {
+  color: #c0392b;
+}
+.inspect-result-foot {
+  margin: 8px 0 0;
+  font-size: 11px;
+}
+.inspect-result-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--rune-ink-muted);
+}
+.inspect-perf-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.inspect-perf-card h2 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--rune-ink-muted);
+}
+.inspect-perf-ms {
+  font-size: 22px;
+  font-weight: 650;
+  color: var(--rune-ink);
+  margin-bottom: 8px;
+}
+.inspect-perf-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(15, 35, 55, 0.08);
+  overflow: hidden;
+}
+.inspect-perf-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.inspect-perf-fill.is-prev {
+  background: rgba(15, 35, 55, 0.28);
+}
+.inspect-perf-fill.is-curr {
+  background: var(--rune-accent-strong);
+}
+.inspect-perf-delta {
+  margin: 10px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f8a4c;
+}
+.inspect-perf-breakdown {
+  margin: 0 0 8px;
+  display: grid;
+  gap: 4px;
+}
+.inspect-perf-breakdown > div {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 8px;
+  font-size: 12px;
+}
+.inspect-perf-breakdown dt {
+  margin: 0;
+  color: var(--rune-ink-muted);
+}
+.inspect-perf-breakdown dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--rune-ink);
+}
+.inspect-docs h2 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--rune-ink);
+}
+.inspect-docs p {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--rune-ink);
+  line-height: 1.45;
+}
+.inspect-history {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 10px;
+  border-left: 2px solid var(--rune-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.inspect-history-item {
+  position: relative;
+  padding-left: 14px;
+}
+.inspect-history-node {
+  position: absolute;
+  left: -16px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--rune-panel);
+  border: 2px solid var(--rune-accent-strong);
+}
+.inspect-history-body strong {
+  display: block;
+  font-size: 13px;
+  color: var(--rune-ink);
+}
+.inspect-history-body .muted {
+  margin: 2px 0 6px;
+  font-size: 12px;
+}
+.inspect-history-revert {
+  font: inherit;
+  font-size: 11px;
+  padding: 3px 8px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-panel);
+  color: var(--rune-ink);
+  cursor: pointer;
+}
+.inspect-history-revert:hover:not(:disabled) {
+  border-color: var(--rune-accent);
+  background: var(--rune-accent-soft);
+}
+.inspect-history-revert:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.inspect-history-footer {
+  margin: 12px 0 0;
 }
 .code-result-tools {
   display: inline-flex;
