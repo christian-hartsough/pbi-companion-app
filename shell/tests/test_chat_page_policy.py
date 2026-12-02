@@ -159,10 +159,16 @@ def test_workbench_names_rune_and_stages():
     assert 'class="icon-restore-dock"' in html  # Expand toggles to restore left dock
     assert 'aria-label="Minimize chat to the left edge"' in html
     assert 'id="composer-model"' not in html  # Open Model icon removed from composer
-    assert 'id="composer-context"' in html and 'value="contoso-sales"' in html
+    assert 'id="composer-context"' not in html  # connected file moved to band chrome
+    assert 'id="session-file"' in html and 'id="session-connection"' in html
+    assert "connectSessionFile" in ts and "applyTheme" in ts
+    assert 'name="rune-theme"' in html
     assert "min-height: 168px" in css  # Model details strip vertical room
     enter_takeover = ts.split("function enterTakeover", 1)[1].split("function refreshModelAfterLayout", 1)[0]
     assert "applyNav(null)" in enter_takeover  # no stage highlight while takeover owns the view
+    # Minimize sits to the left of Expand in the dock icon strip
+    assert html.index('id="rune-minimize"') < html.index('id="rune-expand"')
+    assert 'id="input" type="text"' in html  # one-line composer
     assert "flex-flow: row nowrap" in css
     assert 'class="dock-mascot"' not in html  # chrome mascot removed; message avatars remain
     assert 'class="msg-avatar"' in html
@@ -180,7 +186,10 @@ def test_workbench_names_rune_and_stages():
     # Code mockup structure (ice-cyan scaffold)
     assert 'class="stage-nav-icon"' in html
     assert 'id="chat-suggestions"' in html and 'class="msg-avatar"' in html
-    assert 'class="code-rail"' in html and 'class="code-ai-actions"' in html
+    assert 'class="code-rail"' in html
+    assert 'class="code-ai-actions"' not in html  # AI actions under formula removed
+    assert 'AI actions' not in html and 'Add error handling' not in html
+    assert '.code-ai-actions' not in css
     assert 'data-toolbelt="formula"' in html
     assert 'data-formula-tool="enforce-standards"' in html
     assert 'data-formula-tool="comment-code"' in html

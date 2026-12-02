@@ -494,7 +494,7 @@ function restoreDock() {
   applyDockWidth(dockWidthPct);
   setStatus("Chat with Rune");
   setPose("idle");
-  ($("input") as HTMLTextAreaElement | null)?.focus();
+  ($("input") as HTMLInputElement | HTMLTextAreaElement | null)?.focus();
   document.dispatchEvent(new CustomEvent("rune:dock-minimized", { detail: { minimized: false } }));
 }
 
@@ -517,7 +517,7 @@ function enterTakeover() {
   syncExpandControl();
   setStatus("Chat with Rune");
   setPose("idle");
-  ($("input") as HTMLTextAreaElement | null)?.focus();
+  ($("input") as HTMLInputElement | HTMLTextAreaElement | null)?.focus();
   document.dispatchEvent(new CustomEvent("rune:takeover", { detail: { active: true } }));
 }
 
@@ -548,6 +548,31 @@ function exitTakeover() {
   // Takeover hid `.stage-host` (display:none); Model edges/camera need a post-show refit.
   refreshModelAfterLayout();
   document.dispatchEvent(new CustomEvent("rune:takeover", { detail: { active: false, stage: resume } }));
+}
+
+const THEME_STORAGE_KEY = "rune.theme";
+
+function applyTheme(theme: "dark" | "light") {
+  document.documentElement.setAttribute("data-theme", theme);
+  const dark = $("theme-dark") as HTMLInputElement | null;
+  const light = $("theme-light") as HTMLInputElement | null;
+  if (dark) dark.checked = theme === "dark";
+  if (light) light.checked = theme === "light";
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    /* ignore */
+  }
+}
+
+function loadStoredTheme(): "dark" | "light" {
+  try {
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (raw === "light" || raw === "dark") return raw;
+  } catch {
+    /* ignore */
+  }
+  return "dark";
 }
 
 function openSettings() {
@@ -1122,7 +1147,7 @@ function tryDemoFormulaChat(text: string): boolean {
 }
 
 function wireLocalChat() {
-  const input = $("input") as HTMLTextAreaElement | null;
+  const input = $("input") as HTMLInputElement | HTMLTextAreaElement | null;
   const send = $("send") as HTMLButtonElement | null;
   if (!input || !send) return;
 
@@ -1153,19 +1178,13 @@ function wireLocalChat() {
     const prompt = btn.getAttribute("data-suggestion") || "";
     if (prompt) sendChatMessage(prompt);
   });
-  const context = $("composer-context") as HTMLSelectElement | null;
-  if (context) {
+  const sessionFile = $("session-file") as HTMLSelectElement | null;
+  if (sessionFile) {
     syncConnectedFile({ refreshCode: false });
-    context.addEventListener("change", () => {
-      const next = context.value;
+    sessionFile.addEventListener("change", () => {
+      const next = sessionFile.value;
       if (!next || next === selectedProjectId) return;
-      selectedProjectId = next;
-      syncConnectedFile({ refreshCode: true });
-      const project = openProjects.find((p) => p.id === selectedProjectId);
-      setStatus(project ? "Connected · " + project.name : "Connected file updated");
-      document.dispatchEvent(
-        new CustomEvent("rune:connected-file", { detail: { projectId: selectedProjectId } }),
-      );
+      connectSessionFile(next);
     });
   }
 }
@@ -2073,9 +2092,9 @@ function activeCodeCalcs(): CodeCalc[] {
   return DEMO_CALCS_BY_PROJECT[id];
 }
 
-/** Keep launch pick, composer select, and stage docks on one session file. */
+/** Keep launch pick, band session-file select, and stage docks on one session file. */
 function syncConnectedFile(opts?: { refreshCode?: boolean }) {
-  const select = $("composer-context") as HTMLSelectElement | null;
+  const select = $("session-file") as HTMLSelectElement | null;
   if (select) {
     const projects = openProjects.length ? openProjects : DEMO_OPEN_PROJECTS;
     const ids = new Set(projects.map((p) => p.id));
@@ -2091,8 +2110,58 @@ function syncConnectedFile(opts?: { refreshCode?: boolean }) {
     }
     if (selectedProjectId) select.value = selectedProjectId;
   }
+  syncConnectionChrome();
   syncExpandControl();
   if (opts?.refreshCode !== false) refreshCodeForConnectedFile();
+}
+
+function syncConnectionChrome() {
+  const word = $("session-connection-word");
+  const light = $("session-connection-light");
+  const wrap = $("session-connection");
+  const project = openProjects.find((p) => p.id === selectedProjectId) || null;
+  if (wrap) wrap.classList.remove("is-switching");
+  if (word) word.textContent = project ? "Connected" : "No file";
+  if (light) {
+    light.title = project ? "Connected · " + project.name : "No connected file";
+  }
+}
+
+/** Full AI/session reset when the connected file changes. */
+function connectSessionFile(projectId: string): boolean {
+  const project = openProjects.find((p) => p.id === projectId) || null;
+  if (!project) return false;
+  const wrap = $("session-connection");
+  const word = $("session-connection-word");
+  if (wrap) wrap.classList.add("is-switching");
+  if (word) word.textContent = "Connecting";
+
+  selectedProjectId = project.id;
+  // Fresh chat + clear stale stage context from the previous file.
+  draftingNewCalc = false;
+  pendingNewCalcMeta = {};
+  newCalcAwait = "ready";
+  openCodeCalcId = null;
+  clearModelSelectionIfPresent();
+  syncConnectedFile({ refreshCode: true });
+  newChat();
+  setStatus("Session · " + project.name);
+  setPose("idle");
+  document.dispatchEvent(
+    new CustomEvent("rune:connected-file", { detail: { projectId: selectedProjectId, reset: true } }),
+  );
+  window.setTimeout(() => syncConnectionChrome(), 220);
+  return true;
+}
+
+function clearModelSelectionIfPresent() {
+  document.querySelectorAll(".model-node.is-selected").forEach((n) => n.classList.remove("is-selected"));
+  document.querySelectorAll(".model-edge.is-selected, .model-edge.is-related").forEach((n) => {
+    n.classList.remove("is-selected");
+    n.classList.remove("is-related");
+  });
+  const strip = $("model-rel-strip");
+  if (strip) strip.hidden = true;
 }
 
 function refreshCodeForConnectedFile() {
@@ -3489,12 +3558,6 @@ function wireCodeStage() {
   $("code-result-refresh")?.addEventListener("click", () => refreshCurrentResult());
   $("code-result-copy")?.addEventListener("click", () => copyCurrentResult());
 
-  document.querySelectorAll<HTMLButtonElement>("[data-ai-action]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const prompt = btn.getAttribute("data-ai-action") || "";
-      if (prompt) sendChatMessage(prompt);
-    });
-  });
 
   document.querySelectorAll<HTMLButtonElement>("[data-inspector-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -3720,6 +3783,12 @@ function wireChrome() {
   $("settings-backdrop")?.addEventListener("click", (e) => {
     if (e.target === $("settings-backdrop")) closeSettings();
   });
+  document.querySelectorAll<HTMLInputElement>('input[name="rune-theme"]').forEach((el) => {
+    el.addEventListener("change", () => {
+      if (el.checked && (el.value === "dark" || el.value === "light")) applyTheme(el.value);
+    });
+  });
+  applyTheme(loadStoredTheme());
 
   $("propose-accept")?.addEventListener("click", () => {
     if (pendingPropose) {
@@ -3792,6 +3861,8 @@ const workbench = {
   getSelectedProject: () => openProjects.find((p) => p.id === selectedProjectId) || null,
   getOpenProjects: () => openProjects.slice(),
   syncConnectedFile,
+  connectSessionFile,
+  applyTheme,
   switchStage: (id: string) => (isStage(id) ? switchStage(id) : false),
   proposeStage: (id: string, reason?: string) => (isStage(id) ? proposeStage(id, reason) : false),
   enterTakeover,
