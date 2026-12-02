@@ -500,7 +500,9 @@ async function writeLedger(key: string, changes: HistoryChange[]): Promise<boole
 }
 
 function schedulePersist() {
-  if (showingSeed) return;
+  // Never queue a write while a durable load owns the file — a 120ms debounce
+  // firing before cancelPendingPersist would clobber disk with a partial snapshot.
+  if (showingSeed || loadingHistory) return;
   // Capture key + snapshot now — a later file switch must not redirect this write.
   pendingPersist = {
     key: activeFileKey,
@@ -522,10 +524,13 @@ export async function flushPendingPersist(): Promise<boolean> {
   const pending = pendingPersist;
   pendingPersist = null;
   if (!pending) return false;
+  // Drop mid-load snapshots rather than writing them under the new key.
+  if (loadingHistory) return false;
   return writeLedger(pending.key, pending.changes);
 }
 
 export async function persistHistoryLedger(): Promise<boolean> {
+  if (loadingHistory) return false;
   if (pendingPersist) {
     return flushPendingPersist();
   }
@@ -617,9 +622,12 @@ export async function loadHistoryForFile(
 }
 
 export function recordHistoryChange(input: HistoryRecordInput): HistoryChange {
-  if (showingSeed || loadingHistory) {
+  if (loadingHistory) {
+    // Keep loadingHistory set so schedulePersist cannot write until load finishes.
+    // Mid-load rows stay ephemeral; load apply replaces liveChanges from disk/seed.
     showingSeed = false;
-    loadingHistory = false;
+  } else if (showingSeed) {
+    showingSeed = false;
     liveChanges = [];
   }
   const version = input.version ?? nextVersionFor(input.objectKey);
