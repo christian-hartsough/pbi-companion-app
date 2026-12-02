@@ -376,6 +376,8 @@ type HistoryPersistBridge = {
 let activeFileKey = "default";
 /** True when disk/local store had no ledger — Contoso seed is shown until a live write. */
 let showingSeed = true;
+/** True while a durable load is in flight — UI shows empty, never Contoso flash. */
+let loadingHistory = false;
 let liveChanges: HistoryChange[] = [];
 let persistBridge: HistoryPersistBridge | null = null;
 /** Bumped on every `loadHistoryForFile` so a slower prior load cannot apply. */
@@ -392,10 +394,15 @@ export function getActiveHistoryFileKey(): string {
 }
 
 export function isShowingHistorySeed(): boolean {
-  return showingSeed;
+  return showingSeed && !loadingHistory;
+}
+
+export function isHistoryLedgerLoading(): boolean {
+  return loadingHistory;
 }
 
 export function getLedgerChanges(): HistoryChange[] {
+  if (loadingHistory) return [];
   return showingSeed ? DEMO_HISTORY_CHANGES : liveChanges;
 }
 
@@ -424,6 +431,7 @@ export function setHistoryPersistBridge(bridge: HistoryPersistBridge | null) {
 export function resetHistoryLedgerForTests() {
   activeFileKey = "default";
   showingSeed = true;
+  loadingHistory = false;
   liveChanges = [];
   loadGeneration = 0;
   cancelPendingPersist();
@@ -551,7 +559,9 @@ export async function loadHistoryForFile(
   activeFileKey = key;
   // Drop prior rows immediately — otherwise recordHistoryChange / schedulePersist
   // during the await can stamp the old ledger under the new file key.
-  showingSeed = true;
+  // Keep Contoso seed off while loading so the UI does not flash DEMO rows.
+  loadingHistory = true;
+  showingSeed = false;
   liveChanges = [];
   cancelPendingPersist();
   notifyLedgerListeners();
@@ -571,6 +581,7 @@ export async function loadHistoryForFile(
   }
   if (generation !== loadGeneration) {
     // Abandoned load: drop any mid-await persist snapshots for this attempt.
+    // Newer load owns loadingHistory — leave it alone.
     cancelPendingPersist();
     return "stale";
   }
@@ -590,6 +601,7 @@ export async function loadHistoryForFile(
   // Drop mid-load pending snapshots before applying disk/seed so they cannot
   // overwrite the authoritative ledger after this function returns.
   cancelPendingPersist();
+  loadingHistory = false;
 
   if (loaded && loaded.length) {
     showingSeed = false;
@@ -605,8 +617,9 @@ export async function loadHistoryForFile(
 }
 
 export function recordHistoryChange(input: HistoryRecordInput): HistoryChange {
-  if (showingSeed) {
+  if (showingSeed || loadingHistory) {
     showingSeed = false;
+    loadingHistory = false;
     liveChanges = [];
   }
   const version = input.version ?? nextVersionFor(input.objectKey);
