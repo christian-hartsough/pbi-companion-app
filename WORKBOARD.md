@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 3, interface MVP (phase 2 exited; minimum Desktop product path confirmed) ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-12-02 (B-12 reserved New Calc chat)
+- **Last updated:** 2026-12-02 (AI Efficiency Phase 1 rebase)
 
 ## How to use this board
 
@@ -96,6 +96,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-12-02 | **T-37:** History stage Change Log + offline inspector tabs + object versions (Contoso ledger) | [Session note](docs/brainstorm/sessions/2026-12-02-t37-history-stage.md), row 77 |
 | 2026-12-02 | **T-38:** History live ledger + durable per-file store under data root (cap 200) | [Session note](docs/brainstorm/sessions/2026-12-02-t38-history-live-ledger.md), row 79 |
 | 2026-12-02 | **B-12:** Reserve AI / dock suggestion chip prompts from New Calc bare-name binding | [Session note](docs/brainstorm/sessions/2026-12-02-b12-reserved-new-calc-chat.md), row 80 |
+| 2026-12-02 | **AI Efficiency Phase 1:** usage types/pricing/ledger; Session `RUNE_USAGE`; chat footer + session cost; Health → AI Efficiency; toolbelt invocation ingest | [Session note](docs/brainstorm/sessions/2026-12-01-efficiency-phase1.md), row 81 |
 
 ## 2. Decisions waiting
 

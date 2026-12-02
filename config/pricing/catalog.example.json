@@ -1,0 +1,21 @@
+{
+  "catalog_id": "example-fixture-v1",
+  "currency": "USD",
+  "source": "Test fixture rates for acceptance (§6.2). Not live provider prices.",
+  "verified_date": "2026-12-01",
+  "models": [
+    {
+      "provider": "anthropic",
+      "model": "fixture-model",
+      "effective_from": "2020-01-01",
+      "effective_to": null,
+      "standard_input_per_mtok": "3.00",
+      "cache_read_per_mtok": "0.30",
+      "cache_write_per_mtok": "3.75",
+      "cache_write_1h_per_mtok": null,
+      "output_per_mtok": "15.00",
+      "other_fees": "0.00",
+      "notes": "Acceptance fixture rates from Rune Efficiency spec §6.2"
+    }
+  ]
+}

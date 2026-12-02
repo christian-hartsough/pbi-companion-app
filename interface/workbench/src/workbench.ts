@@ -673,7 +673,10 @@ function finishThinking(opts?: { status?: string; pose?: PoseId }) {
   setStatus(opts?.status || (takeover ? "Chat with Rune" : "Ready."));
 }
 
-function startThinking() {
+function startThinking(opts?: { armTimeout?: boolean; status?: string }) {
+  // armTimeout defaults on for normal chat; approve/resume MCP applies leave it off so a
+  // slow Power BI write does not paint the 18s false-timeout bubble.
+  const armTimeout = opts?.armTimeout !== false;
   clearThinkingTimers();
   removeThinkingRow();
   thinkingToken += 1;
@@ -708,7 +711,7 @@ function startThinking() {
   log.appendChild(row);
   log.scrollTop = log.scrollHeight;
   setPose("busy");
-  setStatus("Rune is thinking…");
+  setStatus(opts?.status || "Rune is thinking…");
   if (!reduceMotion) {
     thinkingRotateTimer = window.setInterval(() => {
       if (token !== thinkingToken) return;
@@ -716,6 +719,7 @@ function startThinking() {
       text.textContent = THINKING_MESSAGES[idx];
     }, 1600);
   }
+  if (!armTimeout) return;
   thinkingTimeout = window.setTimeout(() => {
     if (token !== thinkingToken) return;
     finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
@@ -765,13 +769,466 @@ function appendBubble(role: "user" | "assistant", text: string, opts?: { actions
   row.appendChild(body);
   log.appendChild(row);
   log.scrollTop = log.scrollHeight;
+  return bubble;
 }
+
+type UsageFooterPayload = {
+  collapsed?: {
+    visible?: boolean;
+    calculated_cost_label?: string;
+    savings_label?: string | null;
+    pending?: boolean;
+    local_only?: boolean;
+  };
+  details?: Record<string, unknown>;
+};
+
+function attachUsageFooter(after: HTMLElement, footer: UsageFooterPayload | null | undefined) {
+  if (!efficiencyPrefs.showUsageDetails) return;
+  const collapsed = footer?.collapsed;
+  if (!collapsed || collapsed.visible === false) return;
+  const wrap = document.createElement("div");
+  wrap.className = "usage-footer";
+  const summary = document.createElement("button");
+  summary.type = "button";
+  summary.className = "usage-footer-summary";
+  const cost = document.createElement("span");
+  cost.className = "tabular";
+  cost.textContent = collapsed.calculated_cost_label || "Pricing unavailable";
+  summary.appendChild(cost);
+  if (collapsed.savings_label) {
+    const sep = document.createElement("span");
+    sep.textContent = "·";
+    summary.appendChild(sep);
+    const saved = document.createElement("span");
+    saved.textContent = collapsed.savings_label;
+    summary.appendChild(saved);
+  }
+  const chevron = document.createElement("span");
+  chevron.textContent = "Usage details ▾";
+  summary.appendChild(chevron);
+  const details = document.createElement("div");
+  details.className = "usage-footer-details";
+  details.hidden = true;
+  const d = footer?.details || {};
+  const rows: [string, string][] = [
+    ["API calls", String(d.api_attempts ?? "—")],
+    ["Submitted input", d.input_total_tokens == null ? "Unavailable" : String(d.input_total_tokens)],
+    ["Cache reads", d.cache_read_tokens == null ? "Unavailable" : String(d.cache_read_tokens)],
+    ["Uncached input", d.input_uncached_tokens == null ? "Unavailable" : String(d.input_uncached_tokens)],
+    ["Output tokens", d.output_total_tokens == null ? "Unavailable" : String(d.output_total_tokens)],
+    ["Calculated API cost", d.calculated_cost == null ? "Pricing unavailable" : "$" + String(d.calculated_cost)],
+    ["Coverage", String(d.coverage || "—")],
+  ];
+  for (const [label, value] of rows) {
+    const row = document.createElement("div");
+    row.className = "usage-row";
+    row.innerHTML = "<span></span><span class=\"tabular\"></span>";
+    (row.children[0] as HTMLElement).textContent = label;
+    (row.children[1] as HTMLElement).textContent = value;
+    details.appendChild(row);
+  }
+  summary.addEventListener("click", () => {
+    details.hidden = !details.hidden;
+    chevron.textContent = details.hidden ? "Usage details ▾" : "Usage details ▴";
+  });
+  wrap.appendChild(summary);
+  wrap.appendChild(details);
+  after.insertAdjacentElement("afterend", wrap);
+}
+
+const efficiencyPrefs = {
+  showUsageDetails: true,
+  showSessionCost: true,
+};
+
+function apiCall<T = any>(name: string, ...args: unknown[]): Promise<T | null> {
+  const api = (window as any).pywebview && (window as any).pywebview.api;
+  if (!api || typeof api[name] !== "function") return Promise.resolve(null);
+  return Promise.resolve(api[name](...args)).catch(() => null);
+}
+
+function updateSessionCostLabel(payload?: { label?: string; empty?: boolean; empty_label?: string; visible?: boolean } | null) {
+  const node = $("session-cost");
+  if (!node) return;
+  if (!efficiencyPrefs.showSessionCost || (payload && payload.visible === false)) {
+    node.hidden = true;
+    return;
+  }
+  node.hidden = false;
+  if (!payload || payload.empty) {
+    node.textContent = payload?.empty_label || "Session: —";
+    return;
+  }
+  node.textContent = payload.label || "Session: —";
+}
+
+function selectHealthTab(tab: "hygiene" | "efficiency") {
+  document.querySelectorAll<HTMLButtonElement>("[data-health-tab]").forEach((btn) => {
+    const id = btn.getAttribute("data-health-tab");
+    btn.setAttribute("aria-selected", id === tab ? "true" : "false");
+  });
+  document.querySelectorAll<HTMLElement>("[data-health-panel]").forEach((panel) => {
+    const id = panel.getAttribute("data-health-panel");
+    panel.hidden = id !== tab;
+  });
+  if (tab === "efficiency") refreshEfficiencyDashboard();
+}
+
+function fmtTok(value: unknown): string {
+  if (value == null) return "Unavailable";
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "Unavailable";
+  return n.toLocaleString();
+}
+
+function refreshEfficiencyDashboard() {
+  apiCall<any>("efficiency_dashboard").then((dash) => {
+    const empty = $("efficiency-empty");
+    const kpis = $("efficiency-kpis");
+    const body = $("efficiency-ledger-body");
+    const foot = $("efficiency-footer");
+    const subtitle = $("efficiency-subtitle");
+    if (!dash) {
+      if (empty) {
+        empty.hidden = false;
+        empty.textContent = "No usage recorded yet. AI requests will appear here.";
+      }
+      if (kpis) kpis.hidden = true;
+      return;
+    }
+    if (subtitle && dash.subtitle) subtitle.textContent = dash.subtitle;
+    if (empty) {
+      empty.hidden = !dash.empty;
+      empty.textContent = dash.empty_message || "No usage recorded yet. AI requests will appear here.";
+    }
+    if (kpis) kpis.hidden = !!dash.empty;
+    const summary = dash.summary || {};
+    const costNode = $("kpi-cost");
+    const costMeta = $("kpi-cost-meta");
+    if (costNode) {
+      costNode.textContent =
+        summary.calculated_cost != null
+          ? "$" + summary.calculated_cost
+          : summary.request_count
+            ? "Pricing unavailable"
+            : "—";
+    }
+    if (costMeta) {
+      const req = summary.request_count ?? 0;
+      const cov = summary.coverage || "empty";
+      costMeta.textContent = req + " request(s) · coverage: " + cov;
+    }
+    const input = $("kpi-input");
+    if (input) input.textContent = dash.empty ? "—" : fmtTok(summary.input_total_tokens);
+    const output = $("kpi-output");
+    if (output) output.textContent = dash.empty ? "—" : fmtTok(summary.output_total_tokens);
+    const cache = $("kpi-cache");
+    if (cache) cache.textContent = dash.empty ? "—" : fmtTok(summary.cache_read_tokens);
+    if (body) {
+      body.replaceChildren();
+      const events = Array.isArray(dash.events) ? dash.events.slice().reverse() : [];
+      for (const ev of events.slice(0, 40)) {
+        const tr = document.createElement("tr");
+        // Verified local/unbilled rows store calculated_cost "0"; billed hybrid/AI shells
+        // leave it null — never paint missing cost as $0.
+        const cost =
+          ev.costs && ev.costs.calculated_cost != null
+            ? "$" + ev.costs.calculated_cost
+            : "Unavailable";
+        const cells = [
+          String(ev.timestamp_utc || "—"),
+          String(ev.event_kind || "—"),
+          String(ev.action || "—"),
+          String(ev.status || "—"),
+          cost,
+        ];
+        for (const text of cells) {
+          const td = document.createElement("td");
+          td.textContent = text;
+          tr.appendChild(td);
+        }
+        body.appendChild(tr);
+      }
+    }
+    if (foot) {
+      const exclusions = Array.isArray(dash.known_exclusions) ? dash.known_exclusions.join(" ") : "";
+      foot.textContent =
+        "Catalog " +
+        (dash.catalog_id || "—") +
+        " · " +
+        (dash.currency || "USD") +
+        ". " +
+        exclusions;
+    }
+  });
+  apiCall<any>("session_usage_summary").then((s) => updateSessionCostLabel(s));
+}
+
+function syncEfficiencySettingsFromUi() {
+  const showUsage = $("setting-show-usage") as HTMLInputElement | null;
+  const showCost = $("setting-show-session-cost") as HTMLInputElement | null;
+  efficiencyPrefs.showUsageDetails = !showUsage || showUsage.checked;
+  efficiencyPrefs.showSessionCost = !showCost || showCost.checked;
+  apiCall("efficiency_settings", {
+    show_usage_details: efficiencyPrefs.showUsageDetails,
+    show_session_cost: efficiencyPrefs.showSessionCost,
+  });
+  if (!efficiencyPrefs.showSessionCost) {
+    updateSessionCostLabel({ visible: false });
+    return;
+  }
+  // Keep the live total when session cost stays enabled — do not blank to "Session: —".
+  apiCall<any>("session_usage_summary").then((s) => updateSessionCostLabel(s));
+}
+
+function ingestToolInvocation(detail: Record<string, unknown>) {
+  // Forward PR #20 `rune:tool-invocation` into the durable ledger (no invented savings).
+  apiCall("record_tool_invocation", detail).then(() => {
+    if (!document.getElementById("health-efficiency")?.hidden) refreshEfficiencyDashboard();
+    apiCall<any>("session_usage_summary").then((s) => updateSessionCostLabel(s));
+  });
+}
+
+/** Live AG-UI tool-call cache (name + args) for approval cards. */
+const liveToolCalls = new Map<string, { name: string; args: string }>();
+const liveCallBoxes = new Map<string, HTMLElement>();
+let approvalPending = false;
+
+function resetLiveApprovalState() {
+  approvalPending = false;
+  liveToolCalls.clear();
+  liveCallBoxes.clear();
+}
+
+function latestRealAssistantBubble(): HTMLElement | null {
+  // Prefer the latest non-thinking assistant bubble — querySelector(":last-of-type") can
+  // hit the thinking spinner bubble and the footer disappears when that row is removed.
+  const log = $("log");
+  if (!log) return null;
+  const nodes = log.querySelectorAll(".bubble.assistant:not(.thinking-bubble)");
+  return nodes.length ? (nodes[nodes.length - 1] as HTMLElement) : null;
+}
+
+function describeToolChange(args: Record<string, unknown> | null): string {
+  const name = args && args.name ? "\u201c" + String(args.name) + "\u201d" : "";
+  const what = ((args && args.operation) || "change") + " measure " + name;
+  const base = String(what).charAt(0).toUpperCase() + String(what).slice(1);
+  return base + (args && args.table ? " in table " + String(args.table) : "") + ".";
+}
+
+function parseToolArgs(text: string): Record<string, unknown> | null {
+  try {
+    const parsed = JSON.parse(text);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+function showLiveToolCall(toolCallId: string) {
+  const log = $("log");
+  if (!log) return;
+  finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
+  const call = liveToolCalls.get(toolCallId) || { name: "?", args: "" };
+  const args = parseToolArgs(call.args);
+  const box = document.createElement("div");
+  box.className = "call";
+  const title = document.createElement("div");
+  title.className = "call-title";
+  title.textContent = "Proposed change: " + call.name;
+  box.appendChild(title);
+  const pre = document.createElement("pre");
+  pre.className = "call-args";
+  pre.textContent = args ? JSON.stringify(args, null, 2) : call.args;
+  box.appendChild(pre);
+  log.appendChild(box);
+  liveCallBoxes.set(toolCallId, box);
+  log.scrollTop = log.scrollHeight;
+}
+
+function showLiveApprovalCard(interrupt: any) {
+  const log = $("log");
+  if (!log || !interrupt) return;
+  approvalPending = true;
+  finishThinking({ status: "Waiting for your approval…" });
+  const toolCallId = String(interrupt.toolCallId || "");
+  const call = liveToolCalls.get(toolCallId) || { name: "?", args: "" };
+  const args = parseToolArgs(call.args);
+  const digest = String((interrupt.metadata && interrupt.metadata.args_digest) || "");
+  const card = document.createElement("section");
+  card.className = "card";
+  card.setAttribute("data-card", "");
+  const heading = document.createElement("h3");
+  heading.textContent = "Approve this change?";
+  card.appendChild(heading);
+  const summary = document.createElement("p");
+  summary.textContent = describeToolChange(args);
+  card.appendChild(summary);
+  const pre = document.createElement("pre");
+  pre.className = "call-args";
+  pre.textContent = args ? JSON.stringify(args, null, 2) : call.args;
+  card.appendChild(pre);
+  const fingerprint = document.createElement("p");
+  fingerprint.className = "fingerprint";
+  fingerprint.textContent = "Fingerprint of this exact change: " + digest.slice(0, 16);
+  card.appendChild(fingerprint);
+  const reason = document.createElement("input");
+  reason.className = "reason";
+  reason.type = "text";
+  reason.placeholder = "Reason, if you decline (optional)";
+  card.appendChild(reason);
+  const row = document.createElement("div");
+  row.className = "buttons";
+  const approve = document.createElement("button");
+  approve.type = "button";
+  approve.className = "approve";
+  approve.textContent = "Approve";
+  approve.setAttribute("data-approve", "");
+  const decline = document.createElement("button");
+  decline.type = "button";
+  decline.className = "decline";
+  decline.textContent = "Decline";
+  decline.setAttribute("data-decline", "");
+  row.appendChild(approve);
+  row.appendChild(decline);
+  card.appendChild(row);
+  const outcome = document.createElement("p");
+  outcome.className = "outcome";
+  card.appendChild(outcome);
+  const box = liveCallBoxes.get(toolCallId);
+  (box || log).appendChild(card);
+  log.scrollTop = log.scrollHeight;
+
+  function answer(approved: boolean) {
+    approve.disabled = decline.disabled = reason.disabled = true;
+    const why = approved ? null : reason.value.trim() || "Declined in the window.";
+    apiCall<any>("respond", String(interrupt.id), approved, digest || null, why).then((reply) => {
+      // apiCall returns null when the bridge is missing or throws — treat as failure so we
+      // do not leave approvalPending + no-timeout thinking with no RUN_FINISHED coming.
+      if (!reply || reply.ok === false) {
+        outcome.textContent =
+          "Not accepted: " + ((reply && reply.reason) || "bridge unavailable");
+        approve.disabled = decline.disabled = reason.disabled = false;
+        approvalPending = false;
+        finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
+        return;
+      }
+      // Keep approvalPending until TOOL_CALL_RESULT / non-interrupt RUN_FINISHED so Send
+      // cannot race the in-flight resume (Session is still busy).
+      card.dataset.answered = approved ? "approve" : "decline";
+      if (approved) {
+        startThinking({ armTimeout: false, status: "Applying change…" });
+      } else {
+        setStatus(takeover ? "Chat with Rune" : "Ready.");
+        setPose("idle");
+      }
+    });
+  }
+  approve.addEventListener("click", () => answer(true));
+  decline.addEventListener("click", () => answer(false));
+}
+
+function handleWorkbenchBridgeEvent(ev: any) {
+  if (!ev || typeof ev !== "object") return;
+  if (ev.type === "TOOL_CALL_START") {
+    liveToolCalls.set(String(ev.toolCallId || ""), {
+      name: String(ev.toolCallName || "?"),
+      args: "",
+    });
+    return;
+  }
+  if (ev.type === "TOOL_CALL_ARGS") {
+    const row = liveToolCalls.get(String(ev.toolCallId || ""));
+    if (row) row.args += String(ev.delta || "");
+    return;
+  }
+  if (ev.type === "TOOL_CALL_END") {
+    showLiveToolCall(String(ev.toolCallId || ""));
+    return;
+  }
+  if (ev.type === "TOOL_CALL_RESULT") {
+    const toolCallId = String(ev.toolCallId || "");
+    const box = liveCallBoxes.get(toolCallId);
+    const prior = box && box.querySelector("[data-card]");
+    if (prior) prior.remove();
+    approvalPending = false;
+    finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
+    const text = typeof ev.content === "string" ? ev.content : JSON.stringify(ev.content);
+    const note = document.createElement("p");
+    note.className = "outcome";
+    note.textContent = "Result: " + text;
+    (box || $("log"))?.appendChild(note);
+    return;
+  }
+  if (ev.type === "TEXT_MESSAGE_CONTENT" && ev.delta) {
+    // Live stream path: end thinking as soon as content arrives, then append/extend bubble.
+    finishThinking({ status: takeover ? "Chat with Rune" : "Rune is writing…", pose: "busy" });
+    const log = $("log");
+    if (!log) return;
+    let bubble = log.querySelector(
+      ".bubble.assistant:not(.thinking-bubble)[data-message-id=\"" + String(ev.messageId || "") + "\"]",
+    ) as HTMLElement | null;
+    if (!bubble) {
+      bubble = document.createElement("div");
+      bubble.className = "bubble assistant";
+      if (ev.messageId) bubble.setAttribute("data-message-id", String(ev.messageId));
+      bubble.textContent = "";
+      log.appendChild(bubble);
+    }
+    bubble.textContent = (bubble.textContent || "") + String(ev.delta || "");
+    log.scrollTop = log.scrollHeight;
+    return;
+  }
+  if (ev.type === "RUNE_USAGE") {
+    // Metadata only while an approval card is up — do not idle/Ready over waiting status.
+    if (!approvalPending) {
+      finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
+    } else {
+      clearThinkingTimers();
+      removeThinkingRow();
+    }
+    const last = latestRealAssistantBubble();
+    if (last) attachUsageFooter(last, ev.footer);
+    updateSessionCostLabel(ev.sessionCost);
+    if (!document.getElementById("health-efficiency")?.hidden) refreshEfficiencyDashboard();
+    return;
+  }
+  if (ev.type === "RUN_FINISHED") {
+    const outcome = ev.outcome || {};
+    if (outcome.type === "interrupt" && Array.isArray(outcome.interrupts) && outcome.interrupts.length) {
+      showLiveApprovalCard(outcome.interrupts[0]);
+      return;
+    }
+    approvalPending = false;
+    finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
+    return;
+  }
+  if (ev.type === "RUN_ERROR") {
+    approvalPending = false;
+    finishThinking();
+    appendBubble("assistant", "Error: " + (ev.message || "run failed"));
+  }
+}
+
+const chatBridgeBatch: { receive(batch: unknown): void } = {
+  receive(batch: unknown) {
+    const items = Array.isArray(batch) ? batch : [];
+    for (const item of items) {
+      const ev = item && typeof item === "object" && "event" in (item as any) ? (item as any).event : item;
+      handleWorkbenchBridgeEvent(ev);
+    }
+  },
+};
+(window as any).chatBridge = chatBridgeBatch;
 
 function newChat() {
   const log = $("log");
   if (!log) return;
   clearThinkingTimers();
   thinkingToken += 1;
+  // Drop any open approval lock / tool-call caches — the card DOM is gone with the log.
+  resetLiveApprovalState();
   const project = openProjects.find((p) => p.id === selectedProjectId) || null;
   log.replaceChildren();
   takeoverChatting = false;
@@ -797,7 +1254,7 @@ function offlineStarterReply(text: string): string | null {
     return "Opening Model — search tables, click a relationship for the details strip, and tell me what looks cursed.";
   }
   if (q === "health check") {
-    return "Opening Health — stub surface for now; tell me what you want checked first (refresh, credentials, or model hygiene).";
+    return "Opening Health → AI Efficiency. Usage appears after AI requests; local toolbelt actions show as no-AI-cost when verified.";
   }
   return null;
 }
@@ -828,7 +1285,7 @@ function hasLiveChatBridge(): boolean {
 
 function sendChatMessage(raw: string) {
   const text = String(raw || "").trim();
-  if (!text) return;
+  if (!text || approvalPending) return;
   const input = $("input") as HTMLTextAreaElement | null;
   if (input) input.value = "";
   if (takeover && !takeoverChatting) {
@@ -4326,7 +4783,10 @@ function wireChrome() {
 
   $("open-settings")?.addEventListener("click", openSettings);
   $("settings-close")?.addEventListener("click", closeSettings);
-  $("settings-done")?.addEventListener("click", closeSettings);
+  $("settings-done")?.addEventListener("click", () => {
+    syncEfficiencySettingsFromUi();
+    closeSettings();
+  });
   $("settings-backdrop")?.addEventListener("click", (e) => {
     if (e.target === $("settings-backdrop")) closeSettings();
   });
@@ -4336,6 +4796,37 @@ function wireChrome() {
     });
   });
   applyTheme(loadStoredTheme());
+  $("setting-show-usage")?.addEventListener("change", syncEfficiencySettingsFromUi);
+  $("setting-show-session-cost")?.addEventListener("change", syncEfficiencySettingsFromUi);
+  $("efficiency-refresh")?.addEventListener("click", () => refreshEfficiencyDashboard());
+  $("session-cost-link")?.addEventListener("click", () => {
+    switchStage("health");
+    selectHealthTab("efficiency");
+  });
+  document.querySelectorAll<HTMLButtonElement>("[data-health-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.getAttribute("data-health-tab");
+      if (tab === "hygiene" || tab === "efficiency") selectHealthTab(tab);
+    });
+  });
+  document.addEventListener("rune:tool-invocation", ((e: CustomEvent) => {
+    if (e.detail && typeof e.detail === "object") ingestToolInvocation(e.detail as Record<string, unknown>);
+  }) as EventListener);
+  document.addEventListener("rune:stage", ((e: CustomEvent) => {
+    if (e.detail && e.detail.stage === "health") selectHealthTab("efficiency");
+  }) as EventListener);
+  // Default Health landing is AI Efficiency for Phase 1.
+  selectHealthTab("efficiency");
+  apiCall<any>("efficiency_settings").then((prefs) => {
+    if (!prefs) return;
+    efficiencyPrefs.showUsageDetails = prefs.show_usage_details !== false;
+    efficiencyPrefs.showSessionCost = prefs.show_session_cost !== false;
+    const showUsage = $("setting-show-usage") as HTMLInputElement | null;
+    const showCost = $("setting-show-session-cost") as HTMLInputElement | null;
+    if (showUsage) showUsage.checked = efficiencyPrefs.showUsageDetails;
+    if (showCost) showCost.checked = efficiencyPrefs.showSessionCost;
+    updateSessionCostLabel({ empty: true, empty_label: "Session: —" });
+  });
 
   $("propose-accept")?.addEventListener("click", () => {
     if (pendingPropose) {
