@@ -26,6 +26,12 @@
 | Seed persistence | None — seed only when load returns empty |
 | Path escape | `sanitize_file_key` rejects `..` / separators |
 
+## Follow-up (Bugbot highs)
+
+1. `loadGeneration` token — stale `loadHistoryForFile` results are discarded after a newer file switch.
+2. Debounced persist captures `{key, changes}`; `loadHistoryForFile` flushes/cancels pending writes so they cannot land on the wrong `activeFileKey`.
+3. Race coverage: `interface/workbench/tests/history-ledger-races.mjs` via `test_history_ledger_stale_load_and_persist_key_races`.
+
 ## Screenshots (Project store)
 
 - `/cursor/stores/bc-9d3c2b61-cf0f-4e46-b35b-69ec0a431aa8/media/history-live-dark.png`
