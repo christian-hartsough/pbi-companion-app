@@ -543,12 +543,18 @@ function readLocalMirror(fileKey: string): HistoryChange[] | null {
 export async function loadHistoryForFile(
   fileKey: string,
 ): Promise<"disk" | "seed" | "local" | "stale"> {
-  // Finish or drop the previous file's debounced write before switching keys.
+  // Finish the previous file's debounced write before switching keys.
   await flushPendingPersist();
 
   const key = (fileKey || "default").trim() || "default";
   const generation = ++loadGeneration;
   activeFileKey = key;
+  // Drop prior rows immediately — otherwise recordHistoryChange / schedulePersist
+  // during the await can stamp the old ledger under the new file key.
+  showingSeed = true;
+  liveChanges = [];
+  cancelPendingPersist();
+  notifyLedgerListeners();
 
   let loaded: HistoryChange[] | null = null;
   let origin: "disk" | "local" = "disk";
@@ -563,7 +569,11 @@ export async function loadHistoryForFile(
       loaded = null;
     }
   }
-  if (generation !== loadGeneration) return "stale";
+  if (generation !== loadGeneration) {
+    // Abandoned load: drop any mid-await persist snapshots for this attempt.
+    cancelPendingPersist();
+    return "stale";
+  }
 
   if (!loaded || loaded.length === 0) {
     const mirror = readLocalMirror(key);
@@ -572,7 +582,14 @@ export async function loadHistoryForFile(
       origin = "local";
     }
   }
-  if (generation !== loadGeneration) return "stale";
+  if (generation !== loadGeneration) {
+    cancelPendingPersist();
+    return "stale";
+  }
+
+  // Drop mid-load pending snapshots before applying disk/seed so they cannot
+  // overwrite the authoritative ledger after this function returns.
+  cancelPendingPersist();
 
   if (loaded && loaded.length) {
     showingSeed = false;
