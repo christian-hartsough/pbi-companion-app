@@ -3558,12 +3558,6 @@ function wireCodeStage() {
   $("code-result-refresh")?.addEventListener("click", () => refreshCurrentResult());
   $("code-result-copy")?.addEventListener("click", () => copyCurrentResult());
 
-  document.querySelectorAll<HTMLButtonElement>("[data-ai-action]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const prompt = btn.getAttribute("data-ai-action") || "";
-      if (prompt) sendChatMessage(prompt);
-    });
-  });
 
   document.querySelectorAll<HTMLButtonElement>("[data-inspector-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {

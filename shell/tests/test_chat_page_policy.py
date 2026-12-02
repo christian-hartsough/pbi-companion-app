@@ -188,6 +188,8 @@ def test_workbench_names_rune_and_stages():
     assert 'id="chat-suggestions"' in html and 'class="msg-avatar"' in html
     assert 'class="code-rail"' in html
     assert 'class="code-ai-actions"' not in html  # AI actions under formula removed
+    assert 'AI actions' not in html and 'Add error handling' not in html
+    assert '.code-ai-actions' not in css
     assert 'data-toolbelt="formula"' in html
     assert 'data-formula-tool="enforce-standards"' in html
     assert 'data-formula-tool="comment-code"' in html
