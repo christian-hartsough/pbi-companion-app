@@ -372,7 +372,7 @@ function syncExpandControl() {
     expand.hidden = dockMinimized || takeover;
     expand.setAttribute("aria-pressed", "false");
     expand.title = "Expand chat";
-    expand.textContent = "Expand";
+    expand.setAttribute("aria-label", "Expand chat");
   }
   const minimize = $("rune-minimize") as HTMLButtonElement | null;
   if (minimize) minimize.hidden = dockMinimized;
