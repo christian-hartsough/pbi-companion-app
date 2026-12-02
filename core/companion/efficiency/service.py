@@ -369,10 +369,23 @@ class EfficiencyService:
     def session_cost_label(self) -> dict[str, Any]:
         agg = self.aggregate_session()
         cost = agg.get("calculated_cost")
+        local_only = (
+            int(agg.get("api_attempts") or 0) == 0
+            and int(agg.get("local_operations") or 0) > 0
+        )
+        if local_only and cost is not None:
+            # Compact $0 for verified no-AI sessions (aggregate still keeps .4f money strings).
+            display = "0" if Decimal(str(cost)) == 0 else str(cost)
+            label = f"Session: ${display} · No AI"
+        elif cost is not None:
+            label = f"Session: ${cost}"
+        else:
+            label = "Session: Pricing unavailable"
         return {
             "visible": self.show_session_cost,
-            "label": f"Session: ${cost}" if cost is not None else "Session: Pricing unavailable",
+            "label": label,
             "has_cost": cost is not None,
+            "local_only": local_only,
             "empty": agg.get("request_count", 0) == 0 and agg.get("local_operations", 0) == 0,
             "empty_label": "Session: —",
             "demo_mode": self.demo_mode,
@@ -446,6 +459,31 @@ class EfficiencyService:
             ) else "unavailable"
         else:
             coverage = "empty"
+
+        # Verified local/unbilled toolbelt rows carry calculated_cost "0". Fold them into the
+        # session total so local-only sessions show $0 / No AI — not "Pricing unavailable".
+        local_cost_sum = Decimal("0")
+        local_cost_known = 0
+        local_cost_missing = 0
+        for event in local_events:
+            calc = (event.get("costs") or {}).get("calculated_cost")
+            if calc is None:
+                local_cost_missing += 1
+            else:
+                local_cost_sum += Decimal(str(calc))
+                local_cost_known += 1
+        if not api_events and local_events:
+            if local_cost_known and not local_cost_missing:
+                calculated_cost = _money_str(local_cost_sum)
+                coverage = "local_only"
+            elif local_cost_known:
+                calculated_cost = _money_str(local_cost_sum)
+                coverage = "partial"
+            else:
+                calculated_cost = None
+                coverage = "unavailable"
+        elif api_events and local_cost_known and calculated_cost is not None:
+            calculated_cost = _money_str(Decimal(str(calculated_cost)) + local_cost_sum)
 
         savings_pct = None
         if baseline_known and baseline_sum != 0 and savings_known:

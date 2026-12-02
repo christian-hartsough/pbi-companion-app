@@ -267,6 +267,14 @@ def test_workbench_names_rune_and_stages():
     assert "Unavailable" in refresh_fn
     assert '? "$0"' not in refresh_fn
     assert ': "$0"' not in refresh_fn
+    # Bugbot: live bridge ends thinking, renders interrupts, attaches footer past thinking bubble.
+    bridge_fn = ts.split("function handleWorkbenchBridgeEvent", 1)[1].split("const chatBridgeBatch", 1)[0]
+    assert "finishThinking" in bridge_fn
+    assert "showLiveApprovalCard" in bridge_fn
+    assert 'outcome.type === "interrupt"' in bridge_fn
+    assert "latestRealAssistantBubble" in bridge_fn
+    assert ".bubble.assistant:last-of-type" not in bridge_fn
+    assert "thinking-bubble" in ts.split("function latestRealAssistantBubble", 1)[1].split("function describeToolChange", 1)[0]
     assert "opacity: 0.5" in css
     assert "rune-takeover-chatting" in css
     assert "linear-gradient(" in css and ".rune-chat .composer" in css
