@@ -27,6 +27,8 @@ WRITE = {"operation": "create", "name": "Probe"}
 
 CHAT_EXPOSE = {
     "ready", "ping", "send", "respond", "undo", "history_load", "history_save", "mark", "finish",
+    "efficiency_dashboard", "session_usage_summary", "message_usage",
+    "efficiency_settings", "record_tool_invocation",
 }
 
 

@@ -3126,3 +3126,182 @@ html[data-theme="light"] .inspect-result-card {
     max-height: 52vh;
   }
 }
+
+/* --- AI Efficiency (Health + chat usage) ------------------------------------ */
+.composer-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--rune-ink-muted);
+}
+.session-cost { font-variant-numeric: tabular-nums; }
+.composer-meta .linkish {
+  border: 0;
+  background: none;
+  color: var(--rune-accent-strong);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.usage-footer {
+  margin: 4px 0 10px 12px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-canvas);
+  font-size: 12px;
+  color: var(--rune-ink-muted);
+}
+.usage-footer-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.usage-footer-summary .tabular { font-variant-numeric: tabular-nums; color: var(--rune-ink); }
+.usage-footer-details {
+  border-top: 1px solid var(--rune-hairline);
+  padding: 8px 10px 10px;
+  display: grid;
+  gap: 4px;
+}
+.usage-footer-details[hidden] { display: none; }
+.usage-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.health-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.health-tabs button {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: var(--rune-radius-sm);
+  border: 1px solid var(--rune-hairline);
+  background: var(--rune-panel);
+  cursor: pointer;
+  color: var(--rune-ink-muted);
+}
+.health-tabs button[aria-selected="true"] {
+  border-color: var(--rune-accent-strong);
+  color: var(--rune-ink);
+  box-shadow: inset 0 -2px 0 var(--rune-accent);
+}
+.efficiency-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.efficiency-header h2 { margin: 0 0 4px; font-size: 18px; }
+.efficiency-header p { margin: 0; font-size: 13px; max-width: 52ch; }
+.efficiency-header .secondary {
+  font: inherit;
+  padding: 6px 12px;
+  border-radius: var(--rune-radius-sm);
+  border: 1px solid var(--rune-hairline);
+  background: var(--rune-panel);
+  cursor: pointer;
+}
+.efficiency-empty {
+  padding: 18px;
+  border: 1px dashed var(--rune-hairline);
+  border-radius: var(--rune-radius);
+  background: var(--rune-canvas);
+  color: var(--rune-ink-muted);
+}
+.efficiency-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+@media (max-width: 1100px) {
+  .efficiency-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .efficiency-kpis { grid-template-columns: 1fr; }
+}
+.efficiency-kpi {
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius);
+  background: var(--rune-panel);
+  padding: 12px 14px;
+}
+.efficiency-kpi h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rune-ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.kpi-value {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--rune-ink);
+}
+.kpi-meta { margin: 4px 0 0; font-size: 12px; }
+.efficiency-ledger-wrap h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.efficiency-ledger {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.efficiency-ledger th,
+.efficiency-ledger td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--rune-hairline);
+  font-variant-numeric: tabular-nums;
+}
+.efficiency-footer {
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.settings-fieldset {
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  padding: 10px 12px 12px;
+  margin: 0 0 14px;
+}
+.settings-fieldset legend {
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--rune-ink-muted);
+}
+.settings-check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 6px 0;
+  font-size: 13px;
+  color: var(--rune-ink);
+}
+.settings-note { margin: 8px 0 0; font-size: 12px; }
+.settings-note code {
+  font-family: var(--rune-mono);
+  font-size: 11px;
+}

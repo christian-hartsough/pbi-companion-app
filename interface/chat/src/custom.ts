@@ -138,6 +138,23 @@ bridge.subscribe((ev) => {
     if (card) { card.remove(); }  // answered: the call keeps only its result, as on the assistant-ui page
     (box || log).appendChild(el("p", "outcome", "Result: " + text));
     waitingCard = false;
+  } else if (ev.type === "RUNE_USAGE") {
+    // Phase 1: compact usage footer under the latest assistant bubble (metadata only).
+    const collapsed = (ev.footer && ev.footer.collapsed) || {};
+    if (collapsed.visible !== false) {
+      const wrap = el("div", "usage-footer");
+      const line = el(
+        "div",
+        "note",
+        (collapsed.calculated_cost_label || "Pricing unavailable") +
+          (collapsed.savings_label ? " · " + collapsed.savings_label : "") +
+          " · Usage details",
+      );
+      wrap.appendChild(line);
+      log.appendChild(wrap);
+    }
+    waitingCard = false;
+    setBusy(false);
   } else if (ev.type === "RUN_FINISHED") {
     const outcome = ev.outcome || {};
     if (outcome.type === "interrupt" && outcome.interrupts && outcome.interrupts.length) { showCard(outcome.interrupts[0]); }
