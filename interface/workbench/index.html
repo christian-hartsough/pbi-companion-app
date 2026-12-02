@@ -16,7 +16,7 @@
         <span class="launch-spark launch-spark-b"></span>
         <span class="launch-spark launch-spark-c"></span>
         <div class="launch-splash-ring"></div>
-        <img class="launch-splash-mark" src="rune-mark.svg" width="56" height="56" alt="">
+        <img class="launch-splash-mark" src="rune-logo-r-polished.png" width="56" height="56" alt="">
       </div>
       <div class="launch-splash-pulse" aria-hidden="true"></div>
     </div>
@@ -54,7 +54,7 @@
   <div id="workbench-chrome" class="workbench-chrome" hidden>
   <header class="rune-band" role="banner">
     <div class="band-start">
-      <img class="rune-mark" src="rune-mark.svg" width="32" height="32" alt="">
+      <img class="rune-mark" src="rune-logo-r-polished.png" width="32" height="32" alt="">
       <div class="rune-identity">
         <p class="rune-name">Rune</p>
         <span id="status" class="rune-status">Loading…</span>
@@ -81,7 +81,6 @@
   <!-- Shared chat: left dock beside stages, or full overlay when Expand is on -->
   <section class="rune-chat" id="rune-chat" aria-label="Conversation with Rune">
     <div class="dock-head">
-      <img class="dock-mascot" src="rune-mascot-dock.png" width="32" height="37" alt="" title="Ask away">
       <div class="dock-actions" role="toolbar" aria-label="Rune chat controls">
         <div class="dock-menu-wrap" id="permissions-wrap">
           <button type="button" id="rune-permissions" class="dock-icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Permissions" title="Permissions">
@@ -251,34 +250,40 @@
           <div class="model-diagram" id="model-diagram" role="img" aria-label="Model diagram">
             <svg class="model-edges" id="model-edges" aria-hidden="true"></svg>
             <div class="model-node is-selected" data-table="fact-sales" id="node-fact-sales">
-              <button type="button" class="model-node-head" data-table="fact-sales" aria-expanded="false" title="Fact Sales">
-                <span class="model-node-kind">Fact</span>
-                <span class="model-node-name">Fact Sales</span>
-                <span class="model-node-chevron" aria-hidden="true"></span>
-              </button>
+              <div class="model-node-head" data-table="fact-sales">
+                <button type="button" class="model-node-select" data-table="fact-sales" title="Fact Sales" aria-label="Select Fact Sales">
+                  <span class="model-node-kind">Fact</span>
+                  <span class="model-node-name">Fact Sales</span>
+                </button>
+                <button type="button" class="model-node-chevron" data-table-expand="fact-sales" aria-expanded="false" aria-label="Expand Fact Sales fields" title="Expand fields"></button>
+              </div>
               <ul class="model-node-fields" id="fields-fact-sales" hidden></ul>
             </div>
             <div class="model-node" data-table="dim-date" id="node-dim-date">
-              <button type="button" class="model-node-head" data-table="dim-date" aria-expanded="false" title="Dim Date">
-                <span class="model-node-kind">Dim</span>
-                <span class="model-node-name">Dim Date</span>
-                <span class="model-node-chevron" aria-hidden="true"></span>
-              </button>
+              <div class="model-node-head" data-table="dim-date">
+                <button type="button" class="model-node-select" data-table="dim-date" title="Dim Date" aria-label="Select Dim Date">
+                  <span class="model-node-kind">Dim</span>
+                  <span class="model-node-name">Dim Date</span>
+                </button>
+                <button type="button" class="model-node-chevron" data-table-expand="dim-date" aria-expanded="false" aria-label="Expand Dim Date fields" title="Expand fields"></button>
+              </div>
               <ul class="model-node-fields" id="fields-dim-date" hidden></ul>
             </div>
             <div class="model-node" data-table="dim-product" id="node-dim-product">
-              <button type="button" class="model-node-head" data-table="dim-product" aria-expanded="false" title="Dim Product">
-                <span class="model-node-kind">Dim</span>
-                <span class="model-node-name">Dim Product</span>
-                <span class="model-node-chevron" aria-hidden="true"></span>
-              </button>
+              <div class="model-node-head" data-table="dim-product">
+                <button type="button" class="model-node-select" data-table="dim-product" title="Dim Product" aria-label="Select Dim Product">
+                  <span class="model-node-kind">Dim</span>
+                  <span class="model-node-name">Dim Product</span>
+                </button>
+                <button type="button" class="model-node-chevron" data-table-expand="dim-product" aria-expanded="false" aria-label="Expand Dim Product fields" title="Expand fields"></button>
+              </div>
               <ul class="model-node-fields" id="fields-dim-product" hidden></ul>
             </div>
-          </div>
           </div>
           <div class="model-minimap" id="model-minimap" role="img" aria-label="Model mini-map" title="Click to snap the camera">
             <div class="model-minimap-world" id="model-minimap-world" aria-hidden="true"></div>
             <div class="model-minimap-view" id="model-minimap-view" aria-hidden="true"></div>
+          </div>
           </div>
           <aside class="model-rel-propose" id="model-rel-propose" hidden aria-live="polite">
             <div class="model-rel-propose-head">
@@ -293,7 +298,7 @@
           </aside>
           <aside class="model-rel-strip" id="model-rel-strip" hidden aria-live="polite">
             <div class="model-rel-strip-head">
-              <strong>Relationship</strong>
+              <strong id="model-rel-strip-title">Details</strong>
               <button type="button" id="model-rel-close" class="ghost" title="Close">Close</button>
             </div>
             <dl class="model-rel-details" id="model-rel-details"></dl>
