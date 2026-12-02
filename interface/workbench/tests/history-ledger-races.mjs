@@ -173,3 +173,68 @@ test("pending persist keeps captured key when flushed after another record", asy
   assert.equal(saves[0].count, 2);
   assert.deepEqual(saves[0].ids, [second.id, first.id]);
 });
+
+test("mid-load record cannot persist prior file rows under the new key", async () => {
+  const { mod } = await loadLedgerModule();
+  mod.resetHistoryLedgerForTests();
+
+  const saves = [];
+  let releaseB;
+  const gateB = new Promise((resolve) => {
+    releaseB = resolve;
+  });
+
+  mod.setHistoryPersistBridge({
+    load: async (fileKey) => {
+      if (fileKey === "file-a") return [sampleChange("a1", "From A")];
+      await gateB;
+      return [sampleChange("b1", "From B")];
+    },
+    save: async (fileKey, changes) => {
+      saves.push({ fileKey, ids: changes.map((c) => c.id) });
+      return true;
+    },
+  });
+
+  assert.equal(await mod.loadHistoryForFile("file-a"), "disk");
+  assert.equal(mod.getLedgerChanges()[0]?.id, "a1");
+
+  const loadB = mod.loadHistoryForFile("file-b");
+  // Wait until load flips the key (after flushing prior persist) and clears rows.
+  for (let i = 0; i < 20 && mod.getActiveHistoryFileKey() !== "file-b"; i += 1) {
+    await Promise.resolve();
+  }
+  // While bridge for B is in flight, activeFileKey is already B but prior rows
+  // must already be cleared — a mid-load record must not re-attach a1.
+  assert.equal(mod.getActiveHistoryFileKey(), "file-b");
+  assert.equal(mod.isShowingHistorySeed(), true);
+  assert.equal(mod.getLedgerChanges().some((c) => c.id === "a1"), false);
+
+  const mid = mod.recordHistoryChange({
+    objectKey: "measure:mid",
+    title: "Mid Load",
+    description: "Recorded during await",
+    kind: "measure",
+    source: "manual",
+  });
+  assert.ok(mid.id);
+
+  releaseB();
+  assert.equal(await loadB, "disk");
+  assert.equal(mod.getLedgerChanges()[0]?.id, "b1");
+  assert.equal(mod.getLedgerChanges().some((c) => c.id === "a1"), false);
+  assert.equal(mod.getLedgerChanges().some((c) => c.id === mid.id), false);
+
+  // Finishing load cancels mid-await pending snapshots.
+  assert.equal(await mod.flushPendingPersist(), false);
+  assert.equal(
+    saves.filter((s) => s.fileKey === "file-b" && s.ids.includes("a1")).length,
+    0,
+    "old file-a rows must never be saved under file-b",
+  );
+  assert.equal(
+    saves.filter((s) => s.fileKey === "file-b" && s.ids.includes(mid.id)).length,
+    0,
+    "mid-load pending persist must be cleared when load finishes",
+  );
+});
