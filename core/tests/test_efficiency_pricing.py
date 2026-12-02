@@ -305,6 +305,31 @@ def test_billed_hybrid_and_ai_toolbelt_leave_cost_none(tmp_path):
     assert all(ev["costs"]["calculated_cost"] is None for ev in dash["events"])
 
 
+def test_mixed_local_and_billed_shells_are_not_no_ai(tmp_path):
+    """Verified $0 locals + billed shells (cost None) must not claim Session: $0 · No AI."""
+    svc = EfficiencyService(session_id="mixed", data_root=tmp_path)
+    assert svc.ingest_tool_invocation({
+        "tool": "remove-comments",
+        "mode": "local",
+        "billed": False,
+        "at": 1,
+    }) is not None
+    assert svc.ingest_tool_invocation({
+        "tool": "optimize",
+        "mode": "hybrid",
+        "billed": True,
+        "path": "ai",
+        "at": 2,
+    }) is not None
+    agg = svc.aggregate_session()
+    assert agg["coverage"] == "partial"
+    assert agg["calculated_cost"] is None
+    label = svc.session_cost_label()
+    assert label["local_only"] is False
+    assert "No AI" not in label["label"]
+    assert label["label"] == "Session: Pricing unavailable"
+
+
 def test_telemetry_failure_does_not_raise(tmp_path):
     svc = EfficiencyService(session_id="s4", data_root=tmp_path)
     # Force a bad ledger root by replacing append.

@@ -275,6 +275,19 @@ def test_workbench_names_rune_and_stages():
     assert "latestRealAssistantBubble" in bridge_fn
     assert ".bubble.assistant:last-of-type" not in bridge_fn
     assert "thinking-bubble" in ts.split("function latestRealAssistantBubble", 1)[1].split("function describeToolChange", 1)[0]
+    # Bugbot: RUNE_USAGE must not Ready over an open approval; newChat clears approval lock;
+    # approve resume does not arm the 18s timeout; respond keeps approvalPending.
+    rune_block = bridge_fn.split('ev.type === "RUNE_USAGE"', 1)[1].split('ev.type === "RUN_FINISHED"', 1)[0]
+    assert "approvalPending" in rune_block
+    answer_fn = ts.split("function answer(approved", 1)[1].split("approve.addEventListener", 1)[0]
+    assert "approvalPending = false" not in answer_fn
+    assert "armTimeout: false" in answer_fn
+    new_chat = ts.split("function newChat()", 1)[1].split("function offlineStarterReply", 1)[0]
+    assert "resetLiveApprovalState" in new_chat
+    assert "function resetLiveApprovalState" in ts
+    start_fn = ts.split("function startThinking", 1)[1].split("function appendBubble", 1)[0]
+    assert "armTimeout" in start_fn
+    assert "if (!armTimeout) return" in start_fn
     assert "opacity: 0.5" in css
     assert "rune-takeover-chatting" in css
     assert "linear-gradient(" in css and ".rune-chat .composer" in css

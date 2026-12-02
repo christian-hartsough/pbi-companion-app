@@ -369,10 +369,9 @@ class EfficiencyService:
     def session_cost_label(self) -> dict[str, Any]:
         agg = self.aggregate_session()
         cost = agg.get("calculated_cost")
-        local_only = (
-            int(agg.get("api_attempts") or 0) == 0
-            and int(agg.get("local_operations") or 0) > 0
-        )
+        # Only claim No AI when coverage is truly local_only (every local row verified $0;
+        # no billed shells with cost None mixed in).
+        local_only = agg.get("coverage") == "local_only"
         if local_only and cost is not None:
             # Compact $0 for verified no-AI sessions (aggregate still keeps .4f money strings).
             display = "0" if Decimal(str(cost)) == 0 else str(cost)
@@ -476,8 +475,10 @@ class EfficiencyService:
             if local_cost_known and not local_cost_missing:
                 calculated_cost = _money_str(local_cost_sum)
                 coverage = "local_only"
-            elif local_cost_known:
-                calculated_cost = _money_str(local_cost_sum)
+            elif local_cost_missing:
+                # Billed hybrid/AI shells leave cost None — do not sum verified $0 rows into a
+                # fake complete session total (would look like No AI).
+                calculated_cost = None
                 coverage = "partial"
             else:
                 calculated_cost = None
