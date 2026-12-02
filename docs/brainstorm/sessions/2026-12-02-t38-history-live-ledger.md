@@ -30,7 +30,8 @@
 
 1. `loadGeneration` token — stale `loadHistoryForFile` results are discarded after a newer file switch.
 2. Debounced persist captures `{key, changes}`; `loadHistoryForFile` flushes/cancels pending writes so they cannot land on the wrong `activeFileKey`.
-3. Race coverage: `interface/workbench/tests/history-ledger-races.mjs` via `test_history_ledger_stale_load_and_persist_key_races`.
+3. On load start, clear `liveChanges` when flipping `activeFileKey`; on load finish (success or stale), cancel mid-await pending snapshots so old rows cannot be written under the new key.
+4. Race coverage: `interface/workbench/tests/history-ledger-races.mjs` via `test_history_ledger_stale_load_and_persist_key_races`.
 
 ## Screenshots (Project store)
 
