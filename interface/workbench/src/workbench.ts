@@ -237,11 +237,26 @@ let splashThresholdMs = DEFAULT_SPLASH_MS;
 let selectedProjectId: string | null = null;
 let openProjects: OpenProject[] = DEMO_OPEN_PROJECTS.slice();
 let discoverySource: "demo" | "bridge" | "config" = "demo";
+/** Shell --demo / no live chatBridge — local replies complete the UI. */
+let demoMode = true;
 let dockWidthPct = DOCK_DEFAULT_PCT;
 /** Dock collapsed to a floating Rune on the left edge. */
 let dockMinimized = false;
 /** Expand takeover has begun a chat (hides empty hero thread state). */
 let takeoverChatting = false;
+let thinkingTimer: number | null = null;
+let thinkingRotateTimer: number | null = null;
+let thinkingTimeout: number | null = null;
+let thinkingToken = 0;
+const THINKING_MESSAGES = [
+  "Consulting the Contoso star schema…",
+  "Tracing relationships…",
+  "Checking filter context…",
+  "Sharpening the crystal…",
+  "Weighing Standards…",
+  "Almost there…",
+];
+const THINKING_TIMEOUT_MS = 18000;
 
 const TAKEOVER_STARTERS: { id: string; label: string; prompt: string; stage?: StageId }[] = [
   { id: "app-tour", label: "App tour", prompt: "App tour" },
@@ -295,10 +310,11 @@ function stageEl(id: StageId): HTMLElement | null {
   return document.getElementById("stage-" + id);
 }
 
-function applyNav(id: StageId) {
+/** Pass null while Expand/takeover owns the view — no stage should read as current. */
+function applyNav(id: StageId | null) {
   navButtons().forEach((btn) => {
     const stage = btn.getAttribute("data-stage");
-    if (stage === id) btn.setAttribute("aria-current", "page");
+    if (id && stage === id) btn.setAttribute("aria-current", "page");
     else btn.removeAttribute("aria-current");
   });
 }
@@ -369,13 +385,27 @@ function sessionOpenerFor(project: OpenProject | null): string {
 function syncExpandControl() {
   const expand = $("rune-expand") as HTMLButtonElement | null;
   if (expand) {
-    expand.hidden = dockMinimized || takeover;
-    expand.setAttribute("aria-pressed", "false");
-    expand.title = "Expand chat";
-    expand.setAttribute("aria-label", "Expand chat");
+    // Expand stays visible in takeover as “restore left dock” (not floating minimize).
+    expand.hidden = dockMinimized;
+    expand.setAttribute("aria-pressed", takeover ? "true" : "false");
+    if (takeover) {
+      expand.title = "Restore left dock";
+      expand.setAttribute("aria-label", "Restore left dock");
+    } else {
+      expand.title = "Expand chat";
+      expand.setAttribute("aria-label", "Expand chat");
+    }
+    const expandIcon = expand.querySelector(".icon-expand") as HTMLElement | null;
+    const restoreIcon = expand.querySelector(".icon-restore-dock") as HTMLElement | null;
+    if (expandIcon) expandIcon.hidden = !!takeover;
+    if (restoreIcon) restoreIcon.hidden = !takeover;
   }
   const minimize = $("rune-minimize") as HTMLButtonElement | null;
-  if (minimize) minimize.hidden = dockMinimized;
+  if (minimize) {
+    minimize.hidden = dockMinimized;
+    minimize.title = "Minimize chat to the left edge";
+    minimize.setAttribute("aria-label", "Minimize chat to the left edge");
+  }
   const newChat = $("new-chat");
   if (newChat) newChat.hidden = !takeover || dockMinimized;
   const edge = $("rune-edge") as HTMLButtonElement | null;
@@ -481,6 +511,8 @@ function enterTakeover() {
   // Keep the existing thread visible when Expand opens over a conversation.
   takeoverChatting = threadHasMessages();
   document.body.classList.add("rune-takeover-active");
+  // Full-screen chat owns the view — clear stage highlight (do not leave Standards lit).
+  applyNav(null);
   applyDockWidth(dockWidthPct);
   syncExpandControl();
   setStatus("Chat with Rune");
@@ -551,9 +583,89 @@ const CHAT_ACTION_CARDS: { label: string; prompt: string; icon: string }[] = [
   },
 ];
 
+function clearThinkingTimers() {
+  if (thinkingTimer != null) {
+    window.clearTimeout(thinkingTimer);
+    thinkingTimer = null;
+  }
+  if (thinkingRotateTimer != null) {
+    window.clearInterval(thinkingRotateTimer);
+    thinkingRotateTimer = null;
+  }
+  if (thinkingTimeout != null) {
+    window.clearTimeout(thinkingTimeout);
+    thinkingTimeout = null;
+  }
+}
+
+function removeThinkingRow() {
+  document.querySelectorAll(".msg.is-thinking").forEach((row) => row.remove());
+}
+
+function finishThinking(opts?: { status?: string; pose?: PoseId }) {
+  clearThinkingTimers();
+  removeThinkingRow();
+  setPose(opts?.pose || "idle");
+  setStatus(opts?.status || (takeover ? "Chat with Rune" : "Ready."));
+}
+
+function startThinking() {
+  clearThinkingTimers();
+  removeThinkingRow();
+  thinkingToken += 1;
+  const token = thinkingToken;
+  const log = $("log");
+  if (!log) return;
+  const row = document.createElement("div");
+  row.className = "msg assistant is-thinking";
+  row.setAttribute("aria-live", "polite");
+  const avatar = document.createElement("img");
+  avatar.className = "msg-avatar";
+  avatar.src = "rune-mascot-dock.png";
+  avatar.width = 28;
+  avatar.height = 32;
+  avatar.alt = "";
+  row.appendChild(avatar);
+  const body = document.createElement("div");
+  body.className = "msg-body";
+  const bubble = document.createElement("div");
+  bubble.className = "bubble assistant thinking-bubble";
+  const spinner = document.createElement("span");
+  spinner.className = "thinking-spinner";
+  spinner.setAttribute("aria-hidden", "true");
+  const text = document.createElement("span");
+  text.className = "thinking-text";
+  let idx = 0;
+  text.textContent = THINKING_MESSAGES[0];
+  bubble.appendChild(spinner);
+  bubble.appendChild(text);
+  body.appendChild(bubble);
+  row.appendChild(body);
+  log.appendChild(row);
+  log.scrollTop = log.scrollHeight;
+  setPose("busy");
+  setStatus("Rune is thinking…");
+  if (!reduceMotion) {
+    thinkingRotateTimer = window.setInterval(() => {
+      if (token !== thinkingToken) return;
+      idx = (idx + 1) % THINKING_MESSAGES.length;
+      text.textContent = THINKING_MESSAGES[idx];
+    }, 1600);
+  }
+  thinkingTimeout = window.setTimeout(() => {
+    if (token !== thinkingToken) return;
+    finishThinking({ status: takeover ? "Chat with Rune" : "Ready." });
+    appendBubble(
+      "assistant",
+      "That turn took too long and timed out. Try again, or pick another starter — nothing was left mid-spell.",
+    );
+  }, THINKING_TIMEOUT_MS);
+}
+
 function appendBubble(role: "user" | "assistant", text: string, opts?: { actions?: boolean }) {
   const log = $("log");
   if (!log) return;
+  removeThinkingRow();
   const row = document.createElement("div");
   row.className = "msg " + role;
   if (role === "assistant") {
@@ -594,6 +706,8 @@ function appendBubble(role: "user" | "assistant", text: string, opts?: { actions
 function newChat() {
   const log = $("log");
   if (!log) return;
+  clearThinkingTimers();
+  thinkingToken += 1;
   const project = openProjects.find((p) => p.id === selectedProjectId) || null;
   log.replaceChildren();
   takeoverChatting = false;
@@ -624,6 +738,30 @@ function offlineStarterReply(text: string): string | null {
   return null;
 }
 
+function completeLocalChatReply(text: string, starter?: (typeof TAKEOVER_STARTERS)[number]) {
+  const token = thinkingToken;
+  thinkingTimer = window.setTimeout(() => {
+    if (token !== thinkingToken) return;
+    if (starter?.stage && isStage(starter.stage)) {
+      lastStageBeforeTakeover = starter.stage;
+      if (takeover) exitTakeover();
+      switchStage(starter.stage);
+    }
+    const starterReply = offlineStarterReply(text);
+    finishThinking();
+    appendBubble(
+      "assistant",
+      starterReply ||
+        "Scaffold reply (offline / demo). Try “highlight the SUM”, “rewrite to SUMX”, or “apply” on the Code stage.",
+    );
+  }, 450);
+}
+
+function hasLiveChatBridge(): boolean {
+  const bridge = (window as any).chatBridge;
+  return !!(bridge && typeof bridge.receive === "function");
+}
+
 function sendChatMessage(raw: string) {
   const text = String(raw || "").trim();
   if (!text) return;
@@ -634,54 +772,61 @@ function sendChatMessage(raw: string) {
     syncExpandControl();
   }
   appendBubble("user", text);
-  setPose("busy");
-  setStatus("Rune is thinking…");
+  startThinking();
 
   // Demo formula / exact apply intents win over New Calc bare-name binding.
   if (tryDemoFormulaChat(text)) {
-    window.setTimeout(() => setPose("idle"), 500);
+    const token = thinkingToken;
+    thinkingTimer = window.setTimeout(() => {
+      if (token !== thinkingToken) return;
+      finishThinking();
+    }, 500);
     return;
   }
 
   const starter = TAKEOVER_STARTERS.find((s) => s.prompt.toLowerCase() === text.toLowerCase());
   if (starter?.stage && isStage(starter.stage)) {
-    // Remember where Expand should return; soft-hand toward the related stage after reply.
     lastStageBeforeTakeover = starter.stage;
   }
 
   // Starters must not be swallowed as a New Calc name while drafting.
   if (!starter && tryBindNewCalcChat(text)) {
-    window.setTimeout(() => setPose("idle"), 500);
+    const token = thinkingToken;
+    thinkingTimer = window.setTimeout(() => {
+      if (token !== thinkingToken) return;
+      finishThinking();
+    }, 500);
     return;
   }
 
   const api = (window as any).pywebview && (window as any).pywebview.api;
-  if (api && typeof api.send === "function") {
-    Promise.resolve(api.send(text)).then(
-      (reply: any) => {
-        if (reply && reply.ok === false) {
-          appendBubble("assistant", "Not sent: " + (reply.reason || "refused"));
-          setPose("idle");
-          setStatus(takeover ? "Chat with Rune" : "Ready.");
-        }
-      },
-      () => {
-        setPose("idle");
-        setStatus(takeover ? "Chat with Rune" : "Ready.");
-      },
-    );
+  const liveBridge = hasLiveChatBridge();
+  // Workbench --demo has api.send but no chatBridge/Pusher — local completion avoids stuck thinking.
+  const useLocal =
+    demoMode || !api || typeof api.send !== "function" || !liveBridge || !!offlineStarterReply(text);
+
+  if (useLocal) {
+    completeLocalChatReply(text, starter);
     return;
   }
-  window.setTimeout(() => {
-    const starterReply = offlineStarterReply(text);
-    appendBubble(
-      "assistant",
-      starterReply ||
-        "Scaffold reply (offline page). Try “highlight the SUM”, “rewrite to SUMX”, or “apply” on the Code stage — or launch with python -m shell.workbench --demo.",
-    );
-    setPose("idle");
-    setStatus(takeover ? "Chat with Rune" : "Ready.");
-  }, 350);
+
+  const token = thinkingToken;
+  Promise.resolve(api.send(text)).then(
+    (reply: any) => {
+      if (token !== thinkingToken) return;
+      if (reply && reply.ok === false) {
+        finishThinking();
+        appendBubble("assistant", "Not sent: " + (reply.reason || "refused"));
+        return;
+      }
+      // Live path: AG-UI/Pusher should deliver content. Keep thinking until then / timeout.
+    },
+    () => {
+      if (token !== thinkingToken) return;
+      finishThinking();
+      appendBubble("assistant", "Send failed — try again.");
+    },
+  );
 }
 
 function normalizeProjects(raw: unknown): OpenProject[] {
@@ -865,6 +1010,8 @@ function launchSession(projectId?: string): boolean {
 
   const log = $("log");
   if (log) log.replaceChildren();
+  // One session file everywhere: composer + Code dock follow the launch pick.
+  syncConnectedFile({ refreshCode: true });
   // Owner-locked: Launch session opens full-size Rune chat (takeover), not Standards-first.
   // Expand hero carries the greeting; thread stays empty until a starter or typed send.
   enterTakeover();
@@ -889,6 +1036,7 @@ function markLoadReady() {
   discoverOpenProjects().then((projects) => {
     openProjects = projects;
     renderProjectList(openProjects);
+    if (!sessionActive) syncConnectedFile({ refreshCode: false });
   });
 }
 
@@ -1005,10 +1153,21 @@ function wireLocalChat() {
     const prompt = btn.getAttribute("data-suggestion") || "";
     if (prompt) sendChatMessage(prompt);
   });
-  $("composer-model")?.addEventListener("click", () => {
-    if (takeover) exitTakeover();
-    switchStage("model");
-  });
+  const context = $("composer-context") as HTMLSelectElement | null;
+  if (context) {
+    syncConnectedFile({ refreshCode: false });
+    context.addEventListener("change", () => {
+      const next = context.value;
+      if (!next || next === selectedProjectId) return;
+      selectedProjectId = next;
+      syncConnectedFile({ refreshCode: true });
+      const project = openProjects.find((p) => p.id === selectedProjectId);
+      setStatus(project ? "Connected · " + project.name : "Connected file updated");
+      document.dispatchEvent(
+        new CustomEvent("rune:connected-file", { detail: { projectId: selectedProjectId } }),
+      );
+    });
+  }
 }
 
 function isModelTable(value: string): value is ModelTableId {
@@ -1136,14 +1295,25 @@ function renderModelNodeFields() {
 
 function setModelNodeOpen(id: ModelTableId, open: boolean) {
   const node = document.getElementById("node-" + id);
-  const head = node?.querySelector(".model-node-head") as HTMLButtonElement | null;
+  const chevron = node?.querySelector(
+    '.model-node-chevron[data-table-expand="' + id + '"]',
+  ) as HTMLButtonElement | null;
   const list = document.getElementById("fields-" + id);
-  if (!node || !head || !list) return;
+  if (!node || !list) return;
   node.classList.toggle("is-open", open);
-  head.setAttribute("aria-expanded", open ? "true" : "false");
+  if (chevron) {
+    chevron.setAttribute("aria-expanded", open ? "true" : "false");
+    chevron.title = open ? "Collapse fields" : "Expand fields";
+    chevron.setAttribute(
+      "aria-label",
+      (open ? "Collapse " : "Expand ") + (MODEL_TABLES.find((t) => t.id === id)?.label || id) + " fields",
+    );
+  }
   list.hidden = !open;
   if (open) modelNodeOpen.add(id);
   else modelNodeOpen.delete(id);
+  // Keep edges aligned after height change without moving the node's origin.
+  window.requestAnimationFrame(() => drawModelEdges());
 }
 
 function toggleModelNodeOpen(id: ModelTableId) {
@@ -1218,17 +1388,12 @@ function wireModelFieldDrag() {
   });
 }
 
-function showRelationshipStrip(edge: ModelEdgeInfo) {
+function fillDetailsStrip(title: string, rows: [string, string][]) {
   const strip = $("model-rel-strip");
   const details = $("model-rel-details");
+  const titleEl = $("model-rel-strip-title");
   if (!strip || !details) return;
-  const rows: [string, string][] = [
-    ["From", tableLabel(edge.from) + "[" + edge.fromColumn + "]"],
-    ["To", tableLabel(edge.to) + "[" + edge.toColumn + "]"],
-    ["Cardinality", edge.cardinality],
-    ["Status", edge.active ? "Active" : "Inactive"],
-    ["Cross-filter", edge.crossFilter],
-  ];
+  if (titleEl) titleEl.textContent = title;
   details.innerHTML = rows
     .map(
       ([label, value]) =>
@@ -1238,6 +1403,33 @@ function showRelationshipStrip(edge: ModelEdgeInfo) {
   strip.hidden = false;
 }
 
+function showRelationshipStrip(edge: ModelEdgeInfo) {
+  fillDetailsStrip("Relationship", [
+    ["From", tableLabel(edge.from) + "[" + edge.fromColumn + "]"],
+    ["To", tableLabel(edge.to) + "[" + edge.toColumn + "]"],
+    ["Cardinality", edge.cardinality],
+    ["Status", edge.active ? "Active" : "Inactive"],
+    ["Cross-filter", edge.crossFilter],
+  ]);
+}
+
+function showTableDetailsStrip(id: ModelTableId) {
+  const table = MODEL_TABLES.find((t) => t.id === id);
+  if (!table) return;
+  const related = [...relatedTables(id)]
+    .filter((t) => t !== id)
+    .map((t) => tableLabel(t))
+    .join(", ") || "None";
+  const keys = table.fields.filter((f) => f.kind === "key").map((f) => f.name).join(", ") || "—";
+  fillDetailsStrip("Table", [
+    ["Name", table.label],
+    ["Kind", table.kind === "Fact" ? "Fact" : "Dimension"],
+    ["Fields", String(table.fields.length)],
+    ["Keys", keys],
+    ["Related", related],
+  ]);
+}
+
 function applyModelLayout(layout: ModelLayoutId) {
   modelLayout = layout;
   const positions = MODEL_LAYOUTS[layout];
@@ -1245,8 +1437,9 @@ function applyModelLayout(layout: ModelLayoutId) {
     const node = document.getElementById("node-" + table.id) as HTMLElement | null;
     const pos = positions[table.id];
     if (!node || !pos) return;
-    node.style.left = pos.x + "%";
-    node.style.top = pos.y + "%";
+    // Center % from layout → top-left origin so open/close does not jump the block.
+    node.style.left = "calc(" + pos.x + "% - " + MODEL_NODE_W / 2 + "px)";
+    node.style.top = "calc(" + pos.y + "% - " + MODEL_NODE_H / 2 + "px)";
   });
   drawModelEdges();
 }
@@ -1262,11 +1455,9 @@ function drawModelEdges() {
   svg.setAttribute("height", String(height));
 
   const centerOf = (id: ModelTableId) => {
-    const node = document.getElementById("node-" + id);
-    if (!node) return { x: 0, y: 0 };
-    const left = parseFloat(node.style.left) || 50;
-    const top = parseFloat(node.style.top) || 50;
-    return { x: (left / 100) * width, y: (top / 100) * height };
+    const pos = MODEL_LAYOUTS[modelLayout][id];
+    if (!pos) return { x: 0, y: 0 };
+    return { x: (pos.x / 100) * width, y: (pos.y / 100) * height };
   };
 
   const related = selectedModelTable ? relatedTables(selectedModelTable) : new Set<ModelTableId>();
@@ -1302,7 +1493,7 @@ function clearModelHighlights() {
 function selectModelTable(id: ModelTableId) {
   selectedModelTable = id;
   selectedModelEdge = null;
-  hideRelationshipStrip();
+  hideRelationshipPropose();
   const related = relatedTables(id);
 
   clearModelHighlights();
@@ -1315,6 +1506,7 @@ function selectModelTable(id: ModelTableId) {
     node.classList.toggle("is-selected", table === id);
     node.classList.toggle("is-related", table !== id && isModelTable(table) && related.has(table));
   });
+  showTableDetailsStrip(id);
   drawModelEdges();
   updateModelMinimap();
 }
@@ -1533,13 +1725,21 @@ function wireModelStage() {
     });
   });
 
-  document.querySelectorAll<HTMLButtonElement>(".model-node-head[data-table]").forEach((btn) => {
+  document.querySelectorAll<HTMLButtonElement>(".model-node-select[data-table]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       const table = btn.getAttribute("data-table") || "";
       if (!isModelTable(table)) return;
+      // Table click: highlight + relationships + bottom details — never expand fields.
       selectModelTable(table);
-      // Chevron / second click on the already-selected head toggles the field dropdown.
+    });
+  });
+  document.querySelectorAll<HTMLButtonElement>("[data-table-expand]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const table = btn.getAttribute("data-table-expand") || "";
+      if (!isModelTable(table)) return;
+      selectModelTable(table);
       toggleModelNodeOpen(table);
     });
   });
@@ -1582,6 +1782,10 @@ function wireModelStage() {
   viewport?.addEventListener(
     "wheel",
     (e) => {
+      const target = e.target as HTMLElement | null;
+      // Field-list wheel scrolls the list; zoom only over empty canvas / non-scrollable surface.
+      if (target?.closest(".model-node-fields")) return;
+      if (target?.closest(".model-minimap")) return;
       e.preventDefault();
       const rect = viewport.getBoundingClientRect();
       const vx = e.clientX - rect.left;
@@ -1621,12 +1825,19 @@ function wireModelStage() {
   let panLastY = 0;
   viewport?.addEventListener("pointerdown", (e) => {
     const target = e.target as HTMLElement | null;
-    if (target?.closest(".model-node") || target?.closest("[data-edge]")) return;
+    if (target?.closest(".model-node") || target?.closest("[data-edge]") || target?.closest(".model-minimap")) {
+      return;
+    }
     if (e.button !== 0 && e.button !== 1) return;
     panPointer = e.pointerId;
     panLastX = e.clientX;
     panLastY = e.clientY;
     viewport.classList.add("is-panning");
+    try {
+      window.getSelection()?.removeAllRanges();
+    } catch {
+      /* ignore */
+    }
     viewport.setPointerCapture(e.pointerId);
   });
   viewport?.addEventListener("pointermove", (e) => {
@@ -1637,6 +1848,11 @@ function wireModelStage() {
     panLastY = e.clientY;
     modelCameraFocused = true;
     applyModelCamera();
+    try {
+      window.getSelection()?.removeAllRanges();
+    } catch {
+      /* ignore */
+    }
   });
   const endPan = (e: PointerEvent) => {
     if (panPointer !== e.pointerId) return;
@@ -1686,70 +1902,240 @@ type CodeCalc = {
   ref: string;
 };
 
-/** Demo Contoso calculations for the Code stage dock. */
-const CODE_CALCS: CodeCalc[] = [
-  {
-    id: "sales-amount",
-    kind: "measure",
-    name: "Sales Amount",
-    formula: "Sales Amount =\nSUM ( 'Fact Sales'[Amount] )",
-    ref: "[Sales Amount]",
-  },
-  {
-    id: "cost-amount",
-    kind: "measure",
-    name: "Cost Amount",
-    formula: "Cost Amount =\nSUM ( 'Fact Sales'[Cost] )",
-    ref: "[Cost Amount]",
-  },
-  {
-    id: "margin-pct",
-    kind: "measure",
-    name: "Margin %",
-    formula: "Margin % =\nDIVIDE ( [Sales Amount] - [Cost Amount], [Sales Amount] )",
-    ref: "[Margin %]",
-  },
-  {
-    id: "order-count",
-    kind: "measure",
-    name: "Order Count",
-    formula: "Order Count =\nDISTINCTCOUNT ( 'Fact Sales'[OrderId] )",
-    ref: "[Order Count]",
-  },
-  {
-    id: "fact-margin",
-    kind: "column",
-    name: "Margin",
-    table: "Fact Sales",
-    formula: "Margin =\n'Fact Sales'[Amount] - 'Fact Sales'[Cost]",
-    ref: "'Fact Sales'[Margin]",
-  },
-  {
-    id: "dim-date-year",
-    kind: "column",
-    name: "Year",
-    table: "Dim Date",
-    formula: "Year =\nYEAR ( 'Dim Date'[Date] )",
-    ref: "'Dim Date'[Year]",
-  },
-  {
-    id: "dim-product-brand",
-    kind: "column",
-    name: "Brand",
-    table: "Dim Product",
-    formula: "Brand =\n'Dim Product'[BrandName]",
-    ref: "'Dim Product'[Brand]",
-  },
-];
+/** Demo calc catalogs keyed by connected launch project id. */
+const DEMO_CALCS_BY_PROJECT: Record<string, CodeCalc[]> = {
+  "contoso-sales": [
+    {
+      id: "sales-amount",
+      kind: "measure",
+      name: "Sales Amount",
+      formula: "Sales Amount =\nSUM ( 'Fact Sales'[Amount] )",
+      ref: "[Sales Amount]",
+    },
+    {
+      id: "cost-amount",
+      kind: "measure",
+      name: "Cost Amount",
+      formula: "Cost Amount =\nSUM ( 'Fact Sales'[Cost] )",
+      ref: "[Cost Amount]",
+    },
+    {
+      id: "gross-margin",
+      kind: "measure",
+      name: "Gross Margin",
+      formula: "Gross Margin =\n[Sales Amount] - [Cost Amount]",
+      ref: "[Gross Margin]",
+    },
+    {
+      id: "margin-pct",
+      kind: "measure",
+      name: "Margin %",
+      formula: "Margin % =\nDIVIDE ( [Gross Margin], [Sales Amount] )",
+      ref: "[Margin %]",
+    },
+    {
+      id: "order-count",
+      kind: "measure",
+      name: "Order Count",
+      formula: "Order Count =\nDISTINCTCOUNT ( 'Fact Sales'[OrderId] )",
+      ref: "[Order Count]",
+    },
+    {
+      id: "returns",
+      kind: "measure",
+      name: "Returns",
+      formula: "Returns =\nCALCULATE ( SUM ( 'Fact Sales'[Amount] ), 'Fact Sales'[Amount] < 0 )",
+      ref: "[Returns]",
+    },
+    {
+      id: "quantity-sold",
+      kind: "measure",
+      name: "Quantity Sold",
+      formula: "Quantity Sold =\nSUM ( 'Fact Sales'[Quantity] )",
+      ref: "[Quantity Sold]",
+    },
+    {
+      id: "discount-total",
+      kind: "measure",
+      name: "Discount Total",
+      formula: "Discount Total =\nSUM ( 'Fact Sales'[DiscountAmount] )",
+      ref: "[Discount Total]",
+    },
+    {
+      id: "avg-unit-price",
+      kind: "measure",
+      name: "Average Unit Price",
+      formula: "Average Unit Price =\nAVERAGE ( 'Fact Sales'[UnitPrice] )",
+      ref: "[Average Unit Price]",
+    },
+    {
+      id: "customer-count",
+      kind: "measure",
+      name: "Customer Count",
+      formula: "Customer Count =\nDISTINCTCOUNT ( 'Fact Sales'[CustomerKey] )",
+      ref: "[Customer Count]",
+    },
+    {
+      id: "sales-ytd",
+      kind: "measure",
+      name: "Sales YTD",
+      formula:
+        "Sales YTD =\nTOTALYTD ( [Sales Amount], 'Dim Date'[Date] )",
+      ref: "[Sales YTD]",
+    },
+    {
+      id: "prior-year-sales",
+      kind: "measure",
+      name: "Prior Year Sales",
+      formula:
+        "Prior Year Sales =\nCALCULATE ( [Sales Amount], SAMEPERIODLASTYEAR ( 'Dim Date'[Date] ) )",
+      ref: "[Prior Year Sales]",
+    },
+    {
+      id: "fact-margin",
+      kind: "column",
+      name: "Margin",
+      table: "Fact Sales",
+      formula: "Margin =\n'Fact Sales'[Amount] - 'Fact Sales'[Cost]",
+      ref: "'Fact Sales'[Margin]",
+    },
+    {
+      id: "fact-line-total",
+      kind: "column",
+      name: "Line Total",
+      table: "Fact Sales",
+      formula: "Line Total =\n'Fact Sales'[Quantity] * 'Fact Sales'[UnitPrice]",
+      ref: "'Fact Sales'[Line Total]",
+    },
+    {
+      id: "dim-date-year",
+      kind: "column",
+      name: "Year",
+      table: "Dim Date",
+      formula: "Year =\nYEAR ( 'Dim Date'[Date] )",
+      ref: "'Dim Date'[Year]",
+    },
+    {
+      id: "dim-date-quarter",
+      kind: "column",
+      name: "Quarter Label",
+      table: "Dim Date",
+      formula: "Quarter Label =\n\"Q\" & 'Dim Date'[Quarter]",
+      ref: "'Dim Date'[Quarter Label]",
+    },
+    {
+      id: "dim-product-brand",
+      kind: "column",
+      name: "Brand",
+      table: "Dim Product",
+      formula: "Brand =\n'Dim Product'[Brand]",
+      ref: "'Dim Product'[Brand]",
+    },
+    {
+      id: "dim-product-category-path",
+      kind: "column",
+      name: "Category Path",
+      table: "Dim Product",
+      formula:
+        "Category Path =\n'Dim Product'[Category] & \" > \" & 'Dim Product'[Subcategory]",
+      ref: "'Dim Product'[Category Path]",
+    },
+  ],
+  "throwaway-model": [
+    {
+      id: "throwaway-test-value",
+      kind: "measure",
+      name: "Test Value 2",
+      formula: "Test Value 2 =\n7",
+      ref: "[Test Value 2]",
+    },
+    {
+      id: "throwaway-row-count",
+      kind: "measure",
+      name: "Row Count",
+      formula: "Row Count =\nCOUNTROWS ( Fact )",
+      ref: "[Row Count]",
+    },
+    {
+      id: "throwaway-fact-flag",
+      kind: "column",
+      name: "Is Active",
+      table: "Fact",
+      formula: "Is Active =\nTRUE ()",
+      ref: "Fact[Is Active]",
+    },
+  ],
+};
+
+function activeCodeCalcs(): CodeCalc[] {
+  const id = selectedProjectId || "contoso-sales";
+  if (!DEMO_CALCS_BY_PROJECT[id]) DEMO_CALCS_BY_PROJECT[id] = [];
+  return DEMO_CALCS_BY_PROJECT[id];
+}
+
+/** Keep launch pick, composer select, and stage docks on one session file. */
+function syncConnectedFile(opts?: { refreshCode?: boolean }) {
+  const select = $("composer-context") as HTMLSelectElement | null;
+  if (select) {
+    const projects = openProjects.length ? openProjects : DEMO_OPEN_PROJECTS;
+    const ids = new Set(projects.map((p) => p.id));
+    if (!selectedProjectId || !ids.has(selectedProjectId)) {
+      selectedProjectId = projects[0]?.id || null;
+    }
+    select.replaceChildren();
+    for (const project of projects) {
+      const opt = document.createElement("option");
+      opt.value = project.id;
+      opt.textContent = project.name;
+      select.appendChild(opt);
+    }
+    if (selectedProjectId) select.value = selectedProjectId;
+  }
+  syncExpandControl();
+  if (opts?.refreshCode !== false) refreshCodeForConnectedFile();
+}
+
+function refreshCodeForConnectedFile() {
+  const calcs = activeCodeCalcs();
+  if (!openCodeCalcId || !calcs.some((c) => c.id === openCodeCalcId)) {
+    openCodeCalcId = calcs[0]?.id || null;
+  }
+  renderCodeCalcs();
+  if (openCodeCalcId) openCodeCalc(openCodeCalcId);
+  else {
+    updateCodeCalcTitle("New calculation");
+    updateCodeCalcKind(null);
+    renderCalcContext(null);
+    renderInspectDocs(null);
+    updateCodeResultStubs(null);
+    setCodeDraftValue("", true);
+  }
+  const search = $("code-calc-search") as HTMLInputElement | null;
+  if (search) filterCodeCalcs(search.value);
+}
 
 const CODE_RESULT_STUBS: Record<string, { prev: string; curr: string }> = {
   "sales-amount": { prev: "$1,248,310", curr: "$1,248,310" },
   "cost-amount": { prev: "$812,044", curr: "$812,044" },
+  "gross-margin": { prev: "$436,266", curr: "$436,266" },
   "margin-pct": { prev: "34.9%", curr: "34.9%" },
   "order-count": { prev: "18,442", curr: "18,442" },
+  returns: { prev: "-$12,480", curr: "-$12,480" },
+  "quantity-sold": { prev: "94,210", curr: "94,210" },
+  "discount-total": { prev: "$38,902", curr: "$38,902" },
+  "avg-unit-price": { prev: "$42.18", curr: "$42.18" },
+  "customer-count": { prev: "6,104", curr: "6,104" },
+  "sales-ytd": { prev: "$418,220", curr: "$418,220" },
+  "prior-year-sales": { prev: "$1,102,880", curr: "$1,102,880" },
   "fact-margin": { prev: "$42.15", curr: "$42.15" },
+  "fact-line-total": { prev: "$126.45", curr: "$126.45" },
   "dim-date-year": { prev: "2024", curr: "2024" },
+  "dim-date-quarter": { prev: "Q3", curr: "Q3" },
   "dim-product-brand": { prev: "Contoso", curr: "Contoso" },
+  "dim-product-category-path": { prev: "Computers > Laptops", curr: "Computers > Laptops" },
+  "throwaway-test-value": { prev: "7", curr: "7" },
+  "throwaway-row-count": { prev: "120", curr: "120" },
+  "throwaway-fact-flag": { prev: "TRUE", curr: "TRUE" },
 };
 
 type StandardsTone = "good" | "warning" | "bad";
@@ -2045,7 +2431,7 @@ function runFormulaTool(tool: FormulaToolId) {
   if (tool === "compare") {
     const baseline =
       codeCompareBaseline ||
-      CODE_CALCS.find((c) => c.id === openCodeCalcId)?.formula ||
+      activeCodeCalcs().find((c) => c.id === openCodeCalcId)?.formula ||
       formula;
     renderCompareDiff(baseline, formula);
     selectCodeDockTab("compare");
@@ -2881,7 +3267,7 @@ function markOpenCalcRow(id: string | null) {
 }
 
 function openCodeCalc(id: string) {
-  const calc = CODE_CALCS.find((c) => c.id === id);
+  const calc = activeCodeCalcs().find((c) => c.id === id);
   const draft = $("code-draft") as HTMLTextAreaElement | null;
   if (!calc || !draft) return;
   draftingNewCalc = false;
@@ -2902,7 +3288,7 @@ function openCodeCalc(id: string) {
 }
 
 function refCodeCalc(id: string) {
-  const calc = CODE_CALCS.find((c) => c.id === id);
+  const calc = activeCodeCalcs().find((c) => c.id === id);
   const draft = $("code-draft") as HTMLTextAreaElement | null;
   if (!calc || !draft) return;
   insertAtCursor(draft, calc.ref);
@@ -2978,19 +3364,20 @@ function applyCodeCalc(): boolean {
       formula: boundFormula,
       ref: kind === "measure" ? "[" + name + "]" : "'" + (table || "Fact Sales") + "'[" + name + "]",
     };
-    CODE_CALCS.push(calc);
+    activeCodeCalcs().push(calc);
     CODE_RESULT_STUBS[id] = { prev: "—", curr: "—" };
     draftingNewCalc = false;
     pendingNewCalcMeta = {};
     newCalcAwait = "ready";
     renderCodeCalcs();
     openCodeCalc(id);
-    appendBubble("assistant", "Applied — created " + calcDisplayName(calc) + " in the Contoso demo list.");
+    const projectName = openProjects.find((p) => p.id === selectedProjectId)?.name || "session";
+    appendBubble("assistant", "Applied — created " + calcDisplayName(calc) + " in " + projectName + ".");
     setStatus("Applied new calc");
     return true;
   }
 
-  const calc = CODE_CALCS.find((c) => c.id === openCodeCalcId);
+  const calc = activeCodeCalcs().find((c) => c.id === openCodeCalcId);
   if (!calc) return false;
   calc.formula = formula;
   const named = parseFormulaName(formula);
@@ -3026,7 +3413,7 @@ function filterCodeCalcs(query: string) {
 function renderCodeCalcs() {
   const list = $("code-calc-list");
   if (!list) return;
-  list.innerHTML = CODE_CALCS.map((calc) => {
+  list.innerHTML = activeCodeCalcs().map((calc) => {
     const kindLabel =
       calc.kind === "measure"
         ? "Measure"
@@ -3071,7 +3458,7 @@ function wireCodeStage() {
     captureCompareBaseline(draft.value);
     refreshCodeStandards(draft.value);
     updateCodeResultStubs(openCodeCalcId);
-    const initial = CODE_CALCS.find((c) => c.id === openCodeCalcId);
+    const initial = activeCodeCalcs().find((c) => c.id === openCodeCalcId);
     updateCodeCalcTitle(initial ? calcDisplayName(initial) : "New calculation");
     updateCodeCalcKind(initial ? initial.kind : null);
     renderCalcContext(initial || null);
@@ -3287,7 +3674,10 @@ function wireChrome() {
     });
   });
 
-  $("rune-expand")?.addEventListener("click", () => enterTakeover());
+  $("rune-expand")?.addEventListener("click", () => {
+    if (takeover) exitTakeover();
+    else enterTakeover();
+  });
   $("rune-minimize")?.addEventListener("click", () => minimizeDock());
   $("rune-edge")?.addEventListener("click", () => restoreDock());
   $("new-chat")?.addEventListener("click", newChat);
@@ -3401,6 +3791,7 @@ const workbench = {
   isSplashVisible: () => splashVisible,
   getSelectedProject: () => openProjects.find((p) => p.id === selectedProjectId) || null,
   getOpenProjects: () => openProjects.slice(),
+  syncConnectedFile,
   switchStage: (id: string) => (isStage(id) ? switchStage(id) : false),
   proposeStage: (id: string, reason?: string) => (isStage(id) ? proposeStage(id, reason) : false),
   enterTakeover,
@@ -3461,6 +3852,12 @@ const workbench = {
       splashThresholdMs = settings.splashThresholdMs;
     }
 
+    if (typeof settings.demo === "boolean") {
+      demoMode = settings.demo;
+    } else if (settings.demo !== false) {
+      demoMode = true;
+    }
+
     if (Array.isArray(settings.openProjects) && settings.openProjects.length) {
       openProjects = normalizeProjects(settings.openProjects);
       discoverySource = "config";
@@ -3468,6 +3865,7 @@ const workbench = {
       openProjects = DEMO_OPEN_PROJECTS.slice();
       discoverySource = "demo";
     }
+    syncConnectedFile({ refreshCode: false });
 
     const finishReady = () => {
       if (settings.auto || settings.skipLaunch) {

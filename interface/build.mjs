@@ -96,6 +96,10 @@ await esbuild.build({
 copyFileSync(join(here, "editor/src/meters.ts"), join(workbenchOut, "meters.js"));
 copyFileSync(join(here, "shared/tokens.css"), join(workbenchOut, "tokens.css"));
 copyFileSync(join(here, "shared/rune-mark.svg"), join(workbenchOut, "rune-mark.svg"));
+copyFileSync(
+  join(here, "shared/rune-logo-r-polished.png"),
+  join(workbenchOut, "rune-logo-r-polished.png"),
+);
 copyFileSync(join(here, "shared/rune-mascot-greet.png"), join(workbenchOut, "rune-mascot-greet.png"));
 copyFileSync(join(here, "shared/rune-mascot-dock.png"), join(workbenchOut, "rune-mascot-dock.png"));
 copyFileSync(join(here, "shared/rune-mascot-full.png"), join(workbenchOut, "rune-mascot-full.png"));
