@@ -7,7 +7,7 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Suite | What it proves | Where | Needs | Latest result |
 |---|---|---|---|---|
 | CI (T-05) | The three repo checks, the core offline suite, the window-shell offline suite, and the shell offline suite on every push and pull request | [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) | GitHub Actions | Extended 2026-11-29 for T-31 shell tests |
-| App shell, offline | The product window's Pusher, expose surface (including `undo`), page addresses (no `?`/`#`), demo Session, durable data root wiring, Power BI backend switch (Contoso fake vs Microsoft pinned-server wiring), editor metadata reads, CSP on product pages, non-navigating markdown links, workbench launch entry, and the file:// navigation allowlist | [`shell/tests`](../../shell/tests/) | [`shell/requirements.txt`](../../shell/requirements.txt); Node for the markdown safety script | 43 of 43 on Linux (2026-12-01) |
+| App shell, offline | The product window's Pusher, expose surface (including `undo`, `history_load` / `history_save`), page addresses (no `?`/`#`), demo Session, durable data root wiring, Power BI backend switch (Contoso fake vs Microsoft pinned-server wiring), editor metadata reads, CSP on product pages, non-navigating markdown links, workbench launch entry, and the file:// navigation allowlist | [`shell/tests`](../../shell/tests/) | [`shell/requirements.txt`](../../shell/requirements.txt); Node for the markdown safety script | 44 of 44 on Linux (2026-12-02) |
 | Config contract | Endpoint profiles and policies match our schemas; bad configs, including every way to add a fallback, are rejected | [`tools/validate_config.py`](../../tools/validate_config.py) | `jsonschema` | 30 of 30 (2026-11-27) |
 | Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
@@ -221,6 +221,10 @@ T-30: durable pre-change records, 50-per-file eviction, fail-closed writes.
 
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
+| `test_sanitize_file_key_rejects_path_traversal` | History file keys cannot escape the history folder | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), row 79 | Pass |
+| `test_history_store_round_trip_and_isolation` | Change Log JSON loads per file key and stays isolated | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), row 79 | Pass |
+| `test_history_store_caps_at_max_per_file` | Oldest History rows drop when over the per-file cap | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), row 79 | Pass |
+| `test_history_store_default_cap_matches_constant` | Default History cap is `MAX_HISTORY_PER_FILE` (200) | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), row 79 | Pass |
 | `test_snapshot_store_round_trip_and_wrong_file_key` | A record loads for its file key and refuses another | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
 | `test_snapshot_eviction_at_fifty_per_file` | Oldest records are removed once a file exceeds 50 | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
 | `test_eviction_prefers_informational_undo_over_undoable_history` | Informational undo snapshots are evicted before user-undoable history | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), B-11 | Pass |
@@ -360,9 +364,10 @@ The window talks to the core in AG-UI events (T-04), so these prove the approval
 |---|---|---|---|
 | `test_shell_page_bridge_with_an_object_lets_a_crafted_call_reach_the_ledger` | Positive control (R-16): a `js_api` object holding the app lets a crafted call approve with no click | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 | `test_shell_chat_page_address_has_no_query_or_fragment` | Product chat `file://` addresses have no `?` or `#`; settings go through the bridge (B-03) | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
-| `test_shell_page_bridge_with_exposed_functions_reaches_nothing_else` | Chat expose is exactly ready/ping/send/respond/undo/mark/finish; crafted paths reach nothing; `ping` still answers | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
+| `test_shell_page_bridge_with_exposed_functions_reaches_nothing_else` | Chat expose is exactly ready/ping/send/respond/undo/history_load/history_save/mark/finish; crafted paths reach nothing; `ping` still answers | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 | `test_shell_undo_expose_refuses_unknown_change` | After Session start, exposed `undo` refuses an unknown `change_id` with a plain reason (no app object) | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), row 36 | Pass |
 | `test_shell_build_session_wires_durable_data_root` | `build_session` passes `--data-root` / `--file-key` into Session and wires `mcp` for undo | Desktop confirmation prep, row 51 | Pass |
+| `test_shell_history_load_save_round_trip` | Exposed `history_load` / `history_save` persist Change Log JSON under `{data_root}/history/{file_key}/` | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), row 79 | Pass |
 | `test_shell_editor_page_address_has_no_query_or_fragment` | Product editor addresses have no `?` or `#` (B-03) | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
 | `test_shell_editor_page_functions_reach_nothing_else` | Editor expose surface is exactly ready/ping/mark/refresh/finish; crafted calls reach nothing | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 

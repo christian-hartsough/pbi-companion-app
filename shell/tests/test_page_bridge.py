@@ -25,7 +25,9 @@ from shell.reporter import Reporter
 
 WRITE = {"operation": "create", "name": "Probe"}
 
-CHAT_EXPOSE = {"ready", "ping", "send", "respond", "undo", "mark", "finish"}
+CHAT_EXPOSE = {
+    "ready", "ping", "send", "respond", "undo", "history_load", "history_save", "mark", "finish",
+}
 
 
 class StandInWindow(SimpleNamespace):
@@ -107,6 +109,44 @@ def test_shell_build_session_wires_durable_data_root(tmp_path: Path):
         assert session.gov.snapshot_store is not None
         assert session.gov.audit.root == tmp_path / "appdata"
         assert session.mcp is not None
+    finally:
+        session.close()
+
+
+def test_shell_history_load_save_round_trip(tmp_path: Path):
+    opts = parse_args(["--demo", "--data-root", str(tmp_path / "appdata"), "--file-key", "contoso-demo",
+                       "--words", "5", "--rate", "1000"])
+    session = build_session(opts)
+    app = ChatApp(session, Reporter(None))
+    try:
+        functions = {f.__name__: f for f in page_functions(app)}
+        empty = functions["history_load"]("contoso-sales")
+        assert empty["ok"] is True and empty["empty"] is True and empty["changes"] == []
+        assert "history/contoso-sales/ledger.json" in empty["path"].replace("\\", "/")
+
+        change = {
+            "id": "chg-live-1",
+            "objectKey": "measure:sales-amount",
+            "title": "Sales Amount",
+            "description": "Updated calculation logic",
+            "kind": "measure",
+            "source": "manual",
+            "sourceLabel": "Manual",
+            "status": "modified",
+            "version": 1,
+            "at": "2026-12-02T10:00:00-05:00",
+            "author": "You",
+            "changes": {"diff": "+ x", "properties": []},
+            "impact": {"dependsOn": [], "affected": []},
+            "validation": {"tests": "—", "standards": "—"},
+            "detailsExtra": {},
+        }
+        saved = functions["history_save"]("contoso-sales", [change])
+        assert saved["ok"] is True and saved["count"] == 1
+        loaded = functions["history_load"]("contoso-sales")
+        assert loaded["empty"] is False and loaded["changes"][0]["id"] == "chg-live-1"
+        other = functions["history_load"]("other-file")
+        assert other["empty"] is True
     finally:
         session.close()
 

@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 3, interface MVP (phase 2 exited; minimum Desktop product path confirmed) ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-12-02 (T-37 History stage Change Log)
+- **Last updated:** 2026-12-02 (T-38 History live ledger)
 
 ## How to use this board
 
@@ -34,6 +34,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | T-35 | Rune launch entry: ≥5s hover splash; greeting with Tutorial stub + open PBIP list; Launch session → workbench; demo open-project stand-ins + `list_open_projects` hook | P1 | Done | | [Session](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 60 |
 | T-36 | Enforce Arcane CSS tokens: `tools/check_css_tokens.py` fails raw hex/rgb/hsl outside `interface/shared/tokens.css` unless allowlisted; History stage phone screenshots | P1 | Done | Stack after #23 | [Session](docs/brainstorm/sessions/2026-12-02-t36-css-token-check.md), row 76 |
 | T-37 | History stage: Contoso Change Log, offline inspector tabs (Changes/Impact/Validation/Details), object versions; Code inspect History uses same ledger | P1 | Done | Stack after #24 | [Session](docs/brainstorm/sessions/2026-12-02-t37-history-stage.md), row 77 |
+| T-38 | History live ledger: record Apply/toolbelt/undo-bridge with sources; durable `{data_root}/history/{file_key}/ledger.json` (cap 200); Contoso seed only when empty | P1 | Done | Stack after #25 | [Session](docs/brainstorm/sessions/2026-12-02-t38-history-live-ledger.md), row 79 |
 | T-03 | Tag every feature in the feature list as v1, later or cut | P1 | Todo | | [Feature list](docs/feature-list.md) |
 | T-26 | Accessibility of the interface: keyboard and screen reader use of the chat page, the approval cards and the DAX editor. First an automated scan in the headless check (axe-core 4.14.0, dev-only, MPL-2.0), then a pass with Windows Narrator. Not part of the D-22 comparison: the approval card is our own component on either page | P2 | Todo | Your go-ahead to add axe-core as a dev-only dependency | [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md) |
 | T-16 | Vet keyless enterprise sign-in end to end: Entra ID through the Windows broker (MSAL) to a real Claude deployment in Microsoft Foundry, with the endpoint locked by machine policy | P2 | Later: enterprise | An Azure tenant with a Foundry Claude deployment, and admin rights for the app registration | [Brief §6.1](docs/enterprise/enterprise-readiness-brief.md#61-who-holds-the-keys) |
@@ -93,6 +94,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-12-01 | **T-35 (Expand takeover):** centered Rune + starter prompts; minimized float at 50% opacity | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 66 |
 | 2026-12-02 | **T-36:** CSS token gate (`check_css_tokens.py` + allowlist); workbench literals moved to `--rune-*`; History stage phone screenshots | [Session note](docs/brainstorm/sessions/2026-12-02-t36-css-token-check.md), row 76 |
 | 2026-12-02 | **T-37:** History stage Change Log + offline inspector tabs + object versions (Contoso ledger) | [Session note](docs/brainstorm/sessions/2026-12-02-t37-history-stage.md), row 77 |
+| 2026-12-02 | **T-38:** History live ledger + durable per-file store under data root (cap 200) | [Session note](docs/brainstorm/sessions/2026-12-02-t38-history-live-ledger.md), row 79 |
 
 ## 2. Decisions waiting
 
@@ -196,6 +198,7 @@ When `core/` changed, also `cd core && python -m pytest`.
 
 ## 6. Session notes
 
+- [2026-12-02: T-38 History live ledger](docs/brainstorm/sessions/2026-12-02-t38-history-live-ledger.md)
 - [2026-12-02: T-37 History stage](docs/brainstorm/sessions/2026-12-02-t37-history-stage.md)
 - [2026-12-02: T-36 CSS token gate + History previews](docs/brainstorm/sessions/2026-12-02-t36-css-token-check.md)
 - [2026-11-30: Windows Desktop product confirmation](docs/brainstorm/sessions/2026-11-30-windows-desktop-confirmation.md)
