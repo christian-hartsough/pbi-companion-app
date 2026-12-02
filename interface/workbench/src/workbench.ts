@@ -6,6 +6,7 @@ import { SESSION_OPENER } from "./session-opener.generated";
 import {
   DEMO_HISTORY_CHANGES,
   DEMO_OBJECT_VERSIONS,
+  changesForObject,
   filterChanges,
   findChange,
   formatHistoryShortDate,
@@ -2988,8 +2989,6 @@ let historySearchQuery = "";
 let selectedHistoryChangeId: string | null = null;
 let historyInspectorTab: "changes" | "impact" | "validation" | "details" = "changes";
 let codeHistObjectKey = "measure:sales-amount";
-let codeHistSelectedChangeId: string | null = "chg-sales-v3";
-let codeHistTab: "changes" | "impact" | "validation" | "details" = "changes";
 
 function escapeHtml(value: string): string {
   return value
@@ -3152,42 +3151,47 @@ function selectHistoryInspectorTab(tab: "changes" | "impact" | "validation" | "d
   }
 }
 
+/** Deep-link from Code inspect History into the full History stage. */
+function openHistoryStageForChange(changeId: string | null) {
+  const fallback =
+    changesForObject(codeHistObjectKey)[0]?.id || DEMO_HISTORY_CHANGES[0]?.id || null;
+  const id = changeId && findChange(changeId) ? changeId : fallback;
+  if (id) selectHistoryChange(id);
+  if (takeover) exitTakeover();
+  switchStage("history");
+  setStatus(id ? `History · ${id}` : "Stage: History");
+  return id;
+}
+
 function renderCodeInspectHistory() {
   const list = $("inspect-history-list");
   const lead = $("inspect-history-lead");
-  const detail = $("inspect-history-detail");
-  const body = $("inspect-history-tab-body");
   if (!list) return;
   const versions = DEMO_OBJECT_VERSIONS[codeHistObjectKey] || [];
   if (lead) {
     lead.textContent =
-      "Sales Amount · object versions · Contoso demo ledger (offline, no API)";
+      "Sales Amount · versions preview · open a revision in the History stage";
   }
   list.innerHTML = versions
     .map((v) => {
       const changeId = v.changeId || "";
-      const selected = changeId && changeId === codeHistSelectedChangeId;
-      const currentBtn = v.current
-        ? `<button type="button" class="inspect-history-revert" disabled>Current</button>`
-        : `<button type="button" class="inspect-history-revert" data-history-select="${escapeHtml(changeId || "v" + v.version)}">${changeId ? "Inspect" : "Checkpoint"}</button>`;
+      const openId = changeId || changesForObject(codeHistObjectKey)[0]?.id || "";
+      const badge = v.current
+        ? `<span class="history-current-badge">Current</span>`
+        : v.checkpoint
+          ? `<span class="inspect-history-chip">Checkpoint</span>`
+          : "";
       return (
-        `<li class="inspect-history-item${selected ? " is-selected" : ""}">` +
+        `<li class="inspect-history-item">` +
         `<div class="inspect-history-node" aria-hidden="true"></div>` +
         `<div class="inspect-history-body">` +
-        `<strong>v${v.version} — ${escapeHtml(v.title)}</strong>` +
+        `<strong>v${v.version} — ${escapeHtml(v.title)}${badge}</strong>` +
         `<p class="muted">${escapeHtml(formatHistoryShortDate(v.at))} · ${escapeHtml(v.sourceLabel)} · ${escapeHtml(v.kindLabel)}</p>` +
-        currentBtn +
+        `<button type="button" class="inspect-history-open-row" data-open-history="${escapeHtml(openId)}">Open in History</button>` +
         `</div></li>`
       );
     })
     .join("");
-  const change = codeHistSelectedChangeId ? findChange(codeHistSelectedChangeId) : undefined;
-  if (detail) detail.hidden = !change;
-  if (body && change) body.innerHTML = renderInspectorPayload(change, codeHistTab);
-  document.querySelectorAll<HTMLButtonElement>("[data-code-hist-tab]").forEach((btn) => {
-    const id = btn.getAttribute("data-code-hist-tab");
-    btn.setAttribute("aria-selected", id === codeHistTab ? "true" : "false");
-  });
 }
 
 function resetHistoryStageUi() {
@@ -3252,33 +3256,11 @@ function wireHistoryStage() {
 
   $("inspect-history-list")?.addEventListener("click", (e) => {
     const btn = (e.target as HTMLElement | null)?.closest(
-      "[data-history-select],[data-history-revert]",
+      "[data-open-history]",
     ) as HTMLButtonElement | null;
-    if (!btn || btn.disabled) return;
-    const id = btn.getAttribute("data-history-select") || btn.getAttribute("data-history-revert") || "";
-    if (id.startsWith("chg-")) {
-      codeHistSelectedChangeId = id;
-      renderCodeInspectHistory();
-      setStatus("Inspecting " + id + " (offline ledger)");
-      return;
-    }
-    setStatus("Revert stub — would restore " + id + " (demo)");
-    appendBubble(
-      "assistant",
-      "History revert is a stub — " +
-        id +
-        " would restore that formula draft. Open the History stage for the full audit timeline.",
-    );
-  });
-
-  document.querySelectorAll<HTMLButtonElement>("[data-code-hist-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const tab = btn.getAttribute("data-code-hist-tab");
-      if (tab === "changes" || tab === "impact" || tab === "validation" || tab === "details") {
-        codeHistTab = tab;
-        renderCodeInspectHistory();
-      }
-    });
+    if (!btn) return;
+    const id = btn.getAttribute("data-open-history") || "";
+    openHistoryStageForChange(id || null);
   });
 }
 
@@ -3883,9 +3865,7 @@ function wireCodeStage() {
 
   wireHistoryStage();
   $("inspect-open-history-stage")?.addEventListener("click", () => {
-    if (takeover) exitTakeover();
-    switchStage("history");
-    setStatus("Stage: History");
+    openHistoryStageForChange(changesForObject(codeHistObjectKey)[0]?.id || null);
   });
 
   const search = $("code-calc-search") as HTMLInputElement | null;
@@ -4168,6 +4148,7 @@ const workbench = {
     selectHistoryChange(id);
     return !!findChange(id);
   },
+  openHistoryStageForChange: (id: string | null) => openHistoryStageForChange(id),
   getHistoryChanges: () => DEMO_HISTORY_CHANGES.slice(),
   applyTheme,
   switchStage: (id: string) => (isStage(id) ? switchStage(id) : false),
