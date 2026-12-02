@@ -473,58 +473,59 @@ body.rune-takeover-active .dock-resize {
 }
 .dock-head {
   display: flex;
+  flex-flow: row nowrap;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 6px;
+  padding: 6px 8px;
   border: none;
   border-bottom: none;
   background: transparent;
   flex-shrink: 0;
+  min-width: 0;
+  overflow: visible;
 }
 .dock-mascot {
-  width: 56px;
+  width: 32px;
   height: auto;
-  flex-shrink: 0;
+  flex: 0 0 auto;
   display: block;
-}
-.dock-presence {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  min-width: 0;
-  flex: 0 1 auto;
-}
-.dock-sub {
-  font-size: 12px;
-  margin: 0;
 }
 .dock-actions {
   display: flex;
+  flex-flow: row nowrap;
   align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-left: auto;
-  min-width: 0;
+  justify-content: flex-start;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: none;
+  white-space: nowrap;
 }
-.dock-actions > button,
-.dock-menu-wrap > button {
-  font: inherit;
-  font-size: 12px;
-  padding: 5px 10px;
+.dock-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  padding: 0;
   border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius-sm);
   background: var(--rune-panel);
-  color: var(--rune-ink);
+  color: var(--rune-ink-muted);
   cursor: pointer;
-  flex-shrink: 0;
+  flex: 0 0 26px;
 }
-.dock-actions > button:hover,
-.dock-menu-wrap > button:hover,
-.dock-actions > button[aria-expanded="true"],
-.dock-menu-wrap > button[aria-expanded="true"] {
+.dock-icon-btn svg {
+  display: block;
+}
+.dock-icon-btn:hover,
+.dock-icon-btn[aria-expanded="true"],
+.dock-icon-btn[aria-pressed="true"] {
+  color: var(--rune-ink);
   border-color: var(--rune-accent);
+  background: var(--rune-accent-soft);
 }
 .dock-actions #new-chat[hidden],
 .dock-actions #rune-expand[hidden],
@@ -533,11 +534,20 @@ body.rune-takeover-active .dock-resize {
 }
 .dock-menu-wrap {
   position: relative;
+  flex: 0 0 auto;
+  display: block;
+  width: 26px;
+  height: 26px;
+}
+.dock-menu-wrap > .dock-icon-btn {
+  position: absolute;
+  inset: 0;
 }
 .dock-menu {
   position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
+  top: calc(100% + 4px);
+  left: 0;
+  right: auto;
   z-index: 60;
   min-width: 220px;
   max-width: min(280px, 70vw);
@@ -669,14 +679,16 @@ body.rune-takeover-active .stage-host {
   pointer-events: none;
   display: none;
 }
-body.rune-takeover-active .dock-mascot,
-body.rune-takeover-active .dock-presence {
+body.rune-takeover-active .dock-mascot {
   display: none;
+}
+body.rune-takeover-active .dock-actions {
+  margin-left: auto;
 }
 body.rune-takeover-active #rune-expand {
   border-color: var(--rune-accent);
   background: var(--rune-accent-soft);
-  font-weight: 600;
+  color: var(--rune-ink);
 }
 .takeover-hero {
   display: none;

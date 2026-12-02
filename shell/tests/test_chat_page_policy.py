@@ -152,7 +152,16 @@ def test_workbench_names_rune_and_stages():
     assert "FULL_DATA_REQUIRED_MSG" in ts and "renderCurrentResult" in ts
     assert 'id="rune-permissions"' in html and 'id="rune-skills"' in html
     assert 'id="rune-minimize"' in html and 'id="rune-edge"' in html
+    assert 'class="dock-icon-btn"' in html
+    assert 'aria-label="Permissions"' in html and 'aria-label="Skills"' in html
+    assert 'aria-label="Expand chat"' in html
+    assert 'aria-label="Minimize chat to the left edge"' in html
+    assert "flex-flow: row nowrap" in css
+    assert "Ask away" not in html or 'title="Ask away"' in html
+    assert 'class="dock-sub"' not in html
     assert "Read only" in html and "Auto approve" in html and "Full data access" in html
+    assert ">Permissions<" not in html and ">Skills<" not in html
+    assert ">Expand<" not in html and ">Minimize<" not in html
     assert "DAX query and Trace ops stay blocked" not in html
     assert 'id="takeover-hero"' in html and 'id="takeover-starters"' in html
     assert "App tour" in html and "Workshop a calc" in html

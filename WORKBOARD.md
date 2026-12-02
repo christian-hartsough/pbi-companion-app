@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 3, interface MVP (phase 2 exited; minimum Desktop product path confirmed) ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-12-01 (T-35 Rune launch entry)
+- **Last updated:** 2026-12-01 (T-35 Rune dock header compact)
 
 ## How to use this board
 
@@ -84,6 +84,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-12-01 | **T-35 (scaffold):** Rune launch entry — ≥5s hover splash; greeting + Tutorial stub + demo open projects; Launch session → workbench; `list_open_projects` hook; Model searchable tables + relationship strip; updated mascot sheet | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), rows 60–62 |
 | 2026-12-01 | **T-35 (Code formula APIs):** Rune can set/highlight/apply the formula box from demo chat (`setCodeDraft`, `selectCodeRange`, `highlightCodeText`, `applyCodeCalc`); undo-coherent | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 64 |
 | 2026-12-01 | **T-35 (Rune dock chrome):** Permissions + Skills; Minimize → floating left-edge Rune; Full data access gates Current Result | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 65 |
+| 2026-12-01 | **T-35 (dock header compact):** Permissions/Skills/Expand/Minimize as icon+tooltip; single nowrap header row | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-dock-header.md), row 69 |
 | 2026-12-01 | **T-35 (Expand takeover):** centered Rune + starter prompts; minimized float at 50% opacity | [Session note](docs/brainstorm/sessions/2026-12-01-t35-rune-launch-entry.md), row 66 |
 
 ## 2. Decisions waiting
