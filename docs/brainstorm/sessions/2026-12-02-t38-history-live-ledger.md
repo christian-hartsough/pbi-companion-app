@@ -33,8 +33,9 @@
 3. On load start, clear `liveChanges` when flipping `activeFileKey`; on load finish (success or stale), cancel mid-await pending snapshots so old rows cannot be written under the new key.
 4. Mid-load uses empty/`loadingHistory` state — Contoso seed is not shown while a durable load is in flight.
 5. Mid-load `recordHistoryChange` keeps `loadingHistory` set; `schedulePersist` / flush / explicit persist no-op until load finishes so a 120ms debounce cannot clobber disk then diverge from memory.
-6. `launchSession` calls `loadHistoryForConnectedFile` so History binds to the launched project (not only `connectSessionFile`).
-7. Race coverage: `interface/workbench/tests/history-ledger-races.mjs` via `test_history_ledger_stale_load_and_persist_key_races`.
+6. Stale `loadHistoryForFile` completions do not call `cancelPendingPersist` — a newer load may already own a live debounced `history_save`.
+7. `launchSession` calls `loadHistoryForConnectedFile` so History binds to the launched project (not only `connectSessionFile`).
+8. Race coverage: `interface/workbench/tests/history-ledger-races.mjs` via `test_history_ledger_stale_load_and_persist_key_races`.
 
 ## Screenshots (Project store)
 

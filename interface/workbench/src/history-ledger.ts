@@ -585,9 +585,8 @@ export async function loadHistoryForFile(
     }
   }
   if (generation !== loadGeneration) {
-    // Abandoned load: drop any mid-await persist snapshots for this attempt.
-    // Newer load owns loadingHistory — leave it alone.
-    cancelPendingPersist();
+    // Abandoned load: do not cancelPendingPersist — a newer load may already
+    // have finished and scheduled a live history_save for the active file.
     return "stale";
   }
 
@@ -599,7 +598,6 @@ export async function loadHistoryForFile(
     }
   }
   if (generation !== loadGeneration) {
-    cancelPendingPersist();
     return "stale";
   }
 

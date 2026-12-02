@@ -101,6 +101,55 @@ test("stale loadHistoryForFile does not overwrite after a newer file switch", as
   assert.equal(mod.getLedgerChanges()[0]?.id, "b1");
 });
 
+test("stale load completion does not cancel the active file pending persist", async () => {
+  const { mod } = await loadLedgerModule();
+  mod.resetHistoryLedgerForTests();
+
+  const saves = [];
+  let releaseA;
+  const gateA = new Promise((resolve) => {
+    releaseA = resolve;
+  });
+
+  mod.setHistoryPersistBridge({
+    load: async (fileKey) => {
+      if (fileKey === "file-a") {
+        await gateA;
+        return [sampleChange("a1", "From A")];
+      }
+      return [sampleChange("b1", "From B")];
+    },
+    save: async (fileKey, changes) => {
+      saves.push({ fileKey, ids: changes.map((c) => c.id) });
+      return true;
+    },
+  });
+
+  const pA = mod.loadHistoryForFile("file-a");
+  // Newer load finishes first while A is still gated.
+  assert.equal(await mod.loadHistoryForFile("file-b"), "disk");
+  assert.equal(mod.getLedgerChanges()[0]?.id, "b1");
+
+  const live = mod.recordHistoryChange({
+    objectKey: "measure:live",
+    title: "Live After B",
+    description: "Must survive stale A's cancel",
+    kind: "measure",
+    source: "manual",
+  });
+  assert.ok(live.id);
+
+  // Stale A must not clear the debounced save for B.
+  releaseA();
+  assert.equal(await pA, "stale");
+
+  assert.equal(await mod.flushPendingPersist(), true);
+  assert.ok(
+    saves.some((s) => s.fileKey === "file-b" && s.ids.includes(live.id)),
+    "active file debounced history_save must still flush after a stale load returns",
+  );
+});
+
 test("file switch flushes debounced persist to the original file key", async () => {
   const { mod } = await loadLedgerModule();
   mod.resetHistoryLedgerForTests();
