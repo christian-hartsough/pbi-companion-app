@@ -380,19 +380,43 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
           </div>
           <div class="code-stubs">
             <div class="code-inspector-tabs" role="tablist" aria-label="Formula inspector">
-              <button type="button" role="tab" id="inspector-tab-results" data-inspector-tab="results" aria-controls="inspector-panel-results" aria-selected="true">Results</button>
-              <button type="button" role="tab" id="inspector-tab-dax" data-inspector-tab="dax" aria-controls="inspector-panel-dax" aria-selected="false">DAX Info</button>
-              <button type="button" role="tab" id="inspector-tab-deps" data-inspector-tab="deps" aria-controls="inspector-panel-deps" aria-selected="false">Dependencies</button>
-              <button type="button" role="tab" id="inspector-tab-perf" data-inspector-tab="perf" aria-controls="inspector-panel-perf" aria-selected="false">Performance</button>
+              <button type="button" role="tab" id="inspector-tab-results" data-inspector-tab="results" aria-controls="inspector-panel-results" aria-selected="true">
+                <svg class="inspector-tab-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 3h4v4H3zm6 0h4v4H9zM3 9h4v4H3zm6 0h4v4H9z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+                Results
+              </button>
+              <button type="button" role="tab" id="inspector-tab-deps" data-inspector-tab="deps" aria-controls="inspector-panel-deps" aria-selected="false">
+                <svg class="inspector-tab-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="4" cy="4" r="1.4" fill="currentColor"/><circle cx="12" cy="4" r="1.4" fill="currentColor"/><circle cx="8" cy="12" r="1.4" fill="currentColor"/><path d="M4 5.4V8l4 2.8M12 5.4V8L8 10.8" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+                Dependencies
+              </button>
+              <button type="button" role="tab" id="inspector-tab-perf" data-inspector-tab="perf" aria-controls="inspector-panel-perf" aria-selected="false">
+                <svg class="inspector-tab-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 13.2A5.2 5.2 0 1 1 13.2 8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 8l3.2-2.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                Performance
+              </button>
+              <button type="button" role="tab" id="inspector-tab-standards" data-inspector-tab="standards" aria-controls="inspector-panel-standards" aria-selected="false">
+                <svg class="inspector-tab-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1.5 3.5 3.5v4.2c0 3.1 2 5.2 4.5 6.3 2.5-1.1 4.5-3.2 4.5-6.3V3.5L8 1.5z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6.2 8.1 7.4 9.3 9.9 6.7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                Standards
+              </button>
+              <button type="button" role="tab" id="inspector-tab-tests" data-inspector-tab="tests" aria-controls="inspector-panel-tests" aria-selected="false">
+                <svg class="inspector-tab-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6.2 2.5h3.6M6.5 2.5 5 8.2a3 3 0 0 0 6 0L9.5 2.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+                Tests
+              </button>
+              <button type="button" role="tab" id="inspector-tab-docs" data-inspector-tab="docs" aria-controls="inspector-panel-docs" aria-selected="false">
+                <svg class="inspector-tab-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 2.5h6.2L12 4.3V13.5H4z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6 7h4M6 9.5h4M6 12h2.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                Documentation
+              </button>
+              <button type="button" role="tab" id="inspector-tab-history" data-inspector-tab="history" aria-controls="inspector-panel-history" aria-selected="false">
+                <svg class="inspector-tab-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 3.2a4.8 4.8 0 1 1-4.5 3.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M3.2 3.5v2.8H6M8 5.5V8l2 1.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                History
+              </button>
             </div>
             <div class="code-inspector-panel" id="inspector-panel-results" role="tabpanel" aria-labelledby="inspector-tab-results">
-              <div class="code-result-split">
-                <div class="code-stub-block">
+              <div class="inspect-result-cards">
+                <article class="inspect-result-card">
                   <h2>Previous result</h2>
-                  <p class="muted">Stub — last evaluated value</p>
-                  <div class="stub-panel preview-box" id="code-result-prev">$1,248,310</div>
-                </div>
-                <div class="code-stub-block">
+                  <div class="inspect-result-value" id="code-result-prev">$1,248,310</div>
+                  <p class="muted inspect-result-foot">Last evaluated value</p>
+                </article>
+                <article class="inspect-result-card">
                   <div class="code-result-head">
                     <h2>Current result</h2>
                     <div class="code-result-tools">
@@ -411,18 +435,88 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
                     </div>
                   </div>
                   <p class="muted" id="code-result-curr-hint">Needs Full data access to evaluate</p>
-                  <div class="stub-panel preview-box is-gated" id="code-result-curr">Full data access required</div>
-                </div>
+                  <div class="inspect-result-value is-gated" id="code-result-curr">Full data access required</div>
+                  <p class="inspect-result-delta" id="code-result-delta" hidden></p>
+                </article>
               </div>
-            </div>
-            <div class="code-inspector-panel" id="inspector-panel-dax" role="tabpanel" aria-labelledby="inspector-tab-dax" hidden>
-              <p class="muted code-inspector-stub">Stub — expression shape, return type, and filter context notes.</p>
+              <div class="inspect-result-meta">
+                <span id="code-result-filter">Filter context: All dates · All products</span>
+                <span id="code-result-timing">—</span>
+              </div>
+              <p class="muted inspect-disclaimer">Interactive design concept — all inspection data is illustrative.</p>
             </div>
             <div class="code-inspector-panel" id="inspector-panel-deps" role="tabpanel" aria-labelledby="inspector-tab-deps" hidden>
-              <p class="muted code-inspector-stub">Stub — upstream columns and downstream visuals.</p>
+              <p class="muted code-inspector-stub">Stub — upstream columns and downstream visuals for the open calc.</p>
             </div>
             <div class="code-inspector-panel" id="inspector-panel-perf" role="tabpanel" aria-labelledby="inspector-tab-perf" hidden>
-              <p class="muted code-inspector-stub">Stub — formula cost hints when evaluation is allowed.</p>
+              <div class="inspect-perf-compare">
+                <article class="inspect-perf-card">
+                  <h2>Previous execution</h2>
+                  <div class="inspect-perf-ms" id="perf-prev-ms">68 ms</div>
+                  <div class="inspect-perf-bar" aria-hidden="true"><span class="inspect-perf-fill is-prev" style="width:100%"></span></div>
+                </article>
+                <article class="inspect-perf-card">
+                  <h2>Current execution</h2>
+                  <div class="inspect-perf-ms" id="perf-curr-ms">42 ms</div>
+                  <div class="inspect-perf-bar" aria-hidden="true"><span class="inspect-perf-fill is-curr" style="width:62%"></span></div>
+                </article>
+              </div>
+              <p class="inspect-perf-delta" id="perf-delta">38.2% faster execution</p>
+              <dl class="inspect-perf-breakdown">
+                <div><dt>Formula engine</dt><dd id="perf-formula-ms">8 ms</dd></div>
+                <div><dt>Storage engine</dt><dd id="perf-storage-ms">34 ms</dd></div>
+              </dl>
+              <p class="muted inspect-disclaimer">Sample benchmark · Requires supported diagnostic access</p>
+              <p class="muted inspect-disclaimer">Interactive design concept — all inspection data is illustrative.</p>
+            </div>
+            <div class="code-inspector-panel" id="inspector-panel-standards" role="tabpanel" aria-labelledby="inspector-tab-standards" hidden>
+              <p class="muted code-inspector-stub">Stub — naming, format string, and folder standards for this calc.</p>
+            </div>
+            <div class="code-inspector-panel" id="inspector-panel-tests" role="tabpanel" aria-labelledby="inspector-tab-tests" hidden>
+              <p class="muted code-inspector-stub">Stub — expected-value checks against Contoso fixtures.</p>
+            </div>
+            <div class="code-inspector-panel" id="inspector-panel-docs" role="tabpanel" aria-labelledby="inspector-tab-docs" hidden>
+              <section class="inspect-docs">
+                <h2>Business definition</h2>
+                <p id="docs-business">Total recognized sales across the applicable filter context.</p>
+                <h2>Technical definition</h2>
+                <p id="docs-technical">Aggregates the Amount column from the Fact Sales table using SUM.</p>
+                <h2>Usage notes</h2>
+                <p id="docs-usage">Respects active relationships and report filter context. Returns blank when no applicable rows exist.</p>
+              </section>
+              <p class="muted inspect-disclaimer">Interactive design concept — all inspection data is illustrative.</p>
+            </div>
+            <div class="code-inspector-panel" id="inspector-panel-history" role="tabpanel" aria-labelledby="inspector-tab-history" hidden>
+              <ol class="inspect-history" id="inspect-history-list">
+                <li class="inspect-history-item">
+                  <div class="inspect-history-node" aria-hidden="true"></div>
+                  <div class="inspect-history-body">
+                    <strong>v3 — Current draft</strong>
+                    <p class="muted">Updated aggregation logic</p>
+                    <button type="button" class="inspect-history-revert" data-history-revert="v3" disabled title="Already current">Current</button>
+                  </div>
+                </li>
+                <li class="inspect-history-item">
+                  <div class="inspect-history-node" aria-hidden="true"></div>
+                  <div class="inspect-history-body">
+                    <strong>v2 — Last committed</strong>
+                    <p class="muted">Applied enterprise formatting</p>
+                    <button type="button" class="inspect-history-revert" data-history-revert="v2">Revert (stub)</button>
+                  </div>
+                </li>
+                <li class="inspect-history-item">
+                  <div class="inspect-history-node" aria-hidden="true"></div>
+                  <div class="inspect-history-body">
+                    <strong>v1 — Initial version</strong>
+                    <p class="muted">Created Sales Amount</p>
+                    <button type="button" class="inspect-history-revert" data-history-revert="v1">Revert (stub)</button>
+                  </div>
+                </li>
+              </ol>
+              <p class="inspect-history-footer">
+                <button type="button" id="inspect-open-history-stage" class="ghost">Open full History stage</button>
+              </p>
+              <p class="muted inspect-disclaimer">Interactive design concept — all inspection data is illustrative.</p>
             </div>
           </div>
         </div>

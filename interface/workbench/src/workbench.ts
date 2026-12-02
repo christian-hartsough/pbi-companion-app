@@ -2056,17 +2056,121 @@ function renderCalcContext(calc: CodeCalc | null) {
   set("ctx-related-count", "(" + String(3) + ")");
 }
 
-type InspectorTab = "results" | "dax" | "deps" | "perf";
+type InspectorTab =
+  | "results"
+  | "deps"
+  | "perf"
+  | "standards"
+  | "tests"
+  | "docs"
+  | "history";
+
+const INSPECTOR_TABS: InspectorTab[] = [
+  "results",
+  "deps",
+  "perf",
+  "standards",
+  "tests",
+  "docs",
+  "history",
+];
 
 function selectInspectorTab(tab: InspectorTab) {
   document.querySelectorAll<HTMLButtonElement>("[data-inspector-tab]").forEach((btn) => {
     const id = btn.getAttribute("data-inspector-tab") || "";
     btn.setAttribute("aria-selected", id === tab ? "true" : "false");
   });
-  for (const id of ["results", "dax", "deps", "perf"] as const) {
+  for (const id of INSPECTOR_TABS) {
     const panel = $("inspector-panel-" + id);
     if (panel) panel.hidden = id !== tab;
   }
+}
+
+type InspectDocs = { business: string; technical: string; usage: string };
+
+const CALC_DOCS_STUBS: Record<string, InspectDocs> = {
+  "sales-amount": {
+    business: "Total recognized sales across the applicable filter context.",
+    technical: "Aggregates the Amount column from the Fact Sales table using SUM.",
+    usage:
+      "Respects active relationships and report filter context. Returns blank when no applicable rows exist.",
+  },
+  "cost-amount": {
+    business: "Total product cost for sales in the active filter context.",
+    technical: "SUM of 'Fact Sales'[Cost].",
+    usage: "Pair with Sales Amount for margin analysis; blank when no rows match.",
+  },
+  "margin-pct": {
+    business: "Gross margin as a share of sales.",
+    technical: "DIVIDE ( [Sales Amount] - [Cost Amount], [Sales Amount] ).",
+    usage: "Prefer DIVIDE over / so divide-by-zero stays blank.",
+  },
+};
+
+const DEFAULT_DOCS: InspectDocs = {
+  business: "Stub business meaning for the open calculation.",
+  technical: "Stub technical definition derived from the formula box.",
+  usage: "Stub usage notes — Contoso demo only.",
+};
+
+function renderInspectDocs(calc: CodeCalc | null) {
+  const docs = (calc && CALC_DOCS_STUBS[calc.id]) || DEFAULT_DOCS;
+  const set = (id: string, value: string) => {
+    const el = $(id);
+    if (el) el.textContent = value;
+  };
+  set("docs-business", docs.business);
+  set("docs-technical", docs.technical);
+  set("docs-usage", docs.usage);
+}
+
+function parseCurrencyStub(text: string): number | null {
+  const cleaned = text.replace(/·.*$/, "").replace(/[^0-9.-]/g, "");
+  if (!cleaned) return null;
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : null;
+}
+
+function formatCurrencyDelta(prev: number, curr: number): string {
+  const delta = curr - prev;
+  const pct = prev === 0 ? 0 : (delta / prev) * 100;
+  const sign = delta >= 0 ? "+" : "−";
+  const abs = Math.abs(delta).toLocaleString("en-US");
+  return sign + "$" + abs + " (" + sign + Math.abs(pct).toFixed(2) + "%)";
+}
+
+function renderInspectResultMeta(gated: boolean) {
+  const delta = $("code-result-delta");
+  const timing = $("code-result-timing");
+  const filter = $("code-result-filter");
+  if (filter) filter.textContent = "Filter context: All dates · All products";
+  if (gated) {
+    if (delta) {
+      delta.hidden = true;
+      delta.textContent = "";
+    }
+    if (timing) timing.textContent = "—";
+    return;
+  }
+  const prevText = $("code-result-prev")?.textContent || "";
+  const currText = $("code-result-curr")?.textContent || "";
+  const prev = parseCurrencyStub(prevText);
+  const curr = parseCurrencyStub(currText);
+  if (delta) {
+    if (prev != null && curr != null && prev !== curr) {
+      delta.hidden = false;
+      delta.textContent = formatCurrencyDelta(prev, curr);
+      delta.classList.toggle("is-down", curr < prev);
+    } else if (prev != null && curr != null) {
+      delta.hidden = false;
+      delta.textContent = "$0 (0.00%)";
+      delta.classList.remove("is-down");
+    } else {
+      delta.hidden = true;
+      delta.textContent = "";
+    }
+  }
+  if (timing) timing.textContent = "42 ms";
 }
 
 function copyCurrentResult() {
@@ -2271,13 +2375,26 @@ function renderCurrentResult() {
   if (!runePermissions.fullDataAccess) {
     curr.textContent = FULL_DATA_REQUIRED_MSG;
     curr.classList.add("is-gated");
-    if (hint) hint.textContent = "Needs Full data access to evaluate";
+    if (hint) {
+      hint.hidden = false;
+      hint.textContent = "Needs Full data access to evaluate";
+    }
+    renderInspectResultMeta(true);
     return;
   }
   const stub = (openCodeCalcId && CODE_RESULT_STUBS[openCodeCalcId]) || null;
-  curr.textContent = stub ? stub.curr : "—";
+  // Demo: show a slightly higher current than previous when both are currency stubs.
+  let shown = stub ? stub.curr : "—";
+  if (stub && stub.prev === "$1,248,310" && !/·/.test(stub.curr)) {
+    shown = "$1,250,245";
+  }
+  curr.textContent = shown;
   curr.classList.remove("is-gated");
-  if (hint) hint.textContent = "Demo stub — refresh to re-stamp (Full data access on)";
+  if (hint) {
+    hint.hidden = true;
+    hint.textContent = "";
+  }
+  renderInspectResultMeta(false);
 }
 
 /** Demo: refresh Current Result only — never runs on formula edit. */
@@ -2349,6 +2466,7 @@ function openCodeCalc(id: string) {
   updateCodeCalcTitle(calcDisplayName(calc));
   updateCodeCalcKind(calc.kind);
   renderCalcContext(calc);
+  renderInspectDocs(calc);
   draft.focus();
   draft.setSelectionRange(draft.value.length, draft.value.length);
   markOpenCalcRow(id);
@@ -2381,6 +2499,7 @@ function startNewCalc() {
   updateCodeCalcTitle("New calculation");
   updateCodeCalcKind(null);
   renderCalcContext(null);
+  renderInspectDocs(null);
   setCodeDraftValue("New Measure =\n", true);
   updateCodeResultStubs(null);
   appendBubble(
@@ -2527,6 +2646,7 @@ function wireCodeStage() {
     updateCodeCalcTitle(initial ? calcDisplayName(initial) : "New calculation");
     updateCodeCalcKind(initial ? initial.kind : null);
     renderCalcContext(initial || null);
+    renderInspectDocs(initial || null);
     draft.addEventListener("input", () => {
       if (codeHistoryQuiet) return;
       refreshCodeStandards(draft.value);
@@ -2558,6 +2678,26 @@ function wireCodeStage() {
       const tab = btn.getAttribute("data-inspector-tab") as InspectorTab | null;
       if (tab) selectInspectorTab(tab);
     });
+  });
+
+  $("inspect-history-list")?.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest(
+      "[data-history-revert]",
+    ) as HTMLButtonElement | null;
+    if (!btn || btn.disabled) return;
+    const ver = btn.getAttribute("data-history-revert") || "";
+    setStatus("Revert stub — would restore " + ver + " (demo)");
+    appendBubble(
+      "assistant",
+      "History revert is a stub — " +
+        ver +
+        " would restore that formula draft. Open the History stage for the full audit timeline.",
+    );
+  });
+  $("inspect-open-history-stage")?.addEventListener("click", () => {
+    if (takeover) exitTakeover();
+    switchStage("history");
+    setStatus("Stage: History");
   });
 
   const search = $("code-calc-search") as HTMLInputElement | null;
