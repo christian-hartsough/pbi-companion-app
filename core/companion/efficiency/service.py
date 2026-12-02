@@ -215,7 +215,9 @@ class EfficiencyService:
                     api_call_avoided=True,
                 )
             if mode in ("hybrid", "ai") and billed:
-                # Token/cost rows come from the subsequent chat API attempt; this marks the trigger.
+                # Token/cost rows come from the subsequent chat API attempt; this marks the
+                # trigger only. Leave calculated_cost None (api_call_avoided=False) so the UI
+                # shows Unavailable — never paint billed shells as $0 AI.
                 return self.record_local_operation(
                     operation_id=op_id,
                     action=action,
