@@ -1,0 +1,23 @@
+# Deliberate raw-color exceptions for tools/check_css_tokens.py
+#
+# Format (one exception per line):
+#   relative/path.css | color-literal-or-* | reason
+#
+# - path is relative to the repo root (posix separators).
+# - color-literal must match the source (hex / rgb() / rgba() / hsl() / hsla());
+#   matching is case-insensitive and ignores insignificant whitespace.
+# - Use * as the color field to allow every raw color in that file
+#   (prefer this only for legacy pages you plan to migrate).
+#
+# How to add an exception:
+#   1. Prefer adding a --rune-* token in interface/shared/tokens.css and
+#      switching the rule to var(--rune-…).
+#   2. If a literal must stay (third-party, one-off diagram ink, etc.), append
+#      a row here with a short why.
+#   3. Re-run: python tools/check_css_tokens.py
+#
+# Lines starting with # are comments. Blank lines are ignored.
+
+# Legacy standalone pages (pre-workbench). Migrate to --rune-* when next touched.
+interface/chat/chat.css|*|legacy standalone chat page; migrate to Arcane tokens when rewritten
+interface/editor/editor-page.css|*|legacy standalone editor page; migrate to Arcane tokens when rewritten
