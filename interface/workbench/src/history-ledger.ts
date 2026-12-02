@@ -1,5 +1,8 @@
-/** Contoso demo change ledger for the History stage + Code inspect History tab.
- * All inspector payloads are local — no API calls.
+/** History Change Log: Contoso seed + live per-file ledger.
+ *
+ * Durable path (shell): `{data_root}/history/{file_key}/ledger.json`
+ * Cap: MAX_HISTORY_PER_FILE (200). Contoso seed is UI-only when the store is empty.
+ * Browser without pywebview mirrors to localStorage for offline demos only.
  */
 
 export type ChangeKind =
@@ -319,18 +322,401 @@ export function kindGlyph(kind: ChangeKind): string {
   }
 }
 
+export const SOURCE_LABELS: Record<ChangeSource, string> = {
+  manual: "Manual",
+  ai: "AI-assisted",
+  local: "Local tool",
+  external: "Externally detected",
+  restore: "Restoration",
+};
+
+export const KIND_LABELS: Record<ChangeKind, string> = {
+  measure: "Measure",
+  column: "Column",
+  table: "Table",
+  relationship: "Relationship",
+  documentation: "Documentation",
+  standards: "Standards enforcement",
+  property: "Object property",
+  restore: "Previous version restored",
+  multi: "Multi-change commit",
+  delete: "Delete",
+};
+
+/** Matches core `MAX_HISTORY_PER_FILE`. */
+export const MAX_HISTORY_PER_FILE = 200;
+
+export type HistoryRecordInput = {
+  objectKey: string;
+  title: string;
+  description: string;
+  kind: ChangeKind;
+  source: ChangeSource;
+  status?: ChangeStatus;
+  version?: number;
+  author?: string;
+  diff?: string;
+  properties?: { name: string; before: string; after: string }[];
+  impact?: { dependsOn: string[]; affected: string[] };
+  validation?: {
+    previousResult?: string;
+    currentResult?: string;
+    tests: string;
+    standards: string;
+  };
+  detailsExtra?: Record<string, string>;
+  at?: string;
+};
+
+type HistoryPersistBridge = {
+  load: (fileKey: string) => Promise<HistoryChange[] | null>;
+  save: (fileKey: string, changes: HistoryChange[]) => Promise<boolean>;
+};
+
+let activeFileKey = "default";
+/** True when disk/local store had no ledger — Contoso seed is shown until a live write. */
+let showingSeed = true;
+/** True while a durable load is in flight — UI shows empty, never Contoso flash. */
+let loadingHistory = false;
+let liveChanges: HistoryChange[] = [];
+let persistBridge: HistoryPersistBridge | null = null;
+/** Bumped on every `loadHistoryForFile` so a slower prior load cannot apply. */
+let loadGeneration = 0;
+/** Debounced write captures key+snapshot so a later file switch cannot mis-key it. */
+let pendingPersist: { key: string; changes: HistoryChange[] } | null = null;
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+let ledgerListeners: Array<() => void> = [];
+
+const LOCAL_STORAGE_PREFIX = "rune.history.v1.";
+
+export function getActiveHistoryFileKey(): string {
+  return activeFileKey;
+}
+
+export function isShowingHistorySeed(): boolean {
+  return showingSeed && !loadingHistory;
+}
+
+export function isHistoryLedgerLoading(): boolean {
+  return loadingHistory;
+}
+
+export function getLedgerChanges(): HistoryChange[] {
+  if (loadingHistory) return [];
+  return showingSeed ? DEMO_HISTORY_CHANGES : liveChanges;
+}
+
+export function onHistoryLedgerChange(listener: () => void): () => void {
+  ledgerListeners.push(listener);
+  return () => {
+    ledgerListeners = ledgerListeners.filter((l) => l !== listener);
+  };
+}
+
+function notifyLedgerListeners() {
+  for (const listener of ledgerListeners.slice()) {
+    try {
+      listener();
+    } catch {
+      /* ignore listener errors */
+    }
+  }
+}
+
+export function setHistoryPersistBridge(bridge: HistoryPersistBridge | null) {
+  persistBridge = bridge;
+}
+
+/** Test helper — resets module ledger state between race cases. */
+export function resetHistoryLedgerForTests() {
+  activeFileKey = "default";
+  showingSeed = true;
+  loadingHistory = false;
+  liveChanges = [];
+  loadGeneration = 0;
+  cancelPendingPersist();
+  persistBridge = null;
+  ledgerListeners = [];
+}
+
+function nextChangeId(): string {
+  return "chg-live-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+}
+
+function nextVersionFor(objectKey: string): number {
+  const related = getLedgerChanges().filter((c) => c.objectKey === objectKey);
+  let max = 0;
+  for (const c of related) if (c.version > max) max = c.version;
+  return max + 1;
+}
+
+function lineDiffLocal(before: string, after: string): string {
+  const a = before.replace(/\r\n/g, "\n").split("\n");
+  const b = after.replace(/\r\n/g, "\n").split("\n");
+  const max = Math.max(a.length, b.length);
+  const lines: string[] = [];
+  for (let i = 0; i < max; i += 1) {
+    const left = a[i];
+    const right = b[i];
+    if (left === right) {
+      if (left != null) lines.push("  " + left);
+    } else {
+      if (left != null) lines.push("- " + left);
+      if (right != null) lines.push("+ " + right);
+    }
+  }
+  return lines.join("\n") || "  (no differences)";
+}
+
+export function buildExpressionDiff(before: string, after: string): string {
+  return lineDiffLocal(before, after);
+}
+
+function cancelPendingPersist() {
+  if (persistTimer != null) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
+  }
+  pendingPersist = null;
+}
+
+async function writeLedger(key: string, changes: HistoryChange[]): Promise<boolean> {
+  const capped = changes.slice(0, MAX_HISTORY_PER_FILE);
+  if (persistBridge) {
+    try {
+      const ok = await persistBridge.save(key, capped);
+      if (ok) return true;
+      // Bridge present but unavailable (no pywebview) — mirror locally for demos.
+    } catch {
+      /* fall through to local mirror */
+    }
+  }
+  try {
+    window.localStorage?.setItem(LOCAL_STORAGE_PREFIX + key, JSON.stringify({ changes: capped }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function schedulePersist() {
+  // Never queue a write while a durable load owns the file — a 120ms debounce
+  // firing before cancelPendingPersist would clobber disk with a partial snapshot.
+  if (showingSeed || loadingHistory) return;
+  // Capture key + snapshot now — a later file switch must not redirect this write.
+  pendingPersist = {
+    key: activeFileKey,
+    changes: liveChanges.slice(0, MAX_HISTORY_PER_FILE),
+  };
+  if (persistTimer != null) clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => {
+    persistTimer = null;
+    void flushPendingPersist();
+  }, 120);
+}
+
+/** Flush a debounced persist (no-op if none). Used on file switch and explicit save. */
+export async function flushPendingPersist(): Promise<boolean> {
+  if (persistTimer != null) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
+  }
+  const pending = pendingPersist;
+  pendingPersist = null;
+  if (!pending) return false;
+  // Drop mid-load snapshots rather than writing them under the new key.
+  if (loadingHistory) return false;
+  return writeLedger(pending.key, pending.changes);
+}
+
+export async function persistHistoryLedger(): Promise<boolean> {
+  if (loadingHistory) return false;
+  if (pendingPersist) {
+    return flushPendingPersist();
+  }
+  if (showingSeed) return false;
+  const capped = liveChanges.slice(0, MAX_HISTORY_PER_FILE);
+  if (capped.length !== liveChanges.length) liveChanges = capped;
+  return writeLedger(activeFileKey, capped);
+}
+
+function readLocalMirror(fileKey: string): HistoryChange[] | null {
+  try {
+    const raw = window.localStorage?.getItem(LOCAL_STORAGE_PREFIX + fileKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { changes?: HistoryChange[] };
+    if (!Array.isArray(parsed.changes)) return null;
+    return parsed.changes.filter((c) => c && typeof c.id === "string");
+  } catch {
+    return null;
+  }
+}
+
+/** Load durable ledger for a connected file. Contoso seed only when store is empty. */
+export async function loadHistoryForFile(
+  fileKey: string,
+): Promise<"disk" | "seed" | "local" | "stale"> {
+  // Finish the previous file's debounced write before switching keys.
+  await flushPendingPersist();
+
+  const key = (fileKey || "default").trim() || "default";
+  const generation = ++loadGeneration;
+  activeFileKey = key;
+  // Drop prior rows immediately — otherwise recordHistoryChange / schedulePersist
+  // during the await can stamp the old ledger under the new file key.
+  // Keep Contoso seed off while loading so the UI does not flash DEMO rows.
+  loadingHistory = true;
+  showingSeed = false;
+  liveChanges = [];
+  cancelPendingPersist();
+  notifyLedgerListeners();
+
+  let loaded: HistoryChange[] | null = null;
+  let origin: "disk" | "local" = "disk";
+
+  if (persistBridge) {
+    try {
+      loaded = await persistBridge.load(key);
+      origin = "disk";
+      // null means bridge unavailable (browser demo) — try local mirror next.
+      // [] means durable store empty — still allow local mirror for demos.
+    } catch {
+      loaded = null;
+    }
+  }
+  if (generation !== loadGeneration) {
+    // Abandoned load: do not cancelPendingPersist — a newer load may already
+    // have finished and scheduled a live history_save for the active file.
+    return "stale";
+  }
+
+  if (!loaded || loaded.length === 0) {
+    const mirror = readLocalMirror(key);
+    if (mirror && mirror.length) {
+      loaded = mirror;
+      origin = "local";
+    }
+  }
+  if (generation !== loadGeneration) {
+    return "stale";
+  }
+
+  // Drop mid-load pending snapshots before applying disk/seed so they cannot
+  // overwrite the authoritative ledger after this function returns.
+  cancelPendingPersist();
+  loadingHistory = false;
+
+  if (loaded && loaded.length) {
+    showingSeed = false;
+    liveChanges = loaded.slice(0, MAX_HISTORY_PER_FILE);
+    notifyLedgerListeners();
+    return origin;
+  }
+
+  showingSeed = true;
+  liveChanges = [];
+  notifyLedgerListeners();
+  return "seed";
+}
+
+export function recordHistoryChange(input: HistoryRecordInput): HistoryChange {
+  if (loadingHistory) {
+    // Keep loadingHistory set so schedulePersist cannot write until load finishes.
+    // Mid-load rows stay ephemeral; load apply replaces liveChanges from disk/seed.
+    showingSeed = false;
+  } else if (showingSeed) {
+    showingSeed = false;
+    liveChanges = [];
+  }
+  const version = input.version ?? nextVersionFor(input.objectKey);
+  const change: HistoryChange = {
+    id: nextChangeId(),
+    objectKey: input.objectKey,
+    title: input.title,
+    description: input.description,
+    kind: input.kind,
+    source: input.source,
+    sourceLabel: SOURCE_LABELS[input.source],
+    status: input.status || "modified",
+    version,
+    at: input.at || new Date().toISOString(),
+    author: input.author || (input.source === "ai" ? "Rune" : "You"),
+    changes: {
+      diff: input.diff || "  (no expression diff)",
+      properties: input.properties || [],
+    },
+    impact: input.impact || { dependsOn: [], affected: [] },
+    validation: input.validation || {
+      tests: "Not run offline",
+      standards: "—",
+    },
+    detailsExtra: {
+      changeId: "",
+      project: activeFileKey,
+      ...(input.detailsExtra || {}),
+    },
+  };
+  change.detailsExtra.changeId = change.id;
+  liveChanges = [change, ...liveChanges].slice(0, MAX_HISTORY_PER_FILE);
+  schedulePersist();
+  notifyLedgerListeners();
+  return change;
+}
+
+export function recordHistoryBatch(
+  inputs: HistoryRecordInput[],
+  meta: { title: string; description?: string; source?: ChangeSource },
+): HistoryChange {
+  const labels = inputs.map((input) => `${input.title} (${input.kind})`);
+  return recordHistoryChange({
+    objectKey: "batch:" + activeFileKey,
+    title: meta.title,
+    description: meta.description || `Committed ${inputs.length} changes`,
+    kind: "multi",
+    source: meta.source || "manual",
+    status: "modified",
+    diff: labels.map((line) => `• ${line}`).join("\n") || "  (empty batch)",
+    properties: [{ name: "Members", before: "—", after: String(inputs.length) }],
+    detailsExtra: {
+      members: labels.join(" | "),
+    },
+    impact: {
+      dependsOn: [],
+      affected: inputs.map((i) => i.title),
+    },
+  });
+}
+
+export function versionsForObject(objectKey: string): ObjectVersion[] {
+  if (showingSeed) {
+    return DEMO_OBJECT_VERSIONS[objectKey] || [];
+  }
+  const related = liveChanges.filter((c) => c.objectKey === objectKey);
+  if (!related.length) return [];
+  return related.map((c, index) => ({
+    version: c.version,
+    title: c.description || c.title,
+    at: c.at,
+    sourceLabel: c.sourceLabel,
+    kindLabel: KIND_LABELS[c.kind] || c.kind,
+    current: index === 0,
+    checkpoint: c.kind === "restore",
+    changeId: c.id,
+  }));
+}
+
 export function findChange(id: string): HistoryChange | undefined {
-  return DEMO_HISTORY_CHANGES.find((c) => c.id === id);
+  return getLedgerChanges().find((c) => c.id === id);
 }
 
 export function changesForObject(objectKey: string): HistoryChange[] {
-  return DEMO_HISTORY_CHANGES.filter((c) => c.objectKey === objectKey);
+  return getLedgerChanges().filter((c) => c.objectKey === objectKey);
 }
 
 export function filterChanges(
   query: string,
   filter: SourceFilter,
-  list: HistoryChange[] = DEMO_HISTORY_CHANGES,
+  list: HistoryChange[] = getLedgerChanges(),
 ): HistoryChange[] {
   const q = query.trim().toLowerCase();
   return list.filter((c) => {
