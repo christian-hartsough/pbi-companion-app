@@ -145,6 +145,12 @@ def test_workbench_names_rune_and_stages():
     assert "threadHasMessages" in ts and "refreshModelAfterLayout" in ts
     assert "pendingNewCalcMeta" in ts and "newCalcAwait" in ts
     assert "refreshNewCalcAwait" in ts and "isReservedNewCalcChat" in ts
+    assert "reservedNewCalcChatPrompts" in ts
+    assert "CHAT_SUGGESTION_PROMPTS" in ts and "CODE_AI_ACTION_PROMPTS" in ts
+    assert "Improve this formula" in ts and "Explain this formula" in ts and "Optimize this formula" in ts
+    # Every dock suggestion chip must be reserved (Bugbot: AI/suggestion → New Calc name).
+    for match in re.finditer(r'data-suggestion="([^"]+)"', html):
+      assert match.group(1) in ts
     assert "NEW_CALC_TABLE_TOKEN" in ts and "named|called|name" in ts
     assert "?!on" in ts  # kind+name compound must not treat “on …” as the name
     assert "getCodeDraft," in ts or "getCodeDraft:" in ts or "getCodeDraft" in ts
