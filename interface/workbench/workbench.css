@@ -3183,6 +3183,50 @@ html[data-theme="light"] .inspect-result-card {
   gap: 12px;
   font-variant-numeric: tabular-nums;
 }
+/* Live AG-UI approval card (workbench chat bridge) */
+.rune-chat .call {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--rune-hairline);
+  background: var(--rune-canvas);
+}
+.rune-chat .call-title { font-weight: 600; }
+.rune-chat .call-args {
+  margin: 6px 0 0;
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+.rune-chat .card {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border: 2px solid var(--rune-accent-strong);
+  border-radius: var(--rune-radius);
+  background: var(--rune-panel);
+}
+.rune-chat .card h3 { margin: 0 0 6px; font-size: 15px; }
+.rune-chat .fingerprint { color: var(--rune-ink-muted); font-size: 12px; }
+.rune-chat .reason {
+  width: min(60%, 320px);
+  margin: 4px 0 8px;
+  padding: 4px 6px;
+  font: inherit;
+}
+.rune-chat .buttons { display: flex; gap: 8px; }
+.rune-chat .buttons button { padding: 6px 16px; font: inherit; }
+.rune-chat .approve {
+  background: var(--rune-accent-strong);
+  color: var(--rune-panel);
+  border: 1px solid var(--rune-accent-strong);
+  border-radius: var(--rune-radius-sm);
+}
+.rune-chat .decline {
+  background: var(--rune-panel);
+  color: var(--rune-ink);
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+}
+.rune-chat .outcome { margin: 8px 0 0; font-weight: 600; }
 .health-tabs {
   display: flex;
   gap: 6px;
