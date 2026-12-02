@@ -1,0 +1,46 @@
+# Session: T-38 History live ledger
+
+- **Date:** 2026-12-02 (America/New_York)
+- **Workboard:** T-38
+- **Decision:** row 79
+- **Base:** stacked after #25 (`cursor/history-stage-aa86`)
+- **Frontend-design / Arcane style guide:** History chrome unchanged; live events reuse existing cards
+
+## What landed
+
+1. **Live recording** from Apply (measure/column), relationship Apply, formula toolbelt (comments / standards / documentation), Standards editor commit, and `undoViaBridge` (Restoration) when the shell expose is present. Sources: Manual · AI · Local · External · Restoration.
+2. **Durable store** `HistoryStore` under the existing app data root:
+   - Path: `{data_root}/history/{file_key}/ledger.json`
+   - `file_key` = connected project / workspace id (sanitized)
+   - Cap: **200** changes per file (`MAX_HISTORY_PER_FILE`); oldest dropped on save
+   - Contoso seed is **UI-only** when the store is empty — never written as the durable ledger
+3. Shell expose: `history_load` / `history_save` on the chat/workbench page functions (same data root as audit/snapshots).
+4. Browser without pywebview mirrors to `localStorage` (`rune.history.v1.<fileKey>`) for offline demos only; real reopen durability is the data-root file.
+
+## Limits (documented)
+
+| Limit | Value |
+|---|---|
+| Per-file change cap | 200 |
+| Schema version | 1 (`HISTORY_SCHEMA_VERSION`) |
+| Seed persistence | None — seed only when load returns empty |
+| Path escape | `sanitize_file_key` rejects `..` / separators |
+
+## Screenshots (Project store)
+
+- `/cursor/stores/bc-9d3c2b61-cf0f-4e46-b35b-69ec0a431aa8/media/history-live-dark.png`
+- `/cursor/stores/bc-9d3c2b61-cf0f-4e46-b35b-69ec0a431aa8/media/history-live-light.png`
+
+## Merge order
+
+After #25. Restack onto #25's head if it moves.
+
+## Windows PowerShell launch
+
+```powershell
+git fetch origin
+git checkout cursor/history-live-ledger-cdf8
+cd interface; npm ci; npm run build; cd ..
+$env:PYTHONPATH = "core;."
+python -m shell.workbench --demo
+```

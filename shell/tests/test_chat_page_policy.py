@@ -221,7 +221,11 @@ def test_workbench_names_rune_and_stages():
     assert "inspect-history-detail" not in html
     assert "DEMO_HISTORY_CHANGES" in ts and "wireHistoryStage" in ts
     assert "openHistoryStageForChange" in ts
+    assert "recordHistoryChange" in ts and "loadHistoryForFile" in ts
+    assert "history_load" in ts or "installHistoryPersistBridge" in ts
+    assert "undoViaBridge" in ts
     assert "renderInspectorPayload" in ts and "history-ledger" in ts
+    assert "MAX_HISTORY_PER_FILE" in (REPO / "interface" / "workbench" / "src" / "history-ledger.ts").read_text(encoding="utf-8")
     assert "DAX Info" not in html
     assert "appendBubble" in ts and "CHAT_ACTION_CARDS" in ts
     assert "renderCalcContext" in ts and "selectInspectorTab" in ts
