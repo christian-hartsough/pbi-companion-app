@@ -1,0 +1,175 @@
+/**
+ * Race tests for History ledger load generation + debounced persist key capture.
+ * Run: `node --test interface/workbench/tests/history-ledger-races.mjs` (from repo or interface/).
+ */
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import test from "node:test";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const ledgerSrc = join(here, "../src/history-ledger.ts");
+const require = createRequire(import.meta.url);
+const esbuild = require("esbuild");
+
+function makeLocalStorage() {
+  const map = new Map();
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: (k) => map.delete(k),
+    clear: () => map.clear(),
+  };
+}
+
+async function loadLedgerModule() {
+  const outDir = mkdtempSync(join(tmpdir(), "hist-ledger-"));
+  const outfile = join(outDir, "history-ledger.mjs");
+  const localStorage = makeLocalStorage();
+  globalThis.__TEST_LOCAL_STORAGE__ = localStorage;
+  await esbuild.build({
+    entryPoints: [ledgerSrc],
+    outfile,
+    bundle: true,
+    format: "esm",
+    platform: "neutral",
+    banner: {
+      js:
+        "const __ls = globalThis.__TEST_LOCAL_STORAGE__;" +
+        "globalThis.window = globalThis;" +
+        "globalThis.localStorage = __ls;" +
+        "globalThis.window.localStorage = __ls;",
+    },
+  });
+  const mod = await import(pathToFileURL(outfile).href + "?t=" + Date.now() + Math.random());
+  return { mod, localStorage };
+}
+
+function sampleChange(id, title) {
+  return {
+    id,
+    objectKey: "measure:" + id,
+    title,
+    description: "Updated calculation logic",
+    kind: "measure",
+    source: "manual",
+    sourceLabel: "Manual",
+    status: "modified",
+    version: 1,
+    at: "2026-12-02T10:00:00-05:00",
+    author: "You",
+    changes: { diff: "+ x", properties: [] },
+    impact: { dependsOn: [], affected: [] },
+    validation: { tests: "—", standards: "—" },
+    detailsExtra: {},
+  };
+}
+
+test("stale loadHistoryForFile does not overwrite after a newer file switch", async () => {
+  const { mod } = await loadLedgerModule();
+  mod.resetHistoryLedgerForTests();
+
+  let releaseA;
+  const gateA = new Promise((resolve) => {
+    releaseA = resolve;
+  });
+
+  mod.setHistoryPersistBridge({
+    load: async (fileKey) => {
+      if (fileKey === "file-a") {
+        await gateA;
+        return [sampleChange("a1", "From A")];
+      }
+      return [sampleChange("b1", "From B")];
+    },
+    save: async () => true,
+  });
+
+  const pA = mod.loadHistoryForFile("file-a");
+  const pB = mod.loadHistoryForFile("file-b");
+  releaseA();
+  const [resultA, resultB] = await Promise.all([pA, pB]);
+
+  assert.equal(resultA, "stale");
+  assert.equal(resultB, "disk");
+  assert.equal(mod.getActiveHistoryFileKey(), "file-b");
+  assert.equal(mod.isShowingHistorySeed(), false);
+  assert.equal(mod.getLedgerChanges()[0]?.title, "From B");
+  assert.equal(mod.getLedgerChanges()[0]?.id, "b1");
+});
+
+test("file switch flushes debounced persist to the original file key", async () => {
+  const { mod } = await loadLedgerModule();
+  mod.resetHistoryLedgerForTests();
+
+  const saves = [];
+  mod.setHistoryPersistBridge({
+    load: async () => [],
+    save: async (fileKey, changes) => {
+      saves.push({ fileKey, ids: changes.map((c) => c.id) });
+      return true;
+    },
+  });
+
+  assert.equal(await mod.loadHistoryForFile("file-a"), "seed");
+  const recorded = mod.recordHistoryChange({
+    objectKey: "measure:sales",
+    title: "Sales Amount",
+    description: "Updated calculation logic",
+    kind: "measure",
+    source: "manual",
+  });
+  assert.equal(mod.getActiveHistoryFileKey(), "file-a");
+
+  // Switch before the 120ms debounce fires — must flush to file-a, not file-b.
+  assert.equal(await mod.loadHistoryForFile("file-b"), "seed");
+  assert.equal(mod.getActiveHistoryFileKey(), "file-b");
+
+  assert.ok(saves.length >= 1, "expected a flushed save");
+  assert.equal(saves[0].fileKey, "file-a");
+  assert.deepEqual(saves[0].ids, [recorded.id]);
+  assert.equal(
+    saves.filter((s) => s.fileKey === "file-b").length,
+    0,
+    "debounced write must not land on the new file key",
+  );
+});
+
+test("pending persist keeps captured key when flushed after another record", async () => {
+  const { mod } = await loadLedgerModule();
+  mod.resetHistoryLedgerForTests();
+
+  const saves = [];
+  mod.setHistoryPersistBridge({
+    load: async () => [],
+    save: async (fileKey, changes) => {
+      saves.push({ fileKey, count: changes.length, ids: changes.map((c) => c.id) });
+      return true;
+    },
+  });
+
+  await mod.loadHistoryForFile("file-a");
+  const first = mod.recordHistoryChange({
+    objectKey: "measure:x",
+    title: "X",
+    description: "Updated",
+    kind: "measure",
+    source: "manual",
+  });
+  const second = mod.recordHistoryChange({
+    objectKey: "measure:y",
+    title: "Y",
+    description: "Updated",
+    kind: "measure",
+    source: "manual",
+  });
+  const ok = await mod.flushPendingPersist();
+  assert.equal(ok, true);
+  assert.equal(saves.length, 1);
+  assert.equal(saves[0].fileKey, "file-a");
+  assert.equal(saves[0].count, 2);
+  assert.deepEqual(saves[0].ids, [second.id, first.id]);
+});

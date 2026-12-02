@@ -224,6 +224,11 @@ def test_workbench_names_rune_and_stages():
     assert "recordHistoryChange" in ts and "loadHistoryForFile" in ts
     assert "history_load" in ts or "installHistoryPersistBridge" in ts
     assert "undoViaBridge" in ts
+    ledger_ts = (REPO / "interface" / "workbench" / "src" / "history-ledger.ts").read_text(
+        encoding="utf-8"
+    )
+    assert "flushPendingPersist" in ledger_ts and "loadGeneration" in ledger_ts
+    assert "pendingPersist" in ledger_ts
     assert "renderInspectorPayload" in ts and "history-ledger" in ts
     assert "MAX_HISTORY_PER_FILE" in (REPO / "interface" / "workbench" / "src" / "history-ledger.ts").read_text(encoding="utf-8")
     assert "DAX Info" not in html

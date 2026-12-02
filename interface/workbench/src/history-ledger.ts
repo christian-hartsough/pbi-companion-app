@@ -378,7 +378,11 @@ let activeFileKey = "default";
 let showingSeed = true;
 let liveChanges: HistoryChange[] = [];
 let persistBridge: HistoryPersistBridge | null = null;
-let persistTimer: number | null = null;
+/** Bumped on every `loadHistoryForFile` so a slower prior load cannot apply. */
+let loadGeneration = 0;
+/** Debounced write captures key+snapshot so a later file switch cannot mis-key it. */
+let pendingPersist: { key: string; changes: HistoryChange[] } | null = null;
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
 let ledgerListeners: Array<() => void> = [];
 
 const LOCAL_STORAGE_PREFIX = "rune.history.v1.";
@@ -416,6 +420,17 @@ export function setHistoryPersistBridge(bridge: HistoryPersistBridge | null) {
   persistBridge = bridge;
 }
 
+/** Test helper — resets module ledger state between race cases. */
+export function resetHistoryLedgerForTests() {
+  activeFileKey = "default";
+  showingSeed = true;
+  liveChanges = [];
+  loadGeneration = 0;
+  cancelPendingPersist();
+  persistBridge = null;
+  ledgerListeners = [];
+}
+
 function nextChangeId(): string {
   return "chg-live-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
 }
@@ -449,24 +464,19 @@ export function buildExpressionDiff(before: string, after: string): string {
   return lineDiffLocal(before, after);
 }
 
-function schedulePersist() {
-  if (showingSeed) return;
-  if (persistTimer != null) window.clearTimeout(persistTimer);
-  persistTimer = window.setTimeout(() => {
+function cancelPendingPersist() {
+  if (persistTimer != null) {
+    clearTimeout(persistTimer);
     persistTimer = null;
-    void persistHistoryLedger();
-  }, 120);
+  }
+  pendingPersist = null;
 }
 
-export async function persistHistoryLedger(): Promise<boolean> {
-  if (showingSeed) return false;
-  const key = activeFileKey;
-  const capped = liveChanges.slice(0, MAX_HISTORY_PER_FILE);
-  if (capped.length !== liveChanges.length) liveChanges = capped;
-
+async function writeLedger(key: string, changes: HistoryChange[]): Promise<boolean> {
+  const capped = changes.slice(0, MAX_HISTORY_PER_FILE);
   if (persistBridge) {
     try {
-      const ok = await persistBridge.save(key, liveChanges);
+      const ok = await persistBridge.save(key, capped);
       if (ok) return true;
       // Bridge present but unavailable (no pywebview) — mirror locally for demos.
     } catch {
@@ -474,11 +484,47 @@ export async function persistHistoryLedger(): Promise<boolean> {
     }
   }
   try {
-    window.localStorage?.setItem(LOCAL_STORAGE_PREFIX + key, JSON.stringify({ changes: liveChanges }));
+    window.localStorage?.setItem(LOCAL_STORAGE_PREFIX + key, JSON.stringify({ changes: capped }));
     return true;
   } catch {
     return false;
   }
+}
+
+function schedulePersist() {
+  if (showingSeed) return;
+  // Capture key + snapshot now — a later file switch must not redirect this write.
+  pendingPersist = {
+    key: activeFileKey,
+    changes: liveChanges.slice(0, MAX_HISTORY_PER_FILE),
+  };
+  if (persistTimer != null) clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => {
+    persistTimer = null;
+    void flushPendingPersist();
+  }, 120);
+}
+
+/** Flush a debounced persist (no-op if none). Used on file switch and explicit save. */
+export async function flushPendingPersist(): Promise<boolean> {
+  if (persistTimer != null) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
+  }
+  const pending = pendingPersist;
+  pendingPersist = null;
+  if (!pending) return false;
+  return writeLedger(pending.key, pending.changes);
+}
+
+export async function persistHistoryLedger(): Promise<boolean> {
+  if (pendingPersist) {
+    return flushPendingPersist();
+  }
+  if (showingSeed) return false;
+  const capped = liveChanges.slice(0, MAX_HISTORY_PER_FILE);
+  if (capped.length !== liveChanges.length) liveChanges = capped;
+  return writeLedger(activeFileKey, capped);
 }
 
 function readLocalMirror(fileKey: string): HistoryChange[] | null {
@@ -494,14 +540,22 @@ function readLocalMirror(fileKey: string): HistoryChange[] | null {
 }
 
 /** Load durable ledger for a connected file. Contoso seed only when store is empty. */
-export async function loadHistoryForFile(fileKey: string): Promise<"disk" | "seed" | "local"> {
-  activeFileKey = (fileKey || "default").trim() || "default";
+export async function loadHistoryForFile(
+  fileKey: string,
+): Promise<"disk" | "seed" | "local" | "stale"> {
+  // Finish or drop the previous file's debounced write before switching keys.
+  await flushPendingPersist();
+
+  const key = (fileKey || "default").trim() || "default";
+  const generation = ++loadGeneration;
+  activeFileKey = key;
+
   let loaded: HistoryChange[] | null = null;
   let origin: "disk" | "local" = "disk";
 
   if (persistBridge) {
     try {
-      loaded = await persistBridge.load(activeFileKey);
+      loaded = await persistBridge.load(key);
       origin = "disk";
       // null means bridge unavailable (browser demo) — try local mirror next.
       // [] means durable store empty — still allow local mirror for demos.
@@ -509,13 +563,16 @@ export async function loadHistoryForFile(fileKey: string): Promise<"disk" | "see
       loaded = null;
     }
   }
+  if (generation !== loadGeneration) return "stale";
+
   if (!loaded || loaded.length === 0) {
-    const mirror = readLocalMirror(activeFileKey);
+    const mirror = readLocalMirror(key);
     if (mirror && mirror.length) {
       loaded = mirror;
       origin = "local";
     }
   }
+  if (generation !== loadGeneration) return "stale";
 
   if (loaded && loaded.length) {
     showingSeed = false;
