@@ -19,6 +19,7 @@ This repo holds the design and build of a governed AI companion for Power BI Des
 python tools/validate_config.py
 python tools/check_links.py
 python tools/check_test_catalog.py
+python tools/check_css_tokens.py
 ```
 
 When `core/` changed, also run its tests: `cd core && python -m pytest` (about 80 seconds).

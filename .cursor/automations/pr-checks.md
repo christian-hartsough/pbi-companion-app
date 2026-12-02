@@ -25,6 +25,7 @@ On this pull request:
    - python tools/validate_config.py
    - python tools/check_links.py
    - python tools/check_test_catalog.py
+   - python tools/check_css_tokens.py
 4. If the PR touches `core/` or `core/requirements.txt`, also run:
    - cd core && python -m pytest -q
 5. If the PR touches `spikes/window-shell/`, also run:
