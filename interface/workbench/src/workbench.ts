@@ -765,7 +765,270 @@ function appendBubble(role: "user" | "assistant", text: string, opts?: { actions
   row.appendChild(body);
   log.appendChild(row);
   log.scrollTop = log.scrollHeight;
+  return bubble;
 }
+
+type UsageFooterPayload = {
+  collapsed?: {
+    visible?: boolean;
+    calculated_cost_label?: string;
+    savings_label?: string | null;
+    pending?: boolean;
+    local_only?: boolean;
+  };
+  details?: Record<string, unknown>;
+};
+
+function attachUsageFooter(after: HTMLElement, footer: UsageFooterPayload | null | undefined) {
+  if (!efficiencyPrefs.showUsageDetails) return;
+  const collapsed = footer?.collapsed;
+  if (!collapsed || collapsed.visible === false) return;
+  const wrap = document.createElement("div");
+  wrap.className = "usage-footer";
+  const summary = document.createElement("button");
+  summary.type = "button";
+  summary.className = "usage-footer-summary";
+  const cost = document.createElement("span");
+  cost.className = "tabular";
+  cost.textContent = collapsed.calculated_cost_label || "Pricing unavailable";
+  summary.appendChild(cost);
+  if (collapsed.savings_label) {
+    const sep = document.createElement("span");
+    sep.textContent = "·";
+    summary.appendChild(sep);
+    const saved = document.createElement("span");
+    saved.textContent = collapsed.savings_label;
+    summary.appendChild(saved);
+  }
+  const chevron = document.createElement("span");
+  chevron.textContent = "Usage details ▾";
+  summary.appendChild(chevron);
+  const details = document.createElement("div");
+  details.className = "usage-footer-details";
+  details.hidden = true;
+  const d = footer?.details || {};
+  const rows: [string, string][] = [
+    ["API calls", String(d.api_attempts ?? "—")],
+    ["Submitted input", d.input_total_tokens == null ? "Unavailable" : String(d.input_total_tokens)],
+    ["Cache reads", d.cache_read_tokens == null ? "Unavailable" : String(d.cache_read_tokens)],
+    ["Uncached input", d.input_uncached_tokens == null ? "Unavailable" : String(d.input_uncached_tokens)],
+    ["Output tokens", d.output_total_tokens == null ? "Unavailable" : String(d.output_total_tokens)],
+    ["Calculated API cost", d.calculated_cost == null ? "Pricing unavailable" : "$" + String(d.calculated_cost)],
+    ["Coverage", String(d.coverage || "—")],
+  ];
+  for (const [label, value] of rows) {
+    const row = document.createElement("div");
+    row.className = "usage-row";
+    row.innerHTML = "<span></span><span class=\"tabular\"></span>";
+    (row.children[0] as HTMLElement).textContent = label;
+    (row.children[1] as HTMLElement).textContent = value;
+    details.appendChild(row);
+  }
+  summary.addEventListener("click", () => {
+    details.hidden = !details.hidden;
+    chevron.textContent = details.hidden ? "Usage details ▾" : "Usage details ▴";
+  });
+  wrap.appendChild(summary);
+  wrap.appendChild(details);
+  after.insertAdjacentElement("afterend", wrap);
+}
+
+const efficiencyPrefs = {
+  showUsageDetails: true,
+  showSessionCost: true,
+};
+
+function apiCall<T = any>(name: string, ...args: unknown[]): Promise<T | null> {
+  const api = (window as any).pywebview && (window as any).pywebview.api;
+  if (!api || typeof api[name] !== "function") return Promise.resolve(null);
+  return Promise.resolve(api[name](...args)).catch(() => null);
+}
+
+function updateSessionCostLabel(payload?: { label?: string; empty?: boolean; empty_label?: string; visible?: boolean } | null) {
+  const node = $("session-cost");
+  if (!node) return;
+  if (!efficiencyPrefs.showSessionCost || (payload && payload.visible === false)) {
+    node.hidden = true;
+    return;
+  }
+  node.hidden = false;
+  if (!payload || payload.empty) {
+    node.textContent = payload?.empty_label || "Session: —";
+    return;
+  }
+  node.textContent = payload.label || "Session: —";
+}
+
+function selectHealthTab(tab: "hygiene" | "efficiency") {
+  document.querySelectorAll<HTMLButtonElement>("[data-health-tab]").forEach((btn) => {
+    const id = btn.getAttribute("data-health-tab");
+    btn.setAttribute("aria-selected", id === tab ? "true" : "false");
+  });
+  document.querySelectorAll<HTMLElement>("[data-health-panel]").forEach((panel) => {
+    const id = panel.getAttribute("data-health-panel");
+    panel.hidden = id !== tab;
+  });
+  if (tab === "efficiency") refreshEfficiencyDashboard();
+}
+
+function fmtTok(value: unknown): string {
+  if (value == null) return "Unavailable";
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "Unavailable";
+  return n.toLocaleString();
+}
+
+function refreshEfficiencyDashboard() {
+  apiCall<any>("efficiency_dashboard").then((dash) => {
+    const empty = $("efficiency-empty");
+    const kpis = $("efficiency-kpis");
+    const body = $("efficiency-ledger-body");
+    const foot = $("efficiency-footer");
+    const subtitle = $("efficiency-subtitle");
+    if (!dash) {
+      if (empty) {
+        empty.hidden = false;
+        empty.textContent = "No usage recorded yet. AI requests will appear here.";
+      }
+      if (kpis) kpis.hidden = true;
+      return;
+    }
+    if (subtitle && dash.subtitle) subtitle.textContent = dash.subtitle;
+    if (empty) {
+      empty.hidden = !dash.empty;
+      empty.textContent = dash.empty_message || "No usage recorded yet. AI requests will appear here.";
+    }
+    if (kpis) kpis.hidden = !!dash.empty;
+    const summary = dash.summary || {};
+    const costNode = $("kpi-cost");
+    const costMeta = $("kpi-cost-meta");
+    if (costNode) {
+      costNode.textContent =
+        summary.calculated_cost != null
+          ? "$" + summary.calculated_cost
+          : summary.request_count
+            ? "Pricing unavailable"
+            : "—";
+    }
+    if (costMeta) {
+      const req = summary.request_count ?? 0;
+      const cov = summary.coverage || "empty";
+      costMeta.textContent = req + " request(s) · coverage: " + cov;
+    }
+    const input = $("kpi-input");
+    if (input) input.textContent = dash.empty ? "—" : fmtTok(summary.input_total_tokens);
+    const output = $("kpi-output");
+    if (output) output.textContent = dash.empty ? "—" : fmtTok(summary.output_total_tokens);
+    const cache = $("kpi-cache");
+    if (cache) cache.textContent = dash.empty ? "—" : fmtTok(summary.cache_read_tokens);
+    if (body) {
+      body.replaceChildren();
+      const events = Array.isArray(dash.events) ? dash.events.slice().reverse() : [];
+      for (const ev of events.slice(0, 40)) {
+        const tr = document.createElement("tr");
+        const cost =
+          ev.costs && ev.costs.calculated_cost != null
+            ? "$" + ev.costs.calculated_cost
+            : ev.event_kind === "local_operation"
+              ? "$0"
+              : "Unavailable";
+        const cells = [
+          String(ev.timestamp_utc || "—"),
+          String(ev.event_kind || "—"),
+          String(ev.action || "—"),
+          String(ev.status || "—"),
+          cost,
+        ];
+        for (const text of cells) {
+          const td = document.createElement("td");
+          td.textContent = text;
+          tr.appendChild(td);
+        }
+        body.appendChild(tr);
+      }
+    }
+    if (foot) {
+      const exclusions = Array.isArray(dash.known_exclusions) ? dash.known_exclusions.join(" ") : "";
+      foot.textContent =
+        "Catalog " +
+        (dash.catalog_id || "—") +
+        " · " +
+        (dash.currency || "USD") +
+        ". " +
+        exclusions;
+    }
+  });
+  apiCall<any>("session_usage_summary").then((s) => updateSessionCostLabel(s));
+}
+
+function syncEfficiencySettingsFromUi() {
+  const showUsage = $("setting-show-usage") as HTMLInputElement | null;
+  const showCost = $("setting-show-session-cost") as HTMLInputElement | null;
+  efficiencyPrefs.showUsageDetails = !showUsage || showUsage.checked;
+  efficiencyPrefs.showSessionCost = !showCost || showCost.checked;
+  apiCall("efficiency_settings", {
+    show_usage_details: efficiencyPrefs.showUsageDetails,
+    show_session_cost: efficiencyPrefs.showSessionCost,
+  });
+  updateSessionCostLabel(
+    efficiencyPrefs.showSessionCost ? { empty: true, empty_label: "Session: —" } : { visible: false },
+  );
+}
+
+function ingestToolInvocation(detail: Record<string, unknown>) {
+  // Forward PR #20 `rune:tool-invocation` into the durable ledger (no invented savings).
+  apiCall("record_tool_invocation", detail).then(() => {
+    if (!document.getElementById("health-efficiency")?.hidden) refreshEfficiencyDashboard();
+    apiCall<any>("session_usage_summary").then((s) => updateSessionCostLabel(s));
+  });
+}
+
+function handleWorkbenchBridgeEvent(ev: any) {
+  if (!ev || typeof ev !== "object") return;
+  if (ev.type === "TEXT_MESSAGE_CONTENT" && ev.delta) {
+    // Live stream path (when Session is pushing): append/extend assistant bubble.
+    const log = $("log");
+    if (!log) return;
+    let bubble = log.querySelector(".bubble.assistant[data-message-id=\"" + String(ev.messageId || "") + "\"]") as HTMLElement | null;
+    if (!bubble) {
+      bubble = document.createElement("div");
+      bubble.className = "bubble assistant";
+      if (ev.messageId) bubble.setAttribute("data-message-id", String(ev.messageId));
+      bubble.textContent = "";
+      log.appendChild(bubble);
+    }
+    bubble.textContent = (bubble.textContent || "") + String(ev.delta || "");
+    log.scrollTop = log.scrollHeight;
+    return;
+  }
+  if (ev.type === "RUNE_USAGE") {
+    const log = $("log");
+    const last = log?.querySelector(".bubble.assistant:last-of-type") as HTMLElement | null;
+    if (last) attachUsageFooter(last, ev.footer);
+    updateSessionCostLabel(ev.sessionCost);
+    if (!document.getElementById("health-efficiency")?.hidden) refreshEfficiencyDashboard();
+    return;
+  }
+  if (ev.type === "RUN_FINISHED") {
+    setPose("idle");
+    setStatus(takeover ? "Chat with Rune" : "Ready.");
+  }
+  if (ev.type === "RUN_ERROR") {
+    appendBubble("assistant", "Error: " + (ev.message || "run failed"));
+    setPose("idle");
+  }
+}
+
+const chatBridgeBatch: { receive(batch: unknown): void } = {
+  receive(batch: unknown) {
+    const items = Array.isArray(batch) ? batch : [];
+    for (const item of items) {
+      const ev = item && typeof item === "object" && "event" in (item as any) ? (item as any).event : item;
+      handleWorkbenchBridgeEvent(ev);
+    }
+  },
+};
+(window as any).chatBridge = chatBridgeBatch;
 
 function newChat() {
   const log = $("log");
@@ -797,7 +1060,7 @@ function offlineStarterReply(text: string): string | null {
     return "Opening Model — search tables, click a relationship for the details strip, and tell me what looks cursed.";
   }
   if (q === "health check") {
-    return "Opening Health — stub surface for now; tell me what you want checked first (refresh, credentials, or model hygiene).";
+    return "Opening Health → AI Efficiency. Usage appears after AI requests; local toolbelt actions show as no-AI-cost when verified.";
   }
   return null;
 }
@@ -4326,7 +4589,10 @@ function wireChrome() {
 
   $("open-settings")?.addEventListener("click", openSettings);
   $("settings-close")?.addEventListener("click", closeSettings);
-  $("settings-done")?.addEventListener("click", closeSettings);
+  $("settings-done")?.addEventListener("click", () => {
+    syncEfficiencySettingsFromUi();
+    closeSettings();
+  });
   $("settings-backdrop")?.addEventListener("click", (e) => {
     if (e.target === $("settings-backdrop")) closeSettings();
   });
@@ -4336,6 +4602,37 @@ function wireChrome() {
     });
   });
   applyTheme(loadStoredTheme());
+  $("setting-show-usage")?.addEventListener("change", syncEfficiencySettingsFromUi);
+  $("setting-show-session-cost")?.addEventListener("change", syncEfficiencySettingsFromUi);
+  $("efficiency-refresh")?.addEventListener("click", () => refreshEfficiencyDashboard());
+  $("session-cost-link")?.addEventListener("click", () => {
+    switchStage("health");
+    selectHealthTab("efficiency");
+  });
+  document.querySelectorAll<HTMLButtonElement>("[data-health-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.getAttribute("data-health-tab");
+      if (tab === "hygiene" || tab === "efficiency") selectHealthTab(tab);
+    });
+  });
+  document.addEventListener("rune:tool-invocation", ((e: CustomEvent) => {
+    if (e.detail && typeof e.detail === "object") ingestToolInvocation(e.detail as Record<string, unknown>);
+  }) as EventListener);
+  document.addEventListener("rune:stage", ((e: CustomEvent) => {
+    if (e.detail && e.detail.stage === "health") selectHealthTab("efficiency");
+  }) as EventListener);
+  // Default Health landing is AI Efficiency for Phase 1.
+  selectHealthTab("efficiency");
+  apiCall<any>("efficiency_settings").then((prefs) => {
+    if (!prefs) return;
+    efficiencyPrefs.showUsageDetails = prefs.show_usage_details !== false;
+    efficiencyPrefs.showSessionCost = prefs.show_session_cost !== false;
+    const showUsage = $("setting-show-usage") as HTMLInputElement | null;
+    const showCost = $("setting-show-session-cost") as HTMLInputElement | null;
+    if (showUsage) showUsage.checked = efficiencyPrefs.showUsageDetails;
+    if (showCost) showCost.checked = efficiencyPrefs.showSessionCost;
+    updateSessionCostLabel({ empty: true, empty_label: "Session: —" });
+  });
 
   $("propose-accept")?.addEventListener("click", () => {
     if (pendingPropose) {

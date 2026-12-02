@@ -80,6 +80,8 @@ def test_workbench_names_rune_and_stages():
     positions = [html.index(f'data-stage="{s}"') for s in order]
     assert positions == sorted(positions)
     assert "MeasureKiller" in html or "hygiene" in html.lower()
+    assert 'id="health-efficiency"' in html and "Rune Efficiency" in html
+    assert 'id="session-cost"' in html and 'id="setting-show-usage"' in html
     assert 'id="model-diagram"' in html and 'id="model-layout"' in html
     assert 'id="model-fit"' in html and 'id="model-minimap"' in html
     assert 'id="model-viewport"' in html
@@ -253,6 +255,9 @@ def test_workbench_names_rune_and_stages():
     assert "App tour" in html and "Workshop a calc" in html
     assert "Review data model" in html and "Health Check" in html
     assert "TAKEOVER_STARTERS" in ts and "sendChatMessage" in ts
+    assert "chatBridge" in ts and "RUNE_USAGE" in ts
+    assert "refreshEfficiencyDashboard" in ts and "rune:tool-invocation" in ts
+    assert "record_tool_invocation" in ts
     assert "opacity: 0.5" in css
     assert "rune-takeover-chatting" in css
     assert "linear-gradient(" in css and ".rune-chat .composer" in css
