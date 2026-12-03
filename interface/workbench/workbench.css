@@ -1228,16 +1228,23 @@ body.rune-takeover-active .composer {
   color: var(--rune-ink);
   cursor: pointer;
 }
-.code-action:hover {
+.code-action:hover:not(:disabled) {
   border-color: var(--rune-accent);
+}
+.code-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .code-action-primary {
   background: var(--rune-accent-strong);
   border-color: var(--rune-accent-strong);
   color: var(--rune-on-accent);
 }
-.code-action-primary:hover {
+.code-action-primary:hover:not(:disabled) {
   filter: brightness(0.96);
+}
+.code-action-primary:disabled {
+  filter: none;
 }
 .code-editor-tools {
   display: inline-flex;
@@ -2062,6 +2069,15 @@ body.rune-takeover-active .composer {
   background: var(--rune-canvas);
   color: var(--rune-ink);
 }
+.model-file-banner {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  border-bottom: 1px solid var(--rune-hairline);
+  color: var(--rune-ink-muted);
+  background: var(--rune-steel);
+}
 .model-toolbar-hint {
   margin: 0 0 0 auto;
   font-size: 11px;
@@ -2442,8 +2458,12 @@ body.rune-takeover-active .composer {
   color: var(--rune-accent-strong);
   cursor: pointer;
 }
-.model-rel-apply:hover {
+.model-rel-apply:hover:not(:disabled) {
   background: var(--rune-accent-mid);
+}
+.model-rel-apply:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* Stubs shared */
