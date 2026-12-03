@@ -813,9 +813,12 @@ function exportWireframePng() {
 function exportMockupPng() {
   const v = activeVersion();
   if (!v?.image_data_url) {
+    // Honest fallback: Export PNG is mockup-first; say so before wireframe.
+    setStatusBanner("No mockup yet — exporting wireframe");
     exportWireframePng();
     return;
   }
+  setStatusBanner("");
   const a = document.createElement("a");
   a.href = v.image_data_url;
   a.download = `${spec.design_id || "design"}-mockup.png`;

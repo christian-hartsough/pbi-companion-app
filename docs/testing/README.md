@@ -7,7 +7,7 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Suite | What it proves | Where | Needs | Latest result |
 |---|---|---|---|---|
 | CI (T-05) | The three repo checks, the core offline suite, the window-shell offline suite, and the shell offline suite on every push and pull request | [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) | GitHub Actions | Extended 2026-11-29 for T-31 shell tests |
-| App shell, offline | The product window's Pusher, expose surface (including `undo`, `history_load` / `history_save`, `canvas_load` / `canvas_save`, image-gen capability gate), page addresses (no `?`/`#`), demo Session, durable data root wiring, Power BI backend switch (Contoso fake vs Microsoft pinned-server wiring), editor metadata reads, CSP on product pages, non-navigating markdown links, workbench launch entry, and the file:// navigation allowlist | [`shell/tests`](../../shell/tests/) | [`shell/requirements.txt`](../../shell/requirements.txt); Node for the markdown safety script | Extended 2026-12-02 for Canvas Phase 1 |
+| App shell, offline | The product window's Pusher, expose surface (including `undo`, `history_load` / `history_save`, `canvas_load` / `canvas_save`, image-gen capability gate), page addresses (no `?`/`#`), demo Session, durable data root wiring, Power BI backend switch (Contoso fake vs Microsoft pinned-server wiring), editor metadata reads, CSP on product pages, non-navigating markdown links, workbench launch entry, honesty gates (Read only / History keys), and the file:// navigation allowlist | [`shell/tests`](../../shell/tests/) | [`shell/requirements.txt`](../../shell/requirements.txt); Node for the markdown safety script | Extended 2026-12-03 for honesty bugfix |
 | Config contract | Endpoint profiles and policies match our schemas; bad configs, including every way to add a fallback, are rejected | [`tools/validate_config.py`](../../tools/validate_config.py) | `jsonschema` | 30 of 30 (2026-11-27) |
 | Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
@@ -421,6 +421,17 @@ The window talks to the core in AG-UI events (T-04), so these prove the approval
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
 | `test_canvas_design_spec_and_prompt_determinism` | TS validation, locks, fingerprint stale detection, and prompt/blueprint determinism | Canvas Phase 1 spec §5–§9 | Pass |
+
+### Workbench honesty gates: `shell/tests/test_honesty_gates.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_honesty_gates_permissions_and_history_keys` | Read only ↔ Auto approve mutual exclusion; demo write gate; Code History object keys follow the open calc | Workbench structure review §5 #1–#2 | Pass |
+
+### Editor page addresses and bridge: `shell/tests/test_page_bridge.py` (editor)
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
 | `test_shell_editor_page_address_has_no_query_or_fragment` | Product editor addresses have no `?` or `#` (B-03) | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
 | `test_shell_editor_page_functions_reach_nothing_else` | Editor expose surface is exactly ready/ping/mark/refresh/finish; crafted calls reach nothing | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 
