@@ -7,11 +7,11 @@ Every test in this repo: what it proves, which requirement it covers, and its la
 | Suite | What it proves | Where | Needs | Latest result |
 |---|---|---|---|---|
 | CI (T-05) | The three repo checks, the core offline suite, the window-shell offline suite, and the shell offline suite on every push and pull request | [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) | GitHub Actions | Extended 2026-11-29 for T-31 shell tests |
-| App shell, offline | The product window's Pusher, expose surface (including `undo`, `history_load` / `history_save`), page addresses (no `?`/`#`), demo Session, durable data root wiring, Power BI backend switch (Contoso fake vs Microsoft pinned-server wiring), editor metadata reads, CSP on product pages, non-navigating markdown links, workbench launch entry, and the file:// navigation allowlist | [`shell/tests`](../../shell/tests/) | [`shell/requirements.txt`](../../shell/requirements.txt); Node for the markdown safety script | 45 passing dots / 39 test functions on Linux (2026-12-02) |
+| App shell, offline | The product window's Pusher, expose surface (including `undo`, `history_load` / `history_save`, `canvas_load` / `canvas_save`, image-gen capability gate), page addresses (no `?`/`#`), demo Session, durable data root wiring, Power BI backend switch (Contoso fake vs Microsoft pinned-server wiring), editor metadata reads, CSP on product pages, non-navigating markdown links, workbench launch entry, and the file:// navigation allowlist | [`shell/tests`](../../shell/tests/) | [`shell/requirements.txt`](../../shell/requirements.txt); Node for the markdown safety script | Extended 2026-12-02 for Canvas Phase 1 |
 | Config contract | Endpoint profiles and policies match our schemas; bad configs, including every way to add a fallback, are rejected | [`tools/validate_config.py`](../../tools/validate_config.py) | `jsonschema` | 30 of 30 (2026-11-27) |
 | Doc links | Every relative link and anchor in the docs resolves | [`tools/check_links.py`](../../tools/check_links.py) | Python only | All resolve (2026-11-27) |
 | Test catalog | Every test is documented on this page, and nothing here is stale | [`tools/check_test_catalog.py`](../../tools/check_test_catalog.py) | Python only | Complete (2026-11-27) |
-| Core, offline | The core holds its controls: governance (approvals bound to the exact change and used once, the checkpoint, deny by default), the endpoint adapter (one endpoint, no fallback, prompt caching), profile and secret loading, preflight, the model instructions, the Power BI policy, how the server is started, the session the window talks to, and a product-path session under Microsoft's real request shape. The fakes misbehave on purpose | [`core/tests`](../../core/tests/) | [`core/requirements.txt`](../../core/requirements.txt) | 183 passed, 3 live skipped on Linux (2026-12-02). The same suite before it moved into the core: 46 of 46 on Windows (2026-11-27) |
+| Core, offline | The core holds its controls: governance (approvals bound to the exact change and used once, the checkpoint, deny by default), the endpoint adapter (one endpoint, no fallback, prompt caching), profile and secret loading, preflight, the model instructions, the Power BI policy, how the server is started, the session the window talks to, Canvas design-store validation, and a product-path session under Microsoft's real request shape. The fakes misbehave on purpose | [`core/tests`](../../core/tests/) | [`core/requirements.txt`](../../core/requirements.txt) | Extended 2026-12-02 for Canvas Phase 1 (+10). The same suite before it moved into the core: 46 of 46 on Windows (2026-11-27) |
 | Core, live | The same controls against the real Claude API | [`tests/test_live.py`](../../core/tests/test_live.py) | `RUN_LIVE=1`; two tests also need `ANTHROPIC_API_KEY` from an account with API credit | 3 of 3 on Windows (2026-11-28) |
 | Window shell, step 1 (Windows) | A bare pywebview window: how fast it shows, no listening port anywhere in its process tree, the JavaScript-to-Python bridge's speed while the model layer loads, and the packaged size with a Defender scan | [`spikes/window-shell/measure_step1.py`](../../spikes/window-shell/measure_step1.py) | Windows; [requirements](../../spikes/window-shell/requirements.txt) | Passed on Windows (2026-11-28): no listening port in any run. The window shows in 0.66 s warm, packaged, and the model layer loads behind it in 3.3 s. 64.4 MB; Defender clean |
 | Window shell, offline | The step 2 chat core keeps the approval guarantees at the page boundary; the step 3 editor reads the model with metadata reads only; neither page can reach more than its exposed functions through pywebview's bridge; step 4's checks count blocked reports and require the hostile line shown as text | [`spikes/window-shell/tests`](../../spikes/window-shell/tests/) | [requirements](../../spikes/window-shell/requirements.txt) | 39 of 39 on Linux (2026-11-29) |
@@ -244,6 +244,21 @@ T-30: durable pre-change records, 50-per-file eviction, fail-closed writes.
 | `test_history_store_round_trip_and_isolation` | Change Log JSON loads per file key and stays isolated | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), row 79 | Pass |
 | `test_history_store_caps_at_max_per_file` | Oldest History rows drop when over the per-file cap | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), row 79 | Pass |
 | `test_history_store_default_cap_matches_constant` | Default History cap is `MAX_HISTORY_PER_FILE` (200) | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), row 79 | Pass |
+
+### Canvas design store (Phase 1): `tests/test_canvas_store.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_normalize_position_clamps_and_keeps_min_size` | Block positions stay in 0–1 with a minimum size | Canvas Phase 1 spec §5 / §8 | Pass |
+| `test_validate_design_spec_rejects_bad_type_and_hex` | Unsupported visual types and bad HEX colors fail closed | Canvas Phase 1 spec §8 | Pass |
+| `test_validate_design_spec_rejects_duplicate_ids` | Element IDs must be unique | Canvas Phase 1 spec §8 | Pass |
+| `test_locked_element_refuses_move_and_delete` | Locked blocks cannot move/delete until unlocked | Canvas Phase 1 spec §5 | Pass |
+| `test_compile_prompt_is_deterministic` | Prompt compiler is stable and ordered | Canvas Phase 1 spec §6 | Pass |
+| `test_stale_detection_uses_fingerprint` | Spec edits mark a prior mockup fingerprint stale | Canvas Phase 1 spec §3 / §6 | Pass |
+| `test_blueprint_is_deterministic_and_labels_illustrative` | Blueprint sheet is deterministic and labeled illustrative | Canvas Phase 1 spec §9 | Pass |
+| `test_canvas_store_round_trip_and_isolation` | Design + versions persist under `{data_root}/canvas/{file_key}/` | Canvas Phase 1 spec §10 | Pass |
+| `test_canvas_store_caps_versions` | Generation versions are capped per file | Canvas Phase 1 spec §10 | Pass |
+| `test_canvas_store_assets_round_trip` | Image assets stay beside JSON, not inside it | Canvas Phase 1 spec §8 / §10 | Pass |
 | `test_snapshot_store_round_trip_and_wrong_file_key` | A record loads for its file key and refuses another | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
 | `test_snapshot_eviction_at_fifty_per_file` | Oldest records are removed once a file exceeds 50 | [Feature list §12](../feature-list.md#12-session-history-undo--action-log) | Pass |
 | `test_eviction_prefers_informational_undo_over_undoable_history` | Informational undo snapshots are evicted before user-undoable history | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), B-11 | Pass |
@@ -388,7 +403,14 @@ The window talks to the core in AG-UI events (T-04), so these prove the approval
 | `test_shell_undo_expose_refuses_unknown_change` | After Session start, exposed `undo` refuses an unknown `change_id` with a plain reason (no app object) | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), row 36 | Pass |
 | `test_shell_build_session_wires_durable_data_root` | `build_session` passes `--data-root` / `--file-key` into Session and wires `mcp` for undo | Desktop confirmation prep, row 51 | Pass |
 | `test_shell_history_load_save_round_trip` | Exposed `history_load` / `history_save` persist Change Log JSON under `{data_root}/history/{file_key}/` | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), row 79 | Pass |
+| `test_shell_canvas_load_save_round_trip` | Exposed `canvas_load` / `canvas_save` persist design + versions under `{data_root}/canvas/{file_key}/`; image gen gated | Canvas Phase 1 spec §6 / §10 | Pass |
 | `test_history_ledger_stale_load_and_persist_key_races` | Stale `loadHistoryForFile` cannot overwrite after a file switch; debounced persist flushes to the prior `file_key` | [Feature list §12](../feature-list.md#12-session-history-undo--action-log), row 79 | Pass |
+
+### Canvas design-spec Node checks: `shell/tests/test_canvas_design_spec.py`
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_canvas_design_spec_and_prompt_determinism` | TS validation, locks, fingerprint stale detection, and prompt/blueprint determinism | Canvas Phase 1 spec §5–§9 | Pass |
 | `test_shell_editor_page_address_has_no_query_or_fragment` | Product editor addresses have no `?` or `#` (B-03) | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
 | `test_shell_editor_page_functions_reach_nothing_else` | Editor expose surface is exactly ready/ping/mark/refresh/finish; crafted calls reach nothing | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 

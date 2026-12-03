@@ -2529,22 +2529,493 @@ button.linkish {
   color: var(--rune-ink);
   resize: vertical;
 }
-.canvas-board {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  min-height: 160px;
+/* Canvas Phase 1 — Arcane tokens only; no PBIP writes */
+.stage-canvas {
+  display: none;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  background: var(--rune-canvas);
 }
-.viz-slot {
+.stage-canvas.is-active { display: flex; }
+.canvas-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+}
+.canvas-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--rune-hairline);
+  background: var(--rune-panel);
+}
+.canvas-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rune-hairline);
+  background: var(--rune-panel-elevated);
+}
+.canvas-toolbar-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.canvas-design-title {
+  min-width: 140px;
+  max-width: 240px;
+  padding: 5px 8px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-steel);
+  color: var(--rune-ink);
+  font: 600 13px/1.2 var(--rune-font);
+}
+.canvas-save-status {
+  font-size: 11px;
+  color: var(--rune-ink-muted);
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--rune-hairline);
+}
+.canvas-save-status[data-state="dirty"],
+.canvas-save-status[data-state="stale"] {
+  color: var(--rune-warning-ink);
+  border-color: var(--rune-warning-border);
+  background: var(--rune-warning-bg);
+}
+.canvas-save-status[data-state="pending"] {
+  color: var(--rune-accent-strong);
+  border-color: var(--rune-accent-ring);
   background: var(--rune-accent-soft);
+}
+.canvas-save-status[data-state="approved"] {
+  color: var(--rune-success);
+  border-color: var(--rune-success);
+  background: var(--rune-success-glow);
+}
+.canvas-workflow-step {
+  font-size: 11px;
+  color: var(--rune-ink-muted);
+}
+.canvas-toolbar-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.canvas-toolbar-actions > [hidden],
+.canvas-version-strip[hidden] {
+  display: none !important;
+}
+.canvas-tool-btn {
+  font: inherit;
+  font-size: 12px;
+  padding: 5px 10px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-steel);
+  color: var(--rune-ink-muted);
+  cursor: pointer;
+}
+.canvas-tool-btn:hover:not(:disabled) {
+  border-color: var(--rune-accent);
+  color: var(--rune-ink);
+  background: var(--rune-accent-soft);
+}
+.canvas-tool-btn.primary {
+  background: var(--rune-accent-soft);
+  border-color: var(--rune-accent);
+  color: var(--rune-accent-strong);
+  font-weight: 600;
+}
+.canvas-tool-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.canvas-tool-btn.is-approved,
+.canvas-tool-btn.is-active {
+  border-color: var(--rune-accent-strong);
+  color: var(--rune-accent-strong);
+}
+.canvas-tool-btn.danger { color: var(--rune-danger); }
+.canvas-overflow { position: relative; }
+.canvas-overflow > summary { list-style: none; }
+.canvas-overflow > summary::-webkit-details-marker { display: none; }
+.canvas-overflow-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 5;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-panel-elevated);
+  box-shadow: 0 8px 24px var(--rune-shadow-mid);
+}
+.canvas-overflow-menu button {
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--rune-radius-sm);
+  background: transparent;
+  color: var(--rune-ink);
+  cursor: pointer;
+}
+.canvas-overflow-menu button:hover { background: var(--rune-accent-soft); }
+.canvas-capability-gate,
+.canvas-stale-banner,
+.canvas-status-banner {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  border-bottom: 1px solid var(--rune-hairline);
+}
+.canvas-capability-gate {
+  color: var(--rune-warning-ink);
+  background: var(--rune-warning-bg);
+  border-bottom-color: var(--rune-warning-border);
+}
+.canvas-stale-banner {
+  color: var(--rune-accent-strong);
+  background: var(--rune-accent-soft);
+}
+.canvas-status-banner {
+  color: var(--rune-ink-muted);
+  background: var(--rune-steel);
+}
+.canvas-workspace-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--rune-hairline);
+  padding: 0 8px;
+  background: var(--rune-panel);
+}
+.canvas-workspace-tabs button {
+  font: inherit;
+  font-size: 12px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--rune-ink-muted);
+  cursor: pointer;
+}
+.canvas-workspace-tabs button[aria-selected="true"] {
+  color: var(--rune-ink);
+  border-bottom-color: var(--rune-accent-strong);
+  font-weight: 600;
+}
+.canvas-version-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rune-hairline);
+  background: var(--rune-canvas);
+}
+.canvas-version-empty { font-size: 11px; color: var(--rune-ink-muted); }
+.canvas-version-chip {
+  font: inherit;
+  font-size: 11px;
+  padding: 3px 8px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: 999px;
+  background: var(--rune-steel);
+  color: var(--rune-ink-muted);
+  cursor: pointer;
+}
+.canvas-version-chip.is-active {
+  border-color: var(--rune-accent);
+  color: var(--rune-accent-strong);
+  background: var(--rune-accent-soft);
+}
+.canvas-workspace-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+  background:
+    radial-gradient(ellipse at 20% 0%, var(--rune-accent-bloom-soft), transparent 55%),
+    var(--rune-canvas);
+}
+.canvas-blockout-surface {
+  min-height: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.canvas-blockout-stage {
+  position: relative;
+  width: min(100%, 920px);
+  background:
+    linear-gradient(90deg, var(--rune-grid-dot) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(var(--rune-grid-dot) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--rune-panel);
+  border: 1px solid var(--rune-hairline-strong);
+  border-radius: var(--rune-radius);
+  box-shadow: 0 10px 28px var(--rune-shadow-panel);
+}
+.canvas-blockout-surface:not(.has-grid) .canvas-blockout-stage {
+  background: var(--rune-panel);
+}
+.canvas-block {
+  position: absolute;
+  box-sizing: border-box;
   border: 1px dashed var(--rune-accent);
   border-radius: var(--rune-radius-sm);
-  padding: 20px;
+  background: var(--rune-accent-soft);
+  color: var(--rune-ink);
+  padding: 6px 8px;
+  cursor: grab;
+  overflow: hidden;
+  user-select: none;
+}
+.canvas-block.is-selected {
+  border-style: solid;
+  border-color: var(--rune-accent-strong);
+  box-shadow: 0 0 0 1px var(--rune-accent-ring);
+}
+.canvas-block.is-locked {
+  cursor: not-allowed;
+  opacity: 0.92;
+  border-color: var(--rune-ink-muted);
+}
+.canvas-block-type {
+  display: block;
+  font-size: 10px;
+  color: var(--rune-ink-muted);
+}
+.canvas-block-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+}
+.canvas-block-lock {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
+  color: var(--rune-ink-muted);
+}
+.canvas-block-handle {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid var(--rune-accent-strong);
+  border-bottom: 2px solid var(--rune-accent-strong);
+  cursor: nwse-resize;
+}
+.canvas-mockup-wrap { max-width: 960px; margin: 0 auto; }
+.canvas-mockup-label {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rune-accent-strong);
+}
+.canvas-mockup-frame {
+  position: relative;
+  min-height: 280px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius);
+  background: var(--rune-panel);
+  overflow: hidden;
+}
+.canvas-mockup-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.canvas-mockup-img.is-dim { opacity: 0.45; }
+.canvas-mockup-placeholder {
+  padding: 48px 24px;
   text-align: center;
   color: var(--rune-ink-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.canvas-mockup-progress {
+  position: absolute;
+  inset: auto 12px 12px 12px;
+  padding: 8px 10px;
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-scrim-strong);
+  color: var(--rune-frost);
   font-size: 12px;
 }
-.viz-slot.wide { grid-column: 1 / -1; min-height: 72px; }
+.canvas-mockup-error {
+  margin: 8px 0 0;
+  color: var(--rune-danger);
+  font-size: 12px;
+}
+.canvas-mockup-tools { display: flex; gap: 6px; margin-top: 10px; }
+.canvas-crop-overlay {
+  position: absolute;
+  border: 1px solid var(--rune-accent-strong);
+  background: var(--rune-accent-soft);
+  pointer-events: none;
+}
+.canvas-blueprint-approved {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--rune-success);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-success-glow);
+  color: var(--rune-success);
+  font-size: 12px;
+}
+.canvas-blueprint-body,
+.canvas-prompt-inspect pre {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius);
+  background: var(--rune-panel);
+  color: var(--rune-ink);
+  font: 12px/1.45 var(--rune-mono);
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 100%;
+}
+.canvas-prompt-inspect {
+  border-top: 1px solid var(--rune-hairline);
+  background: var(--rune-panel-elevated);
+  max-height: 28vh;
+  overflow: auto;
+}
+.canvas-prompt-inspect header {
+  padding: 8px 12px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rune-ink);
+}
+.canvas-design-dock {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--rune-panel-elevated);
+}
+.canvas-dock-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border-bottom: 1px solid var(--rune-hairline);
+}
+.canvas-dock-tabs button {
+  flex: 1 1 auto;
+  font: inherit;
+  font-size: 11px;
+  padding: 8px 6px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--rune-ink-muted);
+  cursor: pointer;
+}
+.canvas-dock-tabs button[aria-selected="true"] {
+  color: var(--rune-ink);
+  border-bottom-color: var(--rune-accent-strong);
+  font-weight: 600;
+}
+.canvas-dock-panel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.canvas-dock-panel[hidden],
+.canvas-workspace-panel[hidden],
+.canvas-prompt-inspect[hidden] {
+  display: none !important;
+}
+.canvas-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rune-ink-muted);
+}
+.canvas-field input,
+.canvas-field select,
+.canvas-field textarea {
+  font: 12px/1.3 var(--rune-font);
+  font-weight: 400;
+  color: var(--rune-ink);
+  background: var(--rune-steel);
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  padding: 6px 8px;
+}
+.canvas-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--rune-ink);
+}
+.canvas-dock-note { margin: 4px 0 0; font-size: 11px; line-height: 1.4; }
+.canvas-elements-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.canvas-element-row.is-selected .canvas-element-pick {
+  border-color: var(--rune-accent);
+  background: var(--rune-accent-soft);
+}
+.canvas-element-pick {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  padding: 7px 8px;
+  border: 1px solid var(--rune-hairline);
+  border-radius: var(--rune-radius-sm);
+  background: var(--rune-steel);
+  color: var(--rune-ink);
+  cursor: pointer;
+}
+.canvas-element-kind {
+  display: block;
+  font-size: 10px;
+  color: var(--rune-ink-muted);
+}
+.canvas-element-detail {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rune-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.canvas-el-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 980px) {
+  .canvas-split { grid-template-columns: 1fr; }
+  .canvas-main { border-right: 0; border-bottom: 1px solid var(--rune-hairline); }
+  .canvas-design-dock { max-height: 42vh; }
+}
 
 /* Settings dialog stub */
 .settings-backdrop {
