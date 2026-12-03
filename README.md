@@ -15,7 +15,7 @@ A Windows desktop companion for Power BI Desktop. An AI agent proposes semantic-
 | **Core** | Governance, one Claude endpoint, audit JSONL, snapshots, and `Session.undo` — tested offline on Linux ([`core/`](core/README.md)). |
 | **Window** | Chat + DAX editor in [`interface/`](interface/README.md); pywebview shell in [`shell/`](shell/README.md). Offline demo and contract tests on Linux. |
 | **Desktop product path** | Confirmed on Windows (2026-11-30) against a throwaway Contoso-style model: product shell + live Claude + Microsoft's pinned MCP (`--pbi real`), one approved measure update, undo restore, and drift refuse when Desktop changed underneath. Evidence: [session note](docs/brainstorm/sessions/2026-11-30-windows-desktop-confirmation.md), [catalog](docs/testing/README.md). |
-| **Not done** | Polished UI screenshots; History / Undo chrome (phase 4); delete-impact cards and second-confirm for risky ops; packaged installer; product and agent names ([D-03](docs/brainstorm/open-questions.md#d-03)). |
+| **Not done** | Polished UI screenshots; delete-impact cards and second-confirm for risky ops; packaged installer; product name ([D-03](docs/brainstorm/open-questions.md#d-03); agent name is Rune). |
 
 This is a working pilot, not a finished product. Claims about Desktop / WebView2 / Microsoft's binary come from Windows evidence in the repo — not from Linux CI alone.
 

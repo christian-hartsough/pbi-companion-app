@@ -1,6 +1,6 @@
 """Contoso demo Model Health audit fixture (spec §4 test numbers).
 
-Category scores 70 / 80 / 90 / 95 / 85 → weighted 82.75 → display 83.
+Category scores 70 / 80 / 90 / 95 / 85 → weighted 82.5 → display 83.
 Does not hardcode the overall display score — scoring helpers compute it.
 """
 
