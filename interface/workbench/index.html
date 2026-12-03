@@ -167,6 +167,7 @@
     </main>
     <div class="chat-suggestions" id="chat-suggestions" aria-label="Suggested actions">
       <p class="chat-suggestions-label muted">Suggestions for you</p>
+      <button type="button" class="chat-suggestion chat-suggestion--health" data-suggestion="Generate a maintenance plan for this Contoso model from the current Model Health audit. Separate safe Rune-can-act fixes from items that need my decision. Preview every write and wait for approval — do not delete or rename anything automatically." hidden>Generate maintenance plan</button>
       <button type="button" class="chat-suggestion" data-suggestion="Create a % of total sales measure">Create a % of total sales measure</button>
       <button type="button" class="chat-suggestion" data-suggestion="Explain this Sales Amount measure">Explain this Sales Amount measure</button>
       <button type="button" class="chat-suggestion" data-suggestion="Check Standards on the open calc">Check Standards on the open calc</button>
@@ -750,22 +751,13 @@ SUM ( 'Fact Sales'[Amount] )</textarea>
 
     <section class="stage" id="stage-health" data-stage="health" aria-label="Health" hidden>
       <div class="health-tabs" role="tablist" aria-label="Health views">
-        <button type="button" role="tab" id="health-tab-hygiene" aria-selected="false" data-health-tab="hygiene">Hygiene</button>
-        <button type="button" role="tab" id="health-tab-efficiency" aria-selected="true" data-health-tab="efficiency">AI Efficiency</button>
+        <button type="button" role="tab" id="health-tab-model" aria-selected="true" data-health-tab="model">Model Health</button>
+        <button type="button" role="tab" id="health-tab-efficiency" aria-selected="false" data-health-tab="efficiency">AI Efficiency</button>
       </div>
-      <div class="health-panel" id="health-hygiene" data-health-panel="hygiene" hidden>
-        <h2>Health</h2>
-        <p>MeasureKiller-style hygiene: unused / undocumented / bloat scorecards, with CSV exports by category.</p>
-        <dl class="stub-panel">
-          <dt>Unused measures</dt>
-          <dd>12 · <button type="button" class="linkish" disabled>Export CSV</button></dd>
-          <dt>Undocumented</dt>
-          <dd>5 · <button type="button" class="linkish" disabled>Export CSV</button></dd>
-          <dt>Bloat score</dt>
-          <dd>Medium · <button type="button" class="linkish" disabled>Export CSV</button></dd>
-        </dl>
+      <div class="health-panel stage-health" id="health-model" data-health-panel="model">
+        <div class="mh-loading">Loading local audit…</div>
       </div>
-      <div class="health-panel" id="health-efficiency" data-health-panel="efficiency">
+      <div class="health-panel" id="health-efficiency" data-health-panel="efficiency" hidden>
         <header class="efficiency-header">
           <div>
             <h2>Rune Efficiency</h2>

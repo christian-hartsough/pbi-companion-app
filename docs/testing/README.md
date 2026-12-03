@@ -135,6 +135,15 @@ Run from [`core/`](../../core/) with `python -m pytest`. They began as the Pydan
 | `test_dashboard_empty_state` | Empty dashboard message is honest | Rune Efficiency Phase 1 | Pass |
 | `test_session_emits_rune_usage_after_provider_turn` | Session emits `RUNE_USAGE` after a provider turn | Rune Efficiency Phase 1 | Pass |
 | `test_efficiency_failure_does_not_break_send` | Efficiency exceptions do not break `send` / `RUN_FINISHED` | Rune Efficiency Phase 1 | Pass |
+| `test_fixture_weighted_score_displays_83` | Model Health fixture 70/80/90/95/85 → 82.5 → display 83 | Model Health dashboard | Pass |
+| `test_contoso_snapshot_uses_scoring_helpers_not_hardcoded_83` | Contoso snapshot recomputes score via helpers (not a hardcoded 83) | Model Health dashboard | Pass |
+| `test_missing_category_renormalizes_weights` | Missing categories renormalize remaining weights | Model Health dashboard | Pass |
+| `test_object_rule_score_and_zero_denominator` | Object rule score + zero-denominator → None | Model Health dashboard | Pass |
+| `test_coverage_withholds_overall_below_threshold` | Coverage below 70% withholds overall score | Model Health dashboard | Pass |
+| `test_honest_missing_data_labels_never_fake_zero` | Missing evidence labels stay Not available / Not configured | Model Health dashboard | Pass |
+| `test_naming_not_configured_does_not_claim_full_compliance` | Unconfigured naming stays Not configured (not 100%) | Model Health dashboard | Pass |
+| `test_dashboard_payload_has_ask_rune_prompts_and_no_ai_side_effect` | Dashboard exposes Ask Rune prompts; export is local | Model Health dashboard | Pass |
+| `test_export_json_round_trips_audit_id` | JSON export round-trips audit id | Model Health dashboard | Pass |
 | `test_every_request_caches_the_tool_list_and_the_instructions` | The last tool and the instructions carry a five-minute cache marker on the wire, so Microsoft's roughly 32,000 tokens of tool definitions are paid for once, not per request (decision log row 30). The request must carry tools at all, so a blind check fails | [Tool surface §1](../architecture/mcp-tool-surface.md#1-what-the-server-reports) | Pass |
 | `test_events_stream_as_they_arrive` | Text reaches the app as it streams, not at the end | [Spec §8](../architecture/llm-endpoint.md#8-runtime-rules) | Pass |
 
@@ -389,6 +398,7 @@ The window talks to the core in AG-UI events (T-04), so these prove the approval
 | `test_shell_defaults_to_strict_csp_page` | Shell defaults `--page` to `strict` (chat, editor, workbench) | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
 | `test_workbench_names_rune_and_stages` | Rune band + takeover; workflow stage order; Settings dialog; tokens | [T-34](../../WORKBOARD.md), decision log rows 57–59 | Pass |
 | `test_workbench_launch_entry_scaffold` | Launch splash (≥5s), Rune greeting, tutorial stub, demo open projects, `list_open_projects` hook, session handoff | [T-35](../../WORKBOARD.md), decision log row 60 | Pass |
+| `test_model_health_chip_and_offline_export_align` | Health “Generate maintenance plan” chip is Health-stage + Model tab only; offline Export Report Markdown/JSON match the selected report type | [T-40](../../WORKBOARD.md), Bugbot on PR #29 | Pass |
 | `test_custom_chat_rune_usage_keeps_approval_lock` | `RUNE_USAGE` handler does not clear `waitingCard`/`busy` (approval interrupt stays locked) | Rune Efficiency Phase 1 / Bugbot | Pass |
 | `test_markdown_source_forbids_anchor_tags_and_href` | Product markdown path forbids `<a>` / `href` in source | Prompt-injected link navigation | Pass |
 | `test_marked_link_renderer_emits_no_anchor` | Marked with the product link rule emits no `<a href>` for https/http markdown links (offline Node check) | Prompt-injected link navigation | Pass |

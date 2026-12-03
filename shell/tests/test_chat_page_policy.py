@@ -79,8 +79,10 @@ def test_workbench_names_rune_and_stages():
     order = ["standards", "model", "code", "history", "canvas", "health"]
     positions = [html.index(f'data-stage="{s}"') for s in order]
     assert positions == sorted(positions)
-    assert "MeasureKiller" in html or "hygiene" in html.lower()
+    assert 'id="health-model"' in html and "Model Health" in html
+    assert 'data-health-tab="model"' in html
     assert 'id="health-efficiency"' in html and "Rune Efficiency" in html
+    assert 'data-health-tab="hygiene"' not in html
     assert 'id="session-cost"' in html and 'id="setting-show-usage"' in html
     assert 'id="model-diagram"' in html and 'id="model-layout"' in html
     assert 'id="model-fit"' in html and 'id="model-minimap"' in html
@@ -383,6 +385,30 @@ def test_workbench_launch_entry_scaffold():
     names = [fn.__name__ for fn in workbench_functions(app, opts)]
     assert "list_open_projects" in names
     assert "send" in names and "undo" in names
+
+
+def test_model_health_chip_and_offline_export_align():
+    """Bugbot: Health chip is Health-stage + Model tab only; offline export matches report type."""
+    html = (WORKBENCH_SRC / "strict.html").read_text(encoding="utf-8")
+    ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
+    mh = (WORKBENCH_SRC / "src" / "model-health.ts").read_text(encoding="utf-8")
+    assert 'class="chat-suggestion chat-suggestion--health"' in html
+    assert 'hidden>Generate maintenance plan</button>' in html
+    select_fn = ts.split("function selectHealthTab", 1)[1].split("function fmtTok", 1)[0]
+    assert 'current === "health" && tab === "model"' in select_fn
+    assert 'syncHealthChatSuggestions(tab === "model")' not in select_fn
+    switch_fn = ts.split("function switchStage", 1)[1].split("function hidePropose", 1)[0]
+    assert "syncHealthChatSuggestions(false)" in switch_fn
+    assert "function offlineOverviewMarkdown" in mh
+    assert "function offlineOverviewJson" in mh
+    assert "offlineOverviewMarkdown(dash, report)" in mh
+    assert "offlineOverviewJson(dash, report)" in mh
+    # Must not still dump executive Markdown / whole dashboard for every type.
+    assert "offlineExecutiveMarkdown(dash)" not in mh
+    assert "JSON.stringify(dash, null, 2)" not in mh.split("wireModelHealthExports", 1)[1]
+    assert "report_type: kind" in mh
+    assert "Maintenance Action Plan" in mh
+    assert "Health History Summary" in mh
 
 
 def test_custom_chat_rune_usage_keeps_approval_lock():
