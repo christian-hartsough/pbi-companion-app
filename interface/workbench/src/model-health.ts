@@ -1007,27 +1007,183 @@ function wireDashboardInteractions() {
   });
 }
 
-function offlineExecutiveMarkdown(dash: ModelHealthDashboard): string {
-  const audit = dash.audit;
-  const callouts = audit?.callouts || {};
-  const lines = [
-    "# Executive Health Summary",
-    "",
-    `- Project: ${audit?.project_name || "Contoso Sales"}`,
-    `- Scope: ${audit?.scope || "metadata-only"}`,
-    `- Score: ${audit?.score_display ?? "—"} (${callouts.health_band || ""})`,
-    `- ${callouts.coverage_label || ""}`,
-    "",
-    "## Categories",
-    "",
-    ...(audit?.category_metrics || []).map(
-      (c) => `- ${c.label}: ${c.score ?? c.status} — ${c.finding || c.summary || ""}`,
-    ),
-    "",
+const OVERVIEW_REPORT_LABELS: Record<string, string> = {
+  executive: "Executive Health Summary",
+  full: "Full Audit Report",
+  action_plan: "Maintenance Action Plan",
+  history: "Health History Summary",
+};
+
+function offlineFooter(): string[] {
+  return [
     "---",
     "Generated locally from the completed audit snapshot. No AI request was made for this export.",
   ];
+}
+
+function offlineHeader(dash: ModelHealthDashboard, report: string): string[] {
+  const audit = dash.audit;
+  const label = OVERVIEW_REPORT_LABELS[report] || OVERVIEW_REPORT_LABELS.executive;
+  return [
+    `# ${label}`,
+    "",
+    `- Project: ${audit?.project_name || "Contoso Sales"}`,
+    `- Scope: ${audit?.scope || "metadata-only"}`,
+    `- Audit: ${audit?.audit_id || "—"} · ${formatWhen(audit?.timestamp || dash.freshness?.timestamp)}`,
+    `- Score: ${audit?.score_display ?? "—"} (${(audit?.callouts || {}).health_band || ""})`,
+    `- ${(audit?.callouts || {}).coverage_label || ""}`,
+    "",
+  ];
+}
+
+function offlineCategoryLines(dash: ModelHealthDashboard): string[] {
+  const cats = dash.audit?.category_metrics || [];
+  if (!cats.length) return [];
+  return [
+    "## Categories",
+    "",
+    ...cats.map((c) => `- ${c.label}: ${c.score ?? c.status} — ${c.finding || c.summary || ""}`),
+    "",
+  ];
+}
+
+function offlineActionLines(dash: ModelHealthDashboard): string[] {
+  const lines = ["## Recommended actions", ""];
+  const recs = dash.audit?.recommendations || [];
+  if (recs.length) {
+    for (const rec of recs) {
+      lines.push(
+        `${rec.priority}. **${rec.title}** (${rec.category}) — ${rec.reason} · ${rec.affected_count} objects · ${rec.confidence}`,
+      );
+    }
+    lines.push("");
+    return lines;
+  }
+  // Contoso offline seed stores actions under Findings when recommendations are empty.
+  const findings = dash.findings;
+  const rune = findings?.rune_can_fix || [];
+  const review = findings?.needs_review || [];
+  if (!rune.length && !review.length) {
+    lines.push("_No supported issues found._", "");
+    return lines;
+  }
+  let n = 1;
+  for (const row of rune) {
+    lines.push(
+      `${n}. **${row.title}** (Rune can fix) — ${row.reason} · ${row.count} objects · ${row.rule_id}`,
+    );
+    n += 1;
+  }
+  for (const row of review) {
+    lines.push(
+      `${n}. **${row.title}** (Needs review) — ${row.reason} · ${row.count} objects · ${row.rule_id}`,
+    );
+    n += 1;
+  }
+  lines.push("");
+  return lines;
+}
+
+function offlineHistoryLines(dash: ModelHealthDashboard): string[] {
+  const lines = ["## Session history", ""];
+  const history = dash.audit?.history || [];
+  if (history.length) {
+    for (const row of history) {
+      lines.push(
+        `- ${formatWhen(row.latest_timestamp)}: score ${row.overall_score_display ?? "—"} · coverage ${
+          row.coverage == null ? "—" : row.coverage
+        }${row.note ? ` · ${row.note}` : ""}`,
+      );
+    }
+  } else if (dash.trend?.length) {
+    for (const point of dash.trend) {
+      lines.push(`- ${point.label}: score ${point.score}`);
+    }
+  } else {
+    lines.push("_No prior sessions recorded._");
+  }
+  lines.push("");
+  return lines;
+}
+
+function offlineFindingsLines(dash: ModelHealthDashboard): string[] {
+  const lines = ["## Findings", ""];
+  const findings = dash.findings;
+  const rune = findings?.rune_can_fix || [];
+  const review = findings?.needs_review || [];
+  if (!rune.length && !review.length) {
+    lines.push("_No findings in this snapshot._", "");
+    return lines;
+  }
+  for (const row of [...rune, ...review]) {
+    lines.push(`- \`${row.rule_id}\` ${row.title}: ${row.reason} (${row.count})`);
+  }
+  lines.push("");
+  return lines;
+}
+
+function offlineMethodologyLines(dash: ModelHealthDashboard): string[] {
+  const method = dash.audit?.methodology;
+  if (!method) return [];
+  const lines = ["## Methodology", "", method.summary || "", ""];
+  for (const limit of method.limitations || []) {
+    lines.push(`- ${limit}`);
+  }
+  if (method.limitations?.length) lines.push("");
+  return lines;
+}
+
+/** Offline Contoso overview Markdown — title + body match the selected report type. */
+function offlineOverviewMarkdown(dash: ModelHealthDashboard, report: string): string {
+  const kind = OVERVIEW_REPORT_LABELS[report] ? report : "executive";
+  const lines = offlineHeader(dash, kind);
+
+  if (kind === "executive" || kind === "full") {
+    lines.push(...offlineCategoryLines(dash));
+  }
+  if (kind === "executive" || kind === "full" || kind === "action_plan") {
+    lines.push(...offlineActionLines(dash));
+  }
+  if (kind === "full") {
+    lines.push(...offlineFindingsLines(dash));
+    lines.push(...offlineMethodologyLines(dash));
+  }
+  if (kind === "history") {
+    lines.push(...offlineHistoryLines(dash));
+  }
+  if (kind === "action_plan") {
+    lines.push(
+      "## Next steps",
+      "",
+      "Open Health → understand the issues → Ask Rune for help → approve improvements → watch the health score improve.",
+      "",
+    );
+  }
+
+  lines.push(...offlineFooter());
   return lines.join("\n");
+}
+
+/** Offline Contoso overview JSON — report_type matches the selected export. */
+function offlineOverviewJson(dash: ModelHealthDashboard, report: string): string {
+  const kind = OVERVIEW_REPORT_LABELS[report] ? report : "executive";
+  const payload: Record<string, unknown> = {
+    report_type: kind,
+    report_label: OVERVIEW_REPORT_LABELS[kind],
+    audit: dash.audit || null,
+  };
+  if (kind === "action_plan") {
+    payload.recommendations = dash.audit?.recommendations || [];
+    payload.findings = dash.findings || null;
+  } else if (kind === "history") {
+    payload.history = dash.audit?.history || [];
+    payload.trend = dash.trend || [];
+  } else if (kind === "full") {
+    payload.findings = dash.findings || null;
+    payload.diagnostics = dash.diagnostics || [];
+    payload.inventory = dash.inventory || null;
+  }
+  return JSON.stringify(payload, null, 2);
 }
 
 function offlineCategoryMarkdown(dash: ModelHealthDashboard, category: string): string {
@@ -1160,12 +1316,12 @@ export function wireModelHealthExports(apiCall: ApiCall) {
         const project = dash.audit?.project_id || "contoso-sales";
         if (fmt === "json") {
           const filename = `${project}-${report}.json`;
-          downloadText(filename, JSON.stringify(dash, null, 2), "application/json");
+          downloadText(filename, offlineOverviewJson(dash, report), "application/json");
           status.textContent = `Downloaded ${filename}`;
           return;
         }
         const filename = `${project}-${report}.md`;
-        downloadText(filename, offlineExecutiveMarkdown(dash), "text/markdown");
+        downloadText(filename, offlineOverviewMarkdown(dash, report), "text/markdown");
         status.textContent = `Downloaded ${filename}`;
       });
     }

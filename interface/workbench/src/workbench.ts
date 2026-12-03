@@ -897,7 +897,8 @@ function selectHealthTab(tab: HealthTabId) {
   });
   if (tab === "efficiency") refreshEfficiencyDashboard();
   if (tab === "model") refreshModelHealthDashboard(apiCall);
-  syncHealthChatSuggestions(tab === "model");
+  // Health-stage + Model Health tab only — never on boot/Standards or AI Efficiency.
+  syncHealthChatSuggestions(current === "health" && tab === "model");
 }
 
 function fmtTok(value: unknown): string {

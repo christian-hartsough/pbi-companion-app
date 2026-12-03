@@ -43,6 +43,11 @@ Filled empty space under Health Trend with **Report Center** (decision log row 8
 
 Density pass so Model Health fits a landscape workbench viewport (~1440×900) without scrolling or clipped category cards: tighter spacing, smaller gauge/trend, keep 6-up category row until ≤900px stage width (docked layout used to wrap early at 1100px).
 
+## Bugbot mediums on tip `bedd562` (2026-12-03)
+
+- Health **Generate maintenance plan** chip: show only when `current === "health"` **and** Model Health tab (hide on boot/Standards and on AI Efficiency).
+- Offline Export Report fallback: Markdown/JSON content matches the selected overview type (`executive` / `full` / `action_plan` / `history`) instead of always writing the executive stub / whole dashboard JSON.
+
 ## Deferred (Phase 1 follow-up)
 
 | Deferred | Notes |

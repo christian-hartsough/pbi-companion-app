@@ -387,6 +387,30 @@ def test_workbench_launch_entry_scaffold():
     assert "send" in names and "undo" in names
 
 
+def test_model_health_chip_and_offline_export_align():
+    """Bugbot: Health chip is Health-stage + Model tab only; offline export matches report type."""
+    html = (WORKBENCH_SRC / "strict.html").read_text(encoding="utf-8")
+    ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
+    mh = (WORKBENCH_SRC / "src" / "model-health.ts").read_text(encoding="utf-8")
+    assert 'class="chat-suggestion chat-suggestion--health"' in html
+    assert 'hidden>Generate maintenance plan</button>' in html
+    select_fn = ts.split("function selectHealthTab", 1)[1].split("function fmtTok", 1)[0]
+    assert 'current === "health" && tab === "model"' in select_fn
+    assert 'syncHealthChatSuggestions(tab === "model")' not in select_fn
+    switch_fn = ts.split("function switchStage", 1)[1].split("function hidePropose", 1)[0]
+    assert "syncHealthChatSuggestions(false)" in switch_fn
+    assert "function offlineOverviewMarkdown" in mh
+    assert "function offlineOverviewJson" in mh
+    assert "offlineOverviewMarkdown(dash, report)" in mh
+    assert "offlineOverviewJson(dash, report)" in mh
+    # Must not still dump executive Markdown / whole dashboard for every type.
+    assert "offlineExecutiveMarkdown(dash)" not in mh
+    assert "JSON.stringify(dash, null, 2)" not in mh.split("wireModelHealthExports", 1)[1]
+    assert "report_type: kind" in mh
+    assert "Maintenance Action Plan" in mh
+    assert "Health History Summary" in mh
+
+
 def test_custom_chat_rune_usage_keeps_approval_lock():
     """RUNE_USAGE is metadata only — must not clear waitingCard/busy while an interrupt is pending."""
     text = (CHAT_SRC / "src" / "custom.ts").read_text(encoding="utf-8")

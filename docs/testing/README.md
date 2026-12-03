@@ -398,6 +398,7 @@ The window talks to the core in AG-UI events (T-04), so these prove the approval
 | `test_shell_defaults_to_strict_csp_page` | Shell defaults `--page` to `strict` (chat, editor, workbench) | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
 | `test_workbench_names_rune_and_stages` | Rune band + takeover; workflow stage order; Settings dialog; tokens | [T-34](../../WORKBOARD.md), decision log rows 57–59 | Pass |
 | `test_workbench_launch_entry_scaffold` | Launch splash (≥5s), Rune greeting, tutorial stub, demo open projects, `list_open_projects` hook, session handoff | [T-35](../../WORKBOARD.md), decision log row 60 | Pass |
+| `test_model_health_chip_and_offline_export_align` | Health “Generate maintenance plan” chip is Health-stage + Model tab only; offline Export Report Markdown/JSON match the selected report type | [T-40](../../WORKBOARD.md), Bugbot on PR #29 | Pass |
 | `test_custom_chat_rune_usage_keeps_approval_lock` | `RUNE_USAGE` handler does not clear `waitingCard`/`busy` (approval interrupt stays locked) | Rune Efficiency Phase 1 / Bugbot | Pass |
 | `test_markdown_source_forbids_anchor_tags_and_href` | Product markdown path forbids `<a>` / `href` in source | Prompt-injected link navigation | Pass |
 | `test_marked_link_renderer_emits_no_anchor` | Marked with the product link rule emits no `<a href>` for https/http markdown links (offline Node check) | Prompt-injected link navigation | Pass |
