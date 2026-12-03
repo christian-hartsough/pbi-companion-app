@@ -244,9 +244,8 @@ class ModelHealthService:
                 "report_center": {
                     "title": "Report Center",
                     "helper": (
-                        "Category-scoped Markdown from the completed audit. "
-                        "Top-right Export Report stays the whole-model overview. "
-                        "PDF/CSV not wired yet."
+                        "Category Markdown from the audit · "
+                        "Export Report stays whole-model · PDF/CSV later"
                     ),
                     "items": [
                         {

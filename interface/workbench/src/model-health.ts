@@ -450,8 +450,7 @@ export const OFFLINE_CONTOSO_DASHBOARD: ModelHealthDashboard = {
   ],
   report_center: {
     title: "Report Center",
-    helper:
-      "Category-scoped Markdown from the completed audit. Top-right Export Report stays the whole-model overview. PDF/CSV not wired yet.",
+    helper: "Category Markdown from the audit · Export Report stays whole-model · PDF/CSV later",
     items: [
       {
         category: "bloat",
@@ -768,13 +767,13 @@ function shortenLabel(label: string, category: string): string {
 
 function gaugeSvg(score: number | null | undefined): string {
   const value = typeof score === "number" ? Math.max(0, Math.min(100, score)) : 0;
-  const r = 54;
+  const r = 42;
   const c = 2 * Math.PI * r;
   const offset = c * (1 - value / 100);
   const label = score == null ? "—" : String(score);
-  return `<svg class="mh-gauge-svg" viewBox="0 0 140 140" aria-hidden="true">
-    <circle class="mh-gauge-track" cx="70" cy="70" r="${r}" />
-    <circle class="mh-gauge-value" cx="70" cy="70" r="${r}"
+  return `<svg class="mh-gauge-svg" viewBox="0 0 110 110" aria-hidden="true">
+    <circle class="mh-gauge-track" cx="55" cy="55" r="${r}" />
+    <circle class="mh-gauge-value" cx="55" cy="55" r="${r}"
       stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" />
   </svg>
   <div class="mh-gauge-readout">
@@ -785,8 +784,8 @@ function gaugeSvg(score: number | null | undefined): string {
 function trendSvg(points: TrendPoint[]): string {
   if (!points.length) return `<p class="muted">No comparable sessions yet.</p>`;
   const w = 280;
-  const h = 110;
-  const pad = 12;
+  const h = 72;
+  const pad = 8;
   const xs = points.map((_, i) => pad + (i * (w - pad * 2)) / Math.max(points.length - 1, 1));
   const ys = points.map((p) => {
     const t = (100 - Math.max(0, Math.min(100, p.score))) / 100;

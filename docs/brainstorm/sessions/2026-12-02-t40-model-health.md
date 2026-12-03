@@ -39,6 +39,10 @@ Filled empty space under Health Trend with **Report Center** (decision log row 8
 - Honest partial: Markdown wired; PDF/CSV labeled not yet available — no fake download success
 - Spec updated in Project store `docs/rune-model-health-spec.md` §9
 
+## Landscape fit (2026-12-03)
+
+Density pass so Model Health fits a landscape workbench viewport (~1440×900) without scrolling or clipped category cards: tighter spacing, smaller gauge/trend, keep 6-up category row until ≤900px stage width (docked layout used to wrap early at 1100px).
+
 ## Deferred (Phase 1 follow-up)
 
 | Deferred | Notes |
