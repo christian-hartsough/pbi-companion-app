@@ -7,15 +7,12 @@
 
 export type HealthTabId = "model" | "efficiency";
 
+/** Chat suggestion chip label + prompt (Suggestions for you / Health starters). */
+export const MAINTENANCE_PLAN_LABEL = "Generate maintenance plan";
 export const MAINTENANCE_PLAN_PROMPT =
   "Generate a maintenance plan for this Contoso model from the current Model Health audit. " +
   "Separate safe Rune-can-act fixes from items that need my decision. " +
   "Preview every write and wait for approval — do not delete or rename anything automatically.";
-
-export const REVIEW_PLAN_PROMPT =
-  "Review the Clean pass 1 maintenance plan for Contoso Sales: set missing format strings, " +
-  "hide key/ID columns, and draft descriptions for undocumented business measures. " +
-  "Show the plan as an approval card and wait before applying anything.";
 
 export type ModelHealthDashboard = {
   title?: string;
@@ -575,7 +572,6 @@ export function renderModelHealthDashboard(dash: ModelHealthDashboard | null) {
   const inv = panel.inventory || {};
   const trend = panel.trend || [];
   const who = panel.who_acts || {};
-  const plan = panel.clean_pass || {};
   const diagnostics = panel.diagnostics || [];
 
   const inventoryLine = [
@@ -604,7 +600,16 @@ export function renderModelHealthDashboard(dash: ModelHealthDashboard | null) {
           <span class="muted">${esc(inventoryLine)}</span>
         </div>
         <div class="mh-export-wrap">
-          <button type="button" class="mh-export-toggle secondary" id="mh-export-toggle" aria-expanded="false" aria-controls="mh-export-popover">Export Report ▾</button>
+          <button type="button" class="mh-export-toggle" id="mh-export-toggle" aria-expanded="false" aria-controls="mh-export-popover" aria-haspopup="true">
+            <svg class="mh-export-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path d="M8 2.5v7M8 9.5 5.5 7M8 9.5 10.5 7M3.5 12.5h9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="mh-export-label">Export Report</span>
+            <span class="mh-export-divider" aria-hidden="true"></span>
+            <svg class="mh-export-chevron" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+              <path d="M2.5 4.2 6 7.8 9.5 4.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
           <div class="mh-export-popover" id="mh-export-popover" hidden>
             <label>
               <span>Report</span>
@@ -674,27 +679,6 @@ export function renderModelHealthDashboard(dash: ModelHealthDashboard | null) {
             </ul>
           </div>
         </div>
-      </section>
-      <section class="mh-plan" aria-label="Maintenance plan">
-        <div class="mh-plan-status">
-          <span>Read-only · writes need approval</span>
-          <span class="mh-chip">checkpoint ready</span>
-        </div>
-        <p class="mh-plan-summary">${esc(plan.summary || "Ask Rune for a maintenance plan when you are ready.")}</p>
-        <article class="mh-plan-card">
-          <header>
-            <span>Plan · ${esc(plan.title || "Clean pass 1")}</span>
-            <span class="muted">${esc(String(plan.edits ?? 0))} edits · ${esc(String(plan.deletes ?? 0))} deletes</span>
-          </header>
-          <ul>
-            ${(plan.items || []).map((item) => `<li>${esc(item)}</li>`).join("")}
-          </ul>
-        </article>
-        <div class="mh-plan-actions">
-          <button type="button" class="mh-starter" data-ask-rune="${esc(MAINTENANCE_PLAN_PROMPT)}">Generate maintenance plan</button>
-          <button type="button" class="primary mh-review" data-ask-rune="${esc(REVIEW_PLAN_PROMPT)}">Review plan</button>
-        </div>
-        <p class="muted mh-plan-note">Clicking a button focuses Rune chat. Opening Health does not call the model.</p>
       </section>
     </div>
   `;

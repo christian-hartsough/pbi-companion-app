@@ -3875,16 +3875,42 @@ html[data-theme="light"] .inspect-result-card {
 }
 .mh-model-size .muted { font-size: 12px; }
 .mh-export-wrap { position: relative; }
-.mh-export-toggle,
-.mh-header .secondary,
-.mh-starter {
+.mh-export-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font: inherit;
-  padding: 7px 12px;
-  border-radius: var(--rune-radius-sm);
-  border: 1px solid var(--rune-hairline);
-  background: var(--rune-panel);
-  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 10px 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--rune-hairline-strong);
+  background: var(--rune-steel);
   color: var(--rune-ink);
+  cursor: pointer;
+  box-shadow: none;
+}
+.mh-export-toggle:hover {
+  border-color: var(--rune-accent-mid);
+  background: var(--rune-panel-elevated);
+}
+.mh-export-toggle:focus-visible {
+  outline: 2px solid var(--rune-accent-ring);
+  outline-offset: 2px;
+}
+.mh-export-icon,
+.mh-export-chevron {
+  display: block;
+  flex-shrink: 0;
+  color: var(--rune-ink);
+}
+.mh-export-label { white-space: nowrap; }
+.mh-export-divider {
+  width: 1px;
+  align-self: stretch;
+  min-height: 14px;
+  margin: 0 2px;
+  background: var(--rune-hairline-strong);
 }
 .mh-export-popover {
   position: absolute;
@@ -3919,8 +3945,7 @@ html[data-theme="light"] .inspect-result-card {
   border-radius: var(--rune-radius-sm);
   padding: 6px 8px;
 }
-.mh-export-popover .primary,
-.mh-plan-actions .primary {
+.mh-export-popover .primary {
   font: inherit;
   font-size: 13px;
   padding: 8px 14px;
@@ -3930,8 +3955,7 @@ html[data-theme="light"] .inspect-result-card {
   color: var(--rune-obsidian);
   cursor: pointer;
 }
-html[data-theme="light"] .mh-export-popover .primary,
-html[data-theme="light"] .mh-plan-actions .primary {
+html[data-theme="light"] .mh-export-popover .primary {
   color: var(--rune-on-accent);
 }
 .mh-report-status { margin: 0; font-size: 12px; }
@@ -4134,20 +4158,18 @@ html[data-theme="light"] .mh-plan-actions .primary {
 .mh-ask:disabled { opacity: 0.45; cursor: not-allowed; }
 .mh-bottom {
   display: grid;
-  grid-template-columns: minmax(180px, 0.9fr) minmax(0, 1.25fr) minmax(220px, 0.95fr);
-  gap: 10px;
+  grid-template-columns: minmax(220px, 0.85fr) minmax(0, 1.35fr);
+  gap: 12px;
 }
 .mh-trend,
-.mh-who,
-.mh-plan {
+.mh-who {
   border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius);
   background: var(--rune-panel);
-  padding: 12px;
+  padding: 14px;
 }
 .mh-trend-head,
-.mh-who h3,
-.mh-plan h3 {
+.mh-who h3 {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4226,66 +4248,15 @@ html[data-theme="light"] .mh-plan-actions .primary {
   background: var(--rune-warning-bg);
   border: 1px solid var(--rune-warning-border);
 }
-.mh-plan-status {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  font-size: 11px;
-  color: var(--rune-ink-muted);
-}
-.mh-chip {
-  border: 1px solid var(--rune-hairline);
-  border-radius: 999px;
-  padding: 2px 8px;
-  color: var(--rune-accent-strong);
-  background: var(--rune-accent-soft);
-}
-.mh-plan-summary {
-  margin: 0 0 10px;
-  font-size: 13px;
-  line-height: 1.4;
-}
-.mh-plan-card {
-  border: 1px solid var(--rune-hairline);
-  border-radius: var(--rune-radius-sm);
-  background: var(--rune-canvas);
-  padding: 10px;
-  margin-bottom: 10px;
-}
-.mh-plan-card header {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-  font-size: 12px;
-  font-weight: 650;
-}
-.mh-plan-card ul {
-  margin: 0;
-  padding-left: 16px;
-  font-size: 12px;
-  color: var(--rune-ink-muted);
-}
-.mh-plan-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.mh-plan-note { margin: 8px 0 0; font-size: 11px; }
 @media (max-width: 1100px) {
   .mh-cat-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .mh-bottom { grid-template-columns: 1fr 1fr; }
-  .mh-plan { grid-column: 1 / -1; }
+  .mh-bottom { grid-template-columns: 1fr; }
 }
 @media (max-width: 800px) {
   .mh-header { flex-direction: column; }
   .mh-header-meta { width: 100%; justify-content: space-between; }
   .mh-top { grid-template-columns: 1fr; }
   .mh-cat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mh-bottom { grid-template-columns: 1fr; }
   .mh-who-grid { grid-template-columns: 1fr; }
   .mh-method ul { columns: 1; }
 }
