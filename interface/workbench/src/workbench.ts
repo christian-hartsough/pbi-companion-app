@@ -35,6 +35,8 @@ import {
 } from "./canvas-stage";
 import { validateDesignSpec, type DesignSpec, type DesignVersion } from "./design-spec";
 import {
+  MAINTENANCE_PLAN_PROMPT,
+  REVIEW_PLAN_PROMPT,
   refreshModelHealthDashboard,
   setModelHealthAskRuneHandler,
   wireModelHealthExports,
@@ -3306,6 +3308,7 @@ function reservedNewCalcChatPrompts(): string[] {
   for (const c of CHAT_ACTION_CARDS) out.push(c.prompt);
   for (const p of CHAT_SUGGESTION_PROMPTS) out.push(p);
   for (const p of CODE_AI_ACTION_PROMPTS) out.push(p);
+  out.push(MAINTENANCE_PLAN_PROMPT, REVIEW_PLAN_PROMPT);
   // Live chips on the page cover HTML drift and dynamically rendered cards.
   for (const el of document.querySelectorAll(
     "[data-suggestion], [data-ai-action], [data-chat-action], [data-ask-rune]",

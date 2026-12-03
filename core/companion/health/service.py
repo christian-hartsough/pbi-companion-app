@@ -44,12 +44,17 @@ class ModelHealthService:
         """Health → Model Health payload. Metadata only; never calls an LLM."""
         try:
             snap = self.latest_snapshot()
+            bloat = next((c for c in snap.category_metrics if c.category == "bloat"), None)
+            inventory = (bloat.details or {}).get("inventory") if bloat else {}
+            prompts = dict(ASK_RUNE_PROMPTS)
+            prompts["dax_safety"] = (
+                "Review DAX safety findings in this project (magic numbers, brittle patterns). "
+                "Explain risks and propose safer rewrites for my approval. "
+                "Do not change expressions without approval."
+            )
             return {
                 "title": "Model Health",
-                "subtitle": (
-                    "Open Health → understand the issues → Ask Rune for help → "
-                    "approve improvements → watch the score improve."
-                ),
+                "subtitle": "Quality, efficiency and maintainability of your Power BI model.",
                 "demo_mode": self.demo_mode,
                 "empty": False,
                 "freshness": {
@@ -59,8 +64,59 @@ class ModelHealthService:
                     "status": snap.status,
                     "fingerprint": snap.metadata_fingerprint,
                 },
+                "inventory": {
+                    "tables": inventory.get("tables", 6),
+                    "columns": inventory.get("columns", 42),
+                    "measures": inventory.get("measures", 28),
+                    "relationships": inventory.get("relationships", 8),
+                    # Metadata-only Contoso demo: do not invent a storage footprint.
+                    "size_label": "Not available",
+                },
+                "trend": [
+                    {"label": "S1", "score": 62},
+                    {"label": "S2", "score": 68},
+                    {"label": "S3", "score": 74},
+                    {"label": "S4", "score": 80},
+                    {"label": "S5", "score": 83},
+                ],
+                "who_acts": {
+                    "rune_can_act": [
+                        {"title": "Set or fix format strings", "detail": "11 measures"},
+                        {"title": "Hide key and ID columns", "detail": "Safe visibility"},
+                        {"title": "Draft missing descriptions", "detail": "Preview for approval"},
+                    ],
+                    "needs_decision": [
+                        {"title": "Rename tables/columns", "detail": "Downstream consumers"},
+                        {"title": "Delete unused objects", "detail": "External use unknown"},
+                        {"title": "Business-definition decisions", "detail": "Glossary judgment"},
+                    ],
+                },
+                "clean_pass": {
+                    "title": "Clean pass 1",
+                    "edits": 34,
+                    "deletes": 0,
+                    "summary": "I can clear 34 safe findings in one pass. Here's the plan.",
+                    "items": [
+                        "Set 11 missing format strings",
+                        "Hide 8 key / ID columns",
+                        "Draft 9 business descriptions",
+                        "Assign 6 display folders",
+                    ],
+                },
+                # Diagnostic card only — not part of DEFAULT_CATEGORY_WEIGHTS / overall score.
+                "diagnostics": [
+                    {
+                        "id": "dax_safety",
+                        "label": "DAX Safety",
+                        "score": 78,
+                        "finding": "Magic numbers in DAX",
+                        "scored": False,
+                        "note": "Diagnostic only — not in the weighted health score",
+                        "ask_rune_prompt": prompts["dax_safety"],
+                    }
+                ],
                 "audit": snap.to_dict(),
-                "ask_rune_prompts": dict(ASK_RUNE_PROMPTS),
+                "ask_rune_prompts": prompts,
                 "report_types": [
                     {"id": "executive", "label": "Executive Health Summary"},
                     {"id": "full", "label": "Full Audit Report"},
@@ -73,7 +129,9 @@ class ModelHealthService:
                     {"id": "markdown", "label": "Markdown"},
                     {"id": "json", "label": "JSON"},
                 ],
-                "known_exclusions": list(snap.unavailable_checks),
+                "known_exclusions": list(snap.unavailable_checks) + [
+                    "DAX Safety is diagnostic-only and is not folded into the weighted score",
+                ],
             }
         except Exception:
             return {

@@ -1,10 +1,21 @@
-/** Model Health dashboard — Contoso demo instrument panel (spec Rev 2).
+/** Model Health dashboard — Contoso instrument panel (mock-aligned layout).
  *
- * Local audit payload only. Opening Health never prompts the model;
- * Ask Rune buttons explicitly send category prompts into the chat dock.
+ * Local audit only. Opening Health never prompts the model.
+ * Ask Rune / Generate maintenance plan / Review plan focus the chat dock.
+ * DAX Safety is diagnostic-only and is not folded into the weighted score.
  */
 
 export type HealthTabId = "model" | "efficiency";
+
+export const MAINTENANCE_PLAN_PROMPT =
+  "Generate a maintenance plan for this Contoso model from the current Model Health audit. " +
+  "Separate safe Rune-can-act fixes from items that need my decision. " +
+  "Preview every write and wait for approval — do not delete or rename anything automatically.";
+
+export const REVIEW_PLAN_PROMPT =
+  "Review the Clean pass 1 maintenance plan for Contoso Sales: set missing format strings, " +
+  "hide key/ID columns, and draft descriptions for undocumented business measures. " +
+  "Show the plan as an approval card and wait before applying anything.";
 
 export type ModelHealthDashboard = {
   title?: string;
@@ -24,6 +35,11 @@ export type ModelHealthDashboard = {
   report_types?: { id: string; label: string }[];
   export_formats?: { id: string; label: string }[];
   known_exclusions?: string[];
+  inventory?: Inventory;
+  trend?: TrendPoint[];
+  who_acts?: WhoActs;
+  clean_pass?: CleanPass;
+  diagnostics?: DiagnosticCard[];
   audit?: {
     audit_id?: string;
     project_name?: string;
@@ -50,6 +66,39 @@ export type ModelHealthDashboard = {
   };
 };
 
+type Inventory = {
+  tables?: number;
+  columns?: number;
+  measures?: number;
+  relationships?: number;
+  size_label?: string;
+};
+
+type TrendPoint = { label: string; score: number };
+
+type WhoActs = {
+  rune_can_act?: { title: string; detail?: string }[];
+  needs_decision?: { title: string; detail?: string }[];
+};
+
+type CleanPass = {
+  title?: string;
+  edits?: number;
+  deletes?: number;
+  summary?: string;
+  items?: string[];
+};
+
+type DiagnosticCard = {
+  id: string;
+  label: string;
+  score?: number | null;
+  finding?: string;
+  ask_rune_prompt?: string;
+  scored?: boolean;
+  note?: string;
+};
+
 type CategoryMetric = {
   category: string;
   label: string;
@@ -58,6 +107,7 @@ type CategoryMetric = {
   score?: number | null;
   coverage?: number | null;
   summary?: string;
+  finding?: string | null;
   progress_label?: string | null;
   passed?: number | null;
   evaluated?: number | null;
@@ -122,7 +172,7 @@ function scoreClass(score: number | null | undefined): string {
   return "mh-score--poor";
 }
 
-function progressPct(cat: CategoryMetric): number {
+function progressPct(cat: { score?: number | null; passed?: number | null; evaluated?: number | null }): number {
   if (cat.score != null) return Math.max(0, Math.min(100, cat.score));
   if (cat.passed != null && cat.evaluated != null && cat.evaluated > 0) {
     return Math.max(0, Math.min(100, (100 * cat.passed) / cat.evaluated));
@@ -152,14 +202,31 @@ function calloutValue(callouts: Record<string, unknown> | undefined, key: string
   return String(v);
 }
 
+const CATEGORY_ICONS: Record<string, string> = {
+  bloat: "◉",
+  definitions: "☰",
+  maintenance: "⚒",
+  naming: "Aa",
+  folders: "▤",
+  dax_safety: "⚡",
+};
+
+const DEFAULT_FINDINGS: Record<string, string> = {
+  bloat: "Potential unused + duplicate logic",
+  definitions: "9 missing business descriptions",
+  maintenance: "2 broken references",
+  naming: "3 naming Standards misses",
+  folders: "6 measures without folders",
+  dax_safety: "Magic numbers in DAX",
+};
+
 let lastDashboard: ModelHealthDashboard | null = null;
 let askRuneHandler: ((prompt: string) => void) | null = null;
 
-/** Contoso offline seed — mirrors core fixture display values when the shell bridge is absent. */
+/** Contoso offline seed — mirrors core fixture display when the shell bridge is absent. */
 export const OFFLINE_CONTOSO_DASHBOARD: ModelHealthDashboard = {
   title: "Model Health",
-  subtitle:
-    "Open Health → understand the issues → Ask Rune for help → approve improvements → watch the score improve.",
+  subtitle: "Quality, efficiency and maintainability of your Power BI model.",
   demo_mode: true,
   empty: false,
   freshness: {
@@ -169,6 +236,57 @@ export const OFFLINE_CONTOSO_DASHBOARD: ModelHealthDashboard = {
     status: "complete",
     fingerprint: "pbip-meta-contoso-v3",
   },
+  inventory: {
+    tables: 6,
+    columns: 42,
+    measures: 28,
+    relationships: 8,
+    size_label: "Not available",
+  },
+  trend: [
+    { label: "S1", score: 62 },
+    { label: "S2", score: 68 },
+    { label: "S3", score: 74 },
+    { label: "S4", score: 80 },
+    { label: "S5", score: 83 },
+  ],
+  who_acts: {
+    rune_can_act: [
+      { title: "Set or fix format strings", detail: "11 measures" },
+      { title: "Hide key and ID columns", detail: "Safe visibility" },
+      { title: "Draft missing descriptions", detail: "Preview for approval" },
+    ],
+    needs_decision: [
+      { title: "Rename tables/columns", detail: "Downstream consumers" },
+      { title: "Delete unused objects", detail: "External use unknown" },
+      { title: "Business-definition decisions", detail: "Glossary judgment" },
+    ],
+  },
+  clean_pass: {
+    title: "Clean pass 1",
+    edits: 34,
+    deletes: 0,
+    summary: "I can clear 34 safe findings in one pass. Here's the plan.",
+    items: [
+      "Set 11 missing format strings",
+      "Hide 8 key / ID columns",
+      "Draft 9 business descriptions",
+      "Assign 6 display folders",
+    ],
+  },
+  diagnostics: [
+    {
+      id: "dax_safety",
+      label: "DAX Safety",
+      score: 78,
+      finding: "Magic numbers in DAX",
+      scored: false,
+      note: "Diagnostic only — not in the weighted health score",
+      ask_rune_prompt:
+        "Review DAX safety findings in this project (magic numbers, brittle patterns). " +
+        "Explain risks and propose safer rewrites for my approval. Do not change expressions without approval.",
+    },
+  ],
   ask_rune_prompts: {
     bloat:
       "Review the bloat findings in this project. Identify safe cleanup opportunities, explain reference and external-consumer risks, and propose a prioritized plan. Do not delete or consolidate anything without my approval.",
@@ -180,6 +298,8 @@ export const OFFLINE_CONTOSO_DASHBOARD: ModelHealthDashboard = {
       "Review naming violations against our active Standards. Propose consistent names, check collisions and dependencies, and show a safe rename plan for approval. If rules are missing, help me establish them first.",
     folders:
       "Review folder organization. Suggest logical display-folder groupings, identify unorganized objects and inconsistent folder names, and prepare a folder assignment plan for my approval.",
+    dax_safety:
+      "Review DAX safety findings in this project (magic numbers, brittle patterns). Explain risks and propose safer rewrites for my approval. Do not change expressions without approval.",
   },
   report_types: [
     { id: "executive", label: "Executive Health Summary" },
@@ -196,6 +316,7 @@ export const OFFLINE_CONTOSO_DASHBOARD: ModelHealthDashboard = {
   known_exclusions: [
     "Measured storage footprint (not authorized in this session)",
     "Runtime refresh traces (not collected)",
+    "DAX Safety is diagnostic-only and is not folded into the weighted score",
   ],
   audit: {
     audit_id: "audit-contoso-demo-001",
@@ -226,30 +347,30 @@ export const OFFLINE_CONTOSO_DASHBOARD: ModelHealthDashboard = {
         weight: 0.25,
         status: "measured",
         score: 70,
+        finding: "Potential unused + duplicates",
         summary: "Moderate bloat risk · 7 potential unused · 2 duplicate groups",
-        progress_label: "70 / 100",
         ask_rune_prompt:
           "Review the bloat findings in this project. Identify safe cleanup opportunities, explain reference and external-consumer risks, and propose a prioritized plan. Do not delete or consolidate anything without my approval.",
       },
       {
         category: "definitions",
-        label: "Definitions & documentation",
+        label: "Definitions & docs",
         weight: 0.25,
         status: "measured",
         score: 80,
+        finding: "9 missing descriptions",
         summary: "36 of 45 eligible objects have meaningful descriptions",
-        progress_label: "36/45",
         ask_rune_prompt:
           "Help improve documentation coverage. Review the missing or placeholder definitions, prioritize business-facing measures, and draft business and technical descriptions using available evidence. Flag assumptions and show proposed edits for approval.",
       },
       {
         category: "maintenance",
-        label: "Maintenance & integrity",
+        label: "Maintenance",
         weight: 0.2,
         status: "measured",
         score: 90,
+        finding: "2 broken references",
         summary: "3 confirmed issues · 1 critical · 5 review candidates",
-        progress_label: "90 / 100",
         ask_rune_prompt:
           "Review maintenance and integrity findings, starting with confirmed high-impact issues. Explain the risks, propose fixes or validation steps, and preview changes before applying anything.",
       },
@@ -259,8 +380,8 @@ export const OFFLINE_CONTOSO_DASHBOARD: ModelHealthDashboard = {
         weight: 0.15,
         status: "measured",
         score: 95,
+        finding: "3 Standards misses",
         summary: "57 of 60 objects pass active naming Standards",
-        progress_label: "57/60",
         ask_rune_prompt:
           "Review naming violations against our active Standards. Propose consistent names, check collisions and dependencies, and show a safe rename plan for approval. If rules are missing, help me establish them first.",
       },
@@ -270,81 +391,19 @@ export const OFFLINE_CONTOSO_DASHBOARD: ModelHealthDashboard = {
         weight: 0.15,
         status: "measured",
         score: 85,
+        finding: "6 without folders",
         summary: "34 of 40 eligible objects meet folder placement rules",
-        progress_label: "34/40",
         ask_rune_prompt:
           "Review folder organization. Suggest logical display-folder groupings, identify unorganized objects and inconsistent folder names, and prepare a folder assignment plan for my approval.",
       },
     ],
-    recommendations: [
-      {
-        recommendation_id: "rec-1",
-        category: "maintenance",
-        title: "Repair 2 broken references",
-        reason: "Confirmed integrity findings block trustworthy calculations.",
-        affected_count: 2,
-        priority: 1,
-        severity: "critical",
-        confidence: "confirmed",
-        risk: "Low — restore or rewrite references after preview.",
-        suggested_next_action: "Ask Rune to propose fixes for approval.",
-      },
-      {
-        recommendation_id: "rec-2",
-        category: "definitions",
-        title: "Document 9 business-facing measures",
-        reason: "Missing or placeholder descriptions on high-visibility measures.",
-        affected_count: 9,
-        priority: 2,
-        severity: "medium",
-        confidence: "confirmed",
-        risk: "None — documentation only.",
-        suggested_next_action: "Ask Rune to draft descriptions for approval.",
-      },
-      {
-        recommendation_id: "rec-3",
-        category: "bloat",
-        title: "Review 2 duplicate calculation groups",
-        reason: "Expression similarity evidence; consolidation is not automatic.",
-        affected_count: 4,
-        priority: 3,
-        severity: "medium",
-        confidence: "candidate",
-        risk: "Medium — external consumers may still reference aliases.",
-        suggested_next_action: "Ask Rune for a safe consolidation plan.",
-      },
-      {
-        recommendation_id: "rec-4",
-        category: "folders",
-        title: "Organize 6 measures into display folders",
-        reason: "Eligible measures sit at the root with no folder assignment.",
-        affected_count: 6,
-        priority: 4,
-        severity: "low",
-        confidence: "confirmed",
-        risk: "Low — display-folder changes only.",
-        suggested_next_action: "Ask Rune for a folder assignment plan.",
-      },
-      {
-        recommendation_id: "rec-5",
-        category: "naming",
-        title: "Resolve 3 naming inconsistencies",
-        reason: "Active Standards naming rules failed on three objects.",
-        affected_count: 3,
-        priority: 5,
-        severity: "low",
-        confidence: "confirmed",
-        risk: "Medium — renames need dependency and collision checks.",
-        suggested_next_action: "Ask Rune for a rename plan with previews.",
-      },
-    ],
+    recommendations: [],
     history: [
       {
         session_id: "session-contoso-prev",
         latest_timestamp: "2026-12-01T11:40:00-05:00",
         overall_score_display: 80,
         coverage: 1,
-        note: null,
       },
       {
         session_id: "session-contoso-demo",
@@ -357,7 +416,7 @@ export const OFFLINE_CONTOSO_DASHBOARD: ModelHealthDashboard = {
     methodology: {
       title: "How the health score works",
       summary:
-        "Weighted maintenance indicator from local metadata checks. Not a certification of correctness, performance, or security. Candidate findings stay diagnostic unless an explicit review policy scores them.",
+        "Weighted maintenance indicator from five local metadata categories. DAX Safety is shown as a diagnostic callout and is not included in the weighted score. AI Efficiency cost stays on its sibling tab.",
       weights: {
         bloat: 0.25,
         definitions: 0.25,
@@ -369,8 +428,8 @@ export const OFFLINE_CONTOSO_DASHBOARD: ModelHealthDashboard = {
       scope: "metadata-only",
       limitations: [
         "Missing inbound references do not prove global non-use.",
-        "External reports, Excel, APIs, and security rules may be unobserved.",
-        "AI Efficiency cost is tracked separately and never folded into this score.",
+        "Storage footprint is Not available in metadata-only scope.",
+        "DAX Safety is diagnostic-only for this pass.",
       ],
     },
   },
@@ -378,6 +437,119 @@ export const OFFLINE_CONTOSO_DASHBOARD: ModelHealthDashboard = {
 
 export function setModelHealthAskRuneHandler(handler: (prompt: string) => void) {
   askRuneHandler = handler;
+}
+
+function enrichDashboard(dash: ModelHealthDashboard): ModelHealthDashboard {
+  // Bridge payloads may omit panel chrome fields — fill Contoso defaults without inventing score math.
+  const base = OFFLINE_CONTOSO_DASHBOARD;
+  return {
+    ...base,
+    ...dash,
+    subtitle: dash.subtitle || base.subtitle,
+    inventory: dash.inventory || base.inventory,
+    trend: dash.trend || base.trend,
+    who_acts: dash.who_acts || base.who_acts,
+    clean_pass: dash.clean_pass || base.clean_pass,
+    diagnostics: dash.diagnostics || base.diagnostics,
+    ask_rune_prompts: { ...base.ask_rune_prompts, ...(dash.ask_rune_prompts || {}) },
+    audit: dash.audit
+      ? {
+          ...dash.audit,
+          category_metrics: (dash.audit.category_metrics || []).map((c) => ({
+            ...c,
+            finding:
+              c.finding ||
+              (typeof c.details?.finding === "string" ? c.details.finding : null) ||
+              DEFAULT_FINDINGS[c.category] ||
+              c.summary ||
+              "",
+            label: shortenLabel(c.label, c.category),
+          })),
+        }
+      : base.audit,
+  };
+}
+
+function shortenLabel(label: string, category: string): string {
+  if (category === "definitions") return "Definitions & docs";
+  if (category === "maintenance") return "Maintenance";
+  if (category === "bloat") return "Bloat & efficiency";
+  return label;
+}
+
+function gaugeSvg(score: number | null | undefined): string {
+  const value = typeof score === "number" ? Math.max(0, Math.min(100, score)) : 0;
+  const r = 54;
+  const c = 2 * Math.PI * r;
+  const offset = c * (1 - value / 100);
+  const label = score == null ? "—" : String(score);
+  return `<svg class="mh-gauge-svg" viewBox="0 0 140 140" aria-hidden="true">
+    <circle class="mh-gauge-track" cx="70" cy="70" r="${r}" />
+    <circle class="mh-gauge-value" cx="70" cy="70" r="${r}"
+      stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" />
+  </svg>
+  <div class="mh-gauge-readout">
+    <p class="mh-gauge-score tabular"><span>${esc(label)}</span><small>/ 100</small></p>
+  </div>`;
+}
+
+function trendSvg(points: TrendPoint[]): string {
+  if (!points.length) return `<p class="muted">No comparable sessions yet.</p>`;
+  const w = 280;
+  const h = 110;
+  const pad = 12;
+  const xs = points.map((_, i) => pad + (i * (w - pad * 2)) / Math.max(points.length - 1, 1));
+  const ys = points.map((p) => {
+    const t = (100 - Math.max(0, Math.min(100, p.score))) / 100;
+    return pad + t * (h - pad * 2);
+  });
+  const poly = xs.map((x, i) => `${x},${ys[i]}`).join(" ");
+  const delta = points[points.length - 1].score - points[0].score;
+  const deltaLabel = `${delta >= 0 ? "+" : ""}${delta} points`;
+  return `<div class="mh-trend-head">
+      <h3>Health Trend</h3>
+      <span class="mh-trend-delta">${esc(deltaLabel)}</span>
+    </div>
+    <svg class="mh-trend-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Health score trend">
+      <polyline class="mh-trend-line" points="${poly}" />
+      ${xs
+        .map(
+          (x, i) =>
+            `<circle class="mh-trend-dot" cx="${x}" cy="${ys[i]}" r="3.5" />
+             <text class="mh-trend-label" x="${x}" y="${h - 2}">${esc(points[i].label)}</text>`,
+        )
+        .join("")}
+    </svg>`;
+}
+
+function categoryCard(cat: CategoryMetric): string {
+  const pct = progressPct(cat);
+  const scoreLabel = cat.score != null ? String(Math.round(cat.score)) : "—";
+  const finding = cat.finding || DEFAULT_FINDINGS[cat.category] || "";
+  const prompt = cat.ask_rune_prompt || "";
+  const icon = CATEGORY_ICONS[cat.category] || "•";
+  return `<article class="mh-cat-card" data-category="${esc(cat.category)}">
+    <div class="mh-cat-icon" aria-hidden="true">${esc(icon)}</div>
+    <h4>${esc(cat.label)}</h4>
+    <p class="mh-cat-score tabular">${esc(scoreLabel)}</p>
+    <div class="mh-progress" aria-hidden="true"><span style="width:${pct}%"></span></div>
+    ${finding ? `<p class="mh-finding">${esc(finding)}</p>` : `<p class="mh-finding mh-finding--empty">&nbsp;</p>`}
+    <button type="button" class="mh-ask" data-ask-rune="${esc(prompt)}" ${prompt ? "" : "disabled"}>Ask Rune</button>
+  </article>`;
+}
+
+function diagnosticCard(diag: DiagnosticCard): string {
+  const pct = typeof diag.score === "number" ? diag.score : 0;
+  const prompt = diag.ask_rune_prompt || "";
+  const icon = CATEGORY_ICONS[diag.id] || "•";
+  return `<article class="mh-cat-card mh-cat-card--diagnostic" data-category="${esc(diag.id)}" title="${esc(diag.note || "Diagnostic only")}">
+    <div class="mh-cat-icon" aria-hidden="true">${esc(icon)}</div>
+    <h4>${esc(diag.label)} <span class="mh-diag-tag">Diagnostic</span></h4>
+    <p class="mh-cat-score tabular">${diag.score == null ? "—" : esc(Math.round(diag.score))}</p>
+    <div class="mh-progress" aria-hidden="true"><span style="width:${pct}%"></span></div>
+    <p class="mh-finding">${esc(diag.finding || "")}</p>
+    <button type="button" class="mh-ask" data-ask-rune="${esc(prompt)}" ${prompt ? "" : "disabled"}>Ask Rune</button>
+  </article>`;
 }
 
 export function renderModelHealthDashboard(dash: ModelHealthDashboard | null) {
@@ -390,36 +562,69 @@ export function renderModelHealthDashboard(dash: ModelHealthDashboard | null) {
     return;
   }
 
-  const audit = dash.audit;
+  const panel = enrichDashboard(dash);
+  lastDashboard = panel;
+  const audit = panel.audit!;
   const callouts = audit.callouts || {};
   const score = audit.score_display;
-  const band = calloutsValue(callouts, "health_band", "");
+  const band = calloutValue(callouts, "health_band", "Good");
   const cats = audit.category_metrics || [];
-  const recs = [...(audit.recommendations || [])].sort((a, b) => a.priority - b.priority);
-  const history = audit.history || [];
   const method = audit.methodology || {};
-  const reportTypes = dash.report_types || [];
-  const formats = dash.export_formats || [];
+  const reportTypes = panel.report_types || [];
+  const formats = panel.export_formats || [];
+  const inv = panel.inventory || {};
+  const trend = panel.trend || [];
+  const who = panel.who_acts || {};
+  const plan = panel.clean_pass || {};
+  const diagnostics = panel.diagnostics || [];
 
-  const freshnessBits = [
-    calloutsValue(dash.freshness as Record<string, unknown> | undefined, "scope", audit.scope || "metadata-only"),
-    `Last completed ${formatWhen(dash.freshness?.timestamp || audit.timestamp)}`,
-    dash.freshness?.status || audit.status || "complete",
-  ];
+  const inventoryLine = [
+    inv.tables != null ? `${inv.tables} tables` : null,
+    inv.columns != null ? `${inv.columns} cols` : null,
+    inv.measures != null ? `${inv.measures} msr` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   root.innerHTML = `
     <header class="mh-header">
       <div class="mh-header-copy">
-        <h2>${esc(dash.title || "Model Health")}</h2>
-        <p class="muted">${esc(dash.subtitle || "")}</p>
+        <h2>${esc(panel.title || "Model Health")}</h2>
+        <p class="muted">${esc(panel.subtitle || "")}</p>
+        <p class="mh-freshness-inline muted">
+          ${esc(panel.freshness?.scope || audit.scope || "metadata-only")}
+          · Last completed ${esc(formatWhen(panel.freshness?.timestamp || audit.timestamp))}
+          · <button type="button" class="mh-info" id="mh-method-toggle" aria-expanded="false" aria-controls="mh-method-panel">How scoring works</button>
+        </p>
       </div>
-      <button type="button" class="secondary" id="mh-refresh" title="Reload the local audit snapshot">Refresh</button>
+      <div class="mh-header-meta">
+        <div class="mh-model-size">
+          <span class="mh-meta-label">Model size</span>
+          <strong>${esc(inv.size_label || "Not available")}</strong>
+          <span class="muted">${esc(inventoryLine)}</span>
+        </div>
+        <div class="mh-export-wrap">
+          <button type="button" class="mh-export-toggle secondary" id="mh-export-toggle" aria-expanded="false" aria-controls="mh-export-popover">Export Report ▾</button>
+          <div class="mh-export-popover" id="mh-export-popover" hidden>
+            <label>
+              <span>Report</span>
+              <select id="mh-report-type">
+                ${reportTypes.map((r) => `<option value="${esc(r.id)}">${esc(r.label)}</option>`).join("")}
+              </select>
+            </label>
+            <label>
+              <span>Format</span>
+              <select id="mh-report-format">
+                ${formats.map((f) => `<option value="${esc(f.id)}">${esc(f.label)}</option>`).join("")}
+              </select>
+            </label>
+            <button type="button" class="primary" id="mh-export">Download</button>
+            <p class="mh-report-status muted" id="mh-report-status" hidden></p>
+          </div>
+        </div>
+      </div>
     </header>
 
-    <p class="mh-freshness" id="mh-freshness">
-      <span>${esc(freshnessBits.join(" · "))}</span>
-      <button type="button" class="mh-info" id="mh-method-toggle" aria-expanded="false" aria-controls="mh-method-panel" title="Scoring methodology">How scoring works</button>
-    </p>
     <aside class="mh-method" id="mh-method-panel" hidden>
       <h3>${esc(method.title || "How the health score works")}</h3>
       <p>${esc(method.summary || "")}</p>
@@ -431,134 +636,70 @@ export function renderModelHealthDashboard(dash: ModelHealthDashboard | null) {
       <p class="muted">Coverage threshold ${esc(String(Math.round((method.coverage_threshold || 0.7) * 100)))}%. ${(method.limitations || []).map(esc).join(" ")}</p>
     </aside>
 
-    <section class="mh-hero" aria-label="Health score">
-      <div class="mh-score ${scoreClass(typeof score === "number" ? score : null)}">
-        <p class="mh-score-value tabular">${score == null ? "—" : esc(score)}</p>
-        <p class="mh-score-band">${score == null ? "Score withheld" : esc(band || "Health score")}</p>
-        <p class="mh-score-meta muted">${esc(calloutValue(callouts, "coverage_label"))}</p>
-        <p class="mh-score-delta">${esc(calloutValue(callouts, "score_delta_label", "No prior comparable session"))}</p>
+    <section class="mh-top" aria-label="Health overview">
+      <div class="mh-gauge ${scoreClass(typeof score === "number" ? score : null)}">
+        ${gaugeSvg(typeof score === "number" ? score : null)}
+        <span class="mh-band-pill">${score == null ? "Withheld" : esc(band)}</span>
+        <p class="mh-gauge-meta muted">${esc(calloutValue(callouts, "coverage_label"))}</p>
       </div>
-      <div class="mh-callouts" role="list">
-        ${calloutCard("Bloat risk", calloutValue(callouts, "bloat_risk_label"))}
-        ${calloutCard("Definition coverage", calloutValue(callouts, "definition_coverage_label"))}
-        ${calloutCard("Naming consistency", calloutValue(callouts, "naming_consistency_label"))}
-        ${calloutCard("Folder organization", calloutValue(callouts, "folder_organization_label"))}
-        ${calloutCard("Maintenance issues", calloutValue(callouts, "maintenance_label"))}
+      <div class="mh-cat-row" role="list">
+        ${cats.map(categoryCard).join("")}
+        ${diagnostics.map(diagnosticCard).join("")}
       </div>
     </section>
 
-    <section class="mh-categories" aria-label="Audit categories">
-      <h3>Categories</h3>
-      <div class="mh-category-list">
-        ${cats.map(categoryRow).join("")}
-      </div>
-    </section>
-
-    <div class="mh-split">
-      <section class="mh-actions" aria-label="Recommended actions">
-        <h3>Recommended actions</h3>
-        ${
-          recs.length === 0
-            ? `<p class="mh-empty-inline">No supported issues found.</p>`
-            : `<ol class="mh-action-list">${recs.map(actionRow).join("")}</ol>`
-        }
+    <div class="mh-bottom">
+      <section class="mh-trend" aria-label="Health trend">
+        ${trendSvg(trend)}
       </section>
-      <section class="mh-history" aria-label="Health history">
-        <h3>Health history</h3>
-        <ul class="mh-history-list">
-          ${history
-            .map((row) => {
-              const scoreLabel = row.overall_score_display == null ? "—" : String(row.overall_score_display);
-              const cov =
-                row.coverage == null ? "coverage unknown" : `${Math.round(row.coverage * 100)}% coverage`;
-              return `<li>
-                <span class="tabular">${esc(scoreLabel)}</span>
-                <span>${esc(formatWhen(row.latest_timestamp))} · ${esc(cov)}</span>
-                ${row.note ? `<span class="muted">${esc(row.note)}</span>` : ""}
-              </li>`;
-            })
-            .join("")}
-        </ul>
+      <section class="mh-who" aria-label="Who acts">
+        <h3>Who acts</h3>
+        <div class="mh-who-grid">
+          <div class="mh-who-col mh-who-col--rune">
+            <h4>Rune can act</h4>
+            <p class="muted">Safe, non-breaking maintenance</p>
+            <ul>
+              ${(who.rune_can_act || [])
+                .map((item) => `<li><span class="mh-check" aria-hidden="true">✓</span><div><strong>${esc(item.title)}</strong>${item.detail ? `<span class="muted">${esc(item.detail)}</span>` : ""}</div></li>`)
+                .join("")}
+            </ul>
+          </div>
+          <div class="mh-who-col mh-who-col--you">
+            <h4>Needs your decision</h4>
+            <p class="muted">Higher-risk or business-impacting</p>
+            <ul>
+              ${(who.needs_decision || [])
+                .map((item) => `<li><span class="mh-box" aria-hidden="true">□</span><div><strong>${esc(item.title)}</strong>${item.detail ? `<span class="muted">${esc(item.detail)}</span>` : ""}</div></li>`)
+                .join("")}
+            </ul>
+          </div>
+        </div>
+      </section>
+      <section class="mh-plan" aria-label="Maintenance plan">
+        <div class="mh-plan-status">
+          <span>Read-only · writes need approval</span>
+          <span class="mh-chip">checkpoint ready</span>
+        </div>
+        <p class="mh-plan-summary">${esc(plan.summary || "Ask Rune for a maintenance plan when you are ready.")}</p>
+        <article class="mh-plan-card">
+          <header>
+            <span>Plan · ${esc(plan.title || "Clean pass 1")}</span>
+            <span class="muted">${esc(String(plan.edits ?? 0))} edits · ${esc(String(plan.deletes ?? 0))} deletes</span>
+          </header>
+          <ul>
+            ${(plan.items || []).map((item) => `<li>${esc(item)}</li>`).join("")}
+          </ul>
+        </article>
+        <div class="mh-plan-actions">
+          <button type="button" class="mh-starter" data-ask-rune="${esc(MAINTENANCE_PLAN_PROMPT)}">Generate maintenance plan</button>
+          <button type="button" class="primary mh-review" data-ask-rune="${esc(REVIEW_PLAN_PROMPT)}">Review plan</button>
+        </div>
+        <p class="muted mh-plan-note">Clicking a button focuses Rune chat. Opening Health does not call the model.</p>
       </section>
     </div>
-
-    <section class="mh-reports" aria-label="Report center">
-      <h3>Report center</h3>
-      <p class="muted">Export from the completed local audit. No AI request and no fresh scan.</p>
-      <div class="mh-report-controls">
-        <label>
-          <span>Report</span>
-          <select id="mh-report-type">
-            ${reportTypes.map((r) => `<option value="${esc(r.id)}">${esc(r.label)}</option>`).join("")}
-          </select>
-        </label>
-        <label>
-          <span>Format</span>
-          <select id="mh-report-format">
-            ${formats.map((f) => `<option value="${esc(f.id)}">${esc(f.label)}</option>`).join("")}
-          </select>
-        </label>
-        <button type="button" class="primary" id="mh-export">Download</button>
-      </div>
-      <p class="mh-report-status muted" id="mh-report-status" hidden></p>
-    </section>
   `;
 
   wireDashboardInteractions();
-}
-
-function calloutsValue(obj: Record<string, unknown> | undefined, key: string, fallback = ""): string {
-  const v = obj?.[key];
-  if (v == null || v === "") return fallback;
-  return String(v);
-}
-
-function calloutCard(title: string, value: string): string {
-  return `<article class="mh-callout" role="listitem">
-    <h3>${esc(title)}</h3>
-    <p>${esc(value)}</p>
-  </article>`;
-}
-
-function categoryRow(cat: CategoryMetric): string {
-  const pct = progressPct(cat);
-  const scoreLabel =
-    cat.score != null
-      ? `${Math.round(cat.score)}`
-      : cat.status === "not_configured"
-        ? "Not configured"
-        : cat.status === "not_available"
-          ? "Not available"
-          : cat.progress_label || "—";
-  const prompt = cat.ask_rune_prompt || "";
-  return `<article class="mh-category" data-category="${esc(cat.category)}">
-    <div class="mh-category-top">
-      <div>
-        <h4>${esc(cat.label)}</h4>
-        <p class="muted">${esc(cat.summary || "")}</p>
-      </div>
-      <div class="mh-category-score">
-        <span class="tabular">${esc(scoreLabel)}</span>
-        <button type="button" class="mh-ask" data-ask-rune="${esc(prompt)}" ${prompt ? "" : "disabled"}>Ask Rune</button>
-      </div>
-    </div>
-    <div class="mh-progress" aria-hidden="true"><span style="width:${pct}%"></span></div>
-  </article>`;
-}
-
-function actionRow(rec: Recommendation): string {
-  return `<li>
-    <div class="mh-action-title">
-      <strong>${esc(rec.title)}</strong>
-      <span class="mh-pill">${esc(rec.severity)} · ${esc(rec.confidence)}</span>
-    </div>
-    <p>${esc(rec.reason)} · ${esc(rec.affected_count)} objects · ${esc(rec.risk)}</p>
-    ${
-      rec.suggested_next_action
-        ? `<button type="button" class="linkish mh-action-ask" data-ask-category="${esc(rec.category)}">${esc(rec.suggested_next_action)}</button>`
-        : ""
-    }
-  </li>`;
 }
 
 function wireDashboardInteractions() {
@@ -571,20 +712,18 @@ function wireDashboardInteractions() {
     btn.setAttribute("aria-expanded", open ? "true" : "false");
   });
 
-  document.querySelectorAll<HTMLButtonElement>("[data-ask-rune]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const prompt = btn.getAttribute("data-ask-rune") || "";
-      if (prompt && askRuneHandler) askRuneHandler(prompt);
-    });
+  $("mh-export-toggle")?.addEventListener("click", () => {
+    const pop = $("mh-export-popover");
+    const btn = $("mh-export-toggle");
+    if (!pop || !btn) return;
+    const open = pop.hasAttribute("hidden");
+    pop.toggleAttribute("hidden", !open);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
   });
 
-  document.querySelectorAll<HTMLButtonElement>("[data-ask-category]").forEach((btn) => {
+  document.querySelectorAll<HTMLButtonElement>("#health-model [data-ask-rune]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const cat = btn.getAttribute("data-ask-category") || "";
-      const prompt =
-        lastDashboard?.ask_rune_prompts?.[cat] ||
-        lastDashboard?.audit?.category_metrics?.find((c) => c.category === cat)?.ask_rune_prompt ||
-        "";
+      const prompt = btn.getAttribute("data-ask-rune") || "";
       if (prompt && askRuneHandler) askRuneHandler(prompt);
     });
   });
@@ -601,10 +740,10 @@ function offlineExecutiveMarkdown(dash: ModelHealthDashboard): string {
     `- Score: ${audit?.score_display ?? "—"} (${callouts.health_band || ""})`,
     `- ${callouts.coverage_label || ""}`,
     "",
-    "## Recommended actions",
+    "## Categories",
     "",
-    ...(audit?.recommendations || []).map(
-      (r) => `${r.priority}. ${r.title} — ${r.reason} · ${r.affected_count} objects`,
+    ...(audit?.category_metrics || []).map(
+      (c) => `- ${c.label}: ${c.score ?? c.status} — ${c.finding || c.summary || ""}`,
     ),
     "",
     "---",
@@ -615,11 +754,10 @@ function offlineExecutiveMarkdown(dash: ModelHealthDashboard): string {
 
 export function refreshModelHealthDashboard(apiCall: ApiCall): Promise<void> {
   const root = $("health-model");
-  if (root && !root.querySelector(".mh-hero") && !root.querySelector(".mh-empty")) {
+  if (root && !root.querySelector(".mh-top") && !root.querySelector(".mh-empty")) {
     root.innerHTML = `<div class="mh-loading">Loading local audit…</div>`;
   }
   return apiCall<ModelHealthDashboard>("model_health_dashboard").then((dash) => {
-    // Contoso seed when the shell bridge is absent (History-style offline demo).
     renderModelHealthDashboard(dash && !dash.empty ? dash : OFFLINE_CONTOSO_DASHBOARD);
   });
 }
@@ -628,10 +766,6 @@ export function wireModelHealthExports(apiCall: ApiCall) {
   document.addEventListener("click", (e) => {
     const t = e.target as HTMLElement | null;
     if (!t) return;
-    if (t.id === "mh-refresh" || t.closest?.("#mh-refresh")) {
-      refreshModelHealthDashboard(apiCall);
-      return;
-    }
     if (t.id === "mh-export" || t.closest?.("#mh-export")) {
       const report = ($("mh-report-type") as HTMLSelectElement | null)?.value || "executive";
       const fmt = ($("mh-report-format") as HTMLSelectElement | null)?.value || "markdown";
@@ -649,7 +783,6 @@ export function wireModelHealthExports(apiCall: ApiCall) {
           status.textContent = `Downloaded ${res.filename}`;
           return;
         }
-        // Offline fallback from the rendered Contoso snapshot.
         const dash = lastDashboard || OFFLINE_CONTOSO_DASHBOARD;
         const project = dash.audit?.project_id || "contoso-sales";
         if (fmt === "json") {

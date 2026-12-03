@@ -262,6 +262,7 @@ def contoso_demo_snapshot(
             issue_count=unused_measures + unused_columns,
             ask_rune_prompt=ASK_RUNE_PROMPTS["bloat"],
             details={
+                "finding": "Potential unused + duplicates",
                 "risk": "moderate",
                 "potential_unused_measures": unused_measures,
                 "potential_unused_columns": unused_columns,
@@ -288,6 +289,7 @@ def contoso_demo_snapshot(
             issue_count=def_eligible - def_documented,
             ask_rune_prompt=ASK_RUNE_PROMPTS["definitions"],
             details={
+                "finding": "9 missing descriptions",
                 "measures": {"documented": 22, "eligible": 28},
                 "tables": {"documented": 5, "eligible": 6},
                 "columns": {"documented": 9, "eligible": 11},
@@ -307,6 +309,7 @@ def contoso_demo_snapshot(
             issue_count=confirmed_issues,
             ask_rune_prompt=ASK_RUNE_PROMPTS["maintenance"],
             details={
+                "finding": "2 broken references",
                 "confirmed": confirmed_issues,
                 "critical": critical_issues,
                 "review_candidates": review_candidates,
@@ -331,7 +334,11 @@ def contoso_demo_snapshot(
             evaluated=naming_eval,
             issue_count=naming_eval - naming_passed,
             ask_rune_prompt=ASK_RUNE_PROMPTS["naming"],
-            details={"violations": naming_eval - naming_passed, "standards_configured": True},
+            details={
+                "finding": "3 Standards misses",
+                "violations": naming_eval - naming_passed,
+                "standards_configured": True,
+            },
         ),
         CategoryMetrics(
             category="folders",
@@ -347,6 +354,7 @@ def contoso_demo_snapshot(
             issue_count=folder_eval - folder_passed,
             ask_rune_prompt=ASK_RUNE_PROMPTS["folders"],
             details={
+                "finding": "6 without folders",
                 "unorganized": 6,
                 "folder_count": 11,
                 "standards_configured": True,

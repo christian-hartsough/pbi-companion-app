@@ -107,15 +107,21 @@ def test_dashboard_payload_has_ask_rune_prompts_and_no_ai_side_effect():
     dash = svc.dashboard()
     assert dash["empty"] is False
     assert dash["title"] == "Model Health"
-    assert set(dash["ask_rune_prompts"]) == {
+    assert set(dash["ask_rune_prompts"]) >= {
         "bloat",
         "definitions",
         "maintenance",
         "naming",
         "folders",
+        "dax_safety",
     }
     assert dash["audit"]["score_display"] == 83
     assert dash["freshness"]["scope"] == "metadata-only"
+    assert dash["inventory"]["size_label"] == "Not available"
+    assert dash["diagnostics"][0]["id"] == "dax_safety"
+    assert dash["diagnostics"][0]["scored"] is False
+    # DAX Safety must not alter the five-category weighted score.
+    assert "dax_safety" not in {c["category"] for c in dash["audit"]["category_metrics"]}
     # Export stays local.
     exported = svc.export("executive", "markdown")
     assert exported["ok"] is True

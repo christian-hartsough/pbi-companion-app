@@ -12,6 +12,15 @@
 - Design: Arcane `--rune-*` tokens + frontend-design skill (instrument panel, not a second IDE); matches Efficiency KPI / History glanceable patterns
 - Offline Contoso seed when the pywebview bridge is absent (History-style)
 
+## Visual pass (2026-12-03)
+
+Aligned Health panel to `media/health-instrument-panel-ref.jpg` inside existing workbench chrome:
+- Circular score gauge; category card row; Health Trend; Who acts; plan CTA into chat dock
+- Removed fixed Recommended Actions block → **Generate maintenance plan** / **Review plan** chat starters (no AI on Health entry)
+- **DAX Safety** shown as diagnostic-only sixth card; five-category weighted score unchanged
+- Model size stays **Not available** under metadata-only Contoso (no fake MB)
+- No third-column Action Dock (uses left Rune chat)
+
 ## Deferred (Phase 1 follow-up)
 
 | Deferred | Notes |
@@ -21,6 +30,7 @@
 | PDF / CSV report formats | Markdown + JSON wired now |
 | Scheduling / email | Out of scope per spec |
 | Folding AI cost into health score | Explicitly never |
+| Folding DAX Safety into weighted score | Diagnostic-only until policy decision |
 
 ## Checks
 
