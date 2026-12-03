@@ -28,6 +28,12 @@ import {
   type HistoryRecordInput,
   type SourceFilter,
 } from "./history-ledger";
+import {
+  loadCanvasForFile,
+  setCanvasPersistBridge,
+  wireCanvasStage,
+} from "./canvas-stage";
+import { validateDesignSpec, type DesignSpec, type DesignVersion } from "./design-spec";
 
 type StageId = "standards" | "model" | "code" | "history" | "canvas" | "health";
 type PoseId = "idle" | "casting" | "celebrating" | "busy";
@@ -1533,8 +1539,9 @@ function launchSession(projectId?: string): boolean {
   if (log) log.replaceChildren();
   // One session file everywhere: composer + Code dock follow the launch pick.
   syncConnectedFile({ refreshCode: true });
-  // Bind History to the launched file — same key connectSessionFile reloads later.
+  // Bind History + Canvas to the launched file — same key connectSessionFile reloads later.
   void loadHistoryForConnectedFile(project.id);
+  void loadCanvasForFile(project.id);
   // Owner-locked: Launch session opens full-size Rune chat (takeover), not Standards-first.
   // Expand hero carries the greeting; thread stays empty until a starter or typed send.
   enterTakeover();
@@ -2659,6 +2666,7 @@ function connectSessionFile(projectId: string): boolean {
   clearModelSelectionIfPresent();
   syncConnectedFile({ refreshCode: true });
   resetHistoryStageUi();
+  void loadCanvasForFile(project.id);
   newChat();
   setStatus("Session · " + project.name);
   setPose("idle");
@@ -5035,11 +5043,64 @@ const workbench = {
 (window as any).workbench = workbench;
 (window as any).runeWorkbench = workbench;
 
+function installCanvasPersistBridge() {
+  setCanvasPersistBridge({
+    load: async (fileKey) => {
+      const api = (window as any).pywebview && (window as any).pywebview.api;
+      const capability = {
+        available: false,
+        reason: "No image-generation provider is configured on this endpoint yet.",
+        provider: null as string | null,
+        model: null as string | null,
+      };
+      if (api && typeof api.image_generation_capabilities === "function") {
+        try {
+          const caps = await Promise.resolve(api.image_generation_capabilities());
+          if (caps && typeof caps === "object") {
+            capability.available = !!caps.available;
+            capability.reason = String(caps.reason || capability.reason);
+            capability.provider = caps.provider ?? null;
+            capability.model = caps.model ?? null;
+          }
+        } catch {
+          /* keep defaults */
+        }
+      }
+      if (api && typeof api.canvas_load === "function") {
+        const result = await Promise.resolve(api.canvas_load(fileKey));
+        if (result && result.ok) {
+          if (result.image_generation && typeof result.image_generation === "object") {
+            capability.available = !!result.image_generation.available;
+            capability.reason = String(result.image_generation.reason || capability.reason);
+          }
+          return {
+            spec: result.spec ? validateDesignSpec(result.spec) : null,
+            versions: Array.isArray(result.versions) ? (result.versions as DesignVersion[]) : [],
+            capability,
+          };
+        }
+        return { spec: null, versions: [], capability };
+      }
+      return null;
+    },
+    save: async (fileKey, spec: DesignSpec, versions: DesignVersion[]) => {
+      const api = (window as any).pywebview && (window as any).pywebview.api;
+      if (api && typeof api.canvas_save === "function") {
+        const result = await Promise.resolve(api.canvas_save(fileKey, { spec, versions }));
+        return !!(result && result.ok);
+      }
+      return false;
+    },
+  });
+}
+
 wireLaunch();
 wireChrome();
 wireLocalChat();
 wireModelStage();
 wireCodeStage();
+installCanvasPersistBridge();
+wireCanvasStage();
 
 STAGES.forEach((id) => {
   const el = stageEl(id);
