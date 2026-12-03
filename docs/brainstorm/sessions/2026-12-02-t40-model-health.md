@@ -31,6 +31,14 @@ Replaced split **Who acts** lists with **Findings, sorted by who acts** (exactly
 - Helper line under the toggle explains the active bucket
 - Health Trend stays beside Findings; screenshots refreshed under Project store `media/`
 
+## Report Center (2026-12-03 follow-up)
+
+Filled empty space under Health Trend with **Report Center** (decision log row 86):
+- Category-scoped Markdown downloads mirroring top chips (Bloat, Definitions, Maintenance, Naming, Folders, DAX Safety diagnostic)
+- Distinct from top-right **Export Report** (whole-model overview only)
+- Honest partial: Markdown wired; PDF/CSV labeled not yet available — no fake download success
+- Spec updated in Project store `docs/rune-model-health-spec.md` §9
+
 ## Deferred (Phase 1 follow-up)
 
 | Deferred | Notes |

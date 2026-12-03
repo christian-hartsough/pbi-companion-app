@@ -29,8 +29,11 @@ export type ModelHealthDashboard = {
     fingerprint?: string;
   };
   ask_rune_prompts?: Record<string, string>;
+  /** Whole-model overview exports for the top-right Export Report pill. */
   report_types?: { id: string; label: string }[];
   export_formats?: { id: string; label: string }[];
+  /** Category-scoped downloads under Health Trend (Report Center). */
+  report_center?: ReportCenter;
   known_exclusions?: string[];
   inventory?: Inventory;
   trend?: TrendPoint[];
@@ -113,6 +116,24 @@ type CleanPass = {
 };
 
 type FindingsSegment = "rune_can_fix" | "needs_review";
+
+type ReportCenterItem = {
+  category: string;
+  label: string;
+  /** Local download id used in filenames / bridge when supported. */
+  report_id: string;
+  format: "markdown";
+  /** Bridge report type when one already exists; otherwise local category markdown. */
+  bridge_report?: string;
+  note?: string;
+  scored?: boolean;
+};
+
+type ReportCenter = {
+  title?: string;
+  helper?: string;
+  items: ReportCenterItem[];
+};
 
 type DiagnosticCard = {
   id: string;
@@ -421,14 +442,58 @@ export const OFFLINE_CONTOSO_DASHBOARD: ModelHealthDashboard = {
     { id: "executive", label: "Executive Health Summary" },
     { id: "full", label: "Full Audit Report" },
     { id: "action_plan", label: "Maintenance Action Plan" },
-    { id: "documentation", label: "Documentation & Organization Inventory" },
-    { id: "bloat", label: "Bloat & Dependency Review" },
     { id: "history", label: "Health History Summary" },
   ],
   export_formats: [
     { id: "markdown", label: "Markdown" },
     { id: "json", label: "JSON" },
   ],
+  report_center: {
+    title: "Report Center",
+    helper:
+      "Category-scoped Markdown from the completed audit. Top-right Export Report stays the whole-model overview. PDF/CSV not wired yet.",
+    items: [
+      {
+        category: "bloat",
+        label: "Bloat & efficiency",
+        report_id: "category-bloat",
+        format: "markdown",
+        bridge_report: "bloat",
+      },
+      {
+        category: "definitions",
+        label: "Definitions & docs",
+        report_id: "category-definitions",
+        format: "markdown",
+      },
+      {
+        category: "maintenance",
+        label: "Maintenance",
+        report_id: "category-maintenance",
+        format: "markdown",
+      },
+      {
+        category: "naming",
+        label: "Naming consistency",
+        report_id: "category-naming",
+        format: "markdown",
+      },
+      {
+        category: "folders",
+        label: "Folder organization",
+        report_id: "category-folders",
+        format: "markdown",
+      },
+      {
+        category: "dax_safety",
+        label: "DAX Safety",
+        report_id: "category-dax-safety",
+        format: "markdown",
+        note: "Diagnostic only",
+        scored: false,
+      },
+    ],
+  },
   known_exclusions: [
     "Measured storage footprint (not authorized in this session)",
     "Runtime refresh traces (not collected)",
@@ -568,6 +633,8 @@ function enrichDashboard(dash: ModelHealthDashboard): ModelHealthDashboard {
     who_acts: dash.who_acts || base.who_acts,
     clean_pass: dash.clean_pass || base.clean_pass,
     diagnostics: dash.diagnostics || base.diagnostics,
+    report_center: dash.report_center || base.report_center,
+    report_types: dash.report_types || base.report_types,
     ask_rune_prompts: { ...base.ask_rune_prompts, ...(dash.ask_rune_prompts || {}) },
     audit: dash.audit
       ? {
@@ -626,6 +693,40 @@ function findingsPanelHtml(findings: FindingsByActor, segment: FindingsSegment):
     <div class="mh-findings-list" id="mh-findings-list" role="tabpanel" data-segment="${segment}">
       ${rows.map((row) => findingRowHtml(row, segment)).join("") || `<p class="muted">No findings in this bucket.</p>`}
     </div>
+  </section>`;
+}
+
+function reportCenterHtml(center: ReportCenter): string {
+  const items = center.items || [];
+  return `<section class="mh-report-center" aria-label="Report Center">
+    <h3>${esc(center.title || "Report Center")}</h3>
+    <p class="mh-rc-helper muted">${esc(
+      center.helper ||
+        "Category-scoped downloads from the completed audit. Export Report (top right) is the whole-model overview.",
+    )}</p>
+    <ul class="mh-rc-list">
+      ${items
+        .map(
+          (item) => `<li class="mh-rc-row">
+        <div class="mh-rc-copy">
+          <span class="mh-rc-icon" aria-hidden="true">${esc(CATEGORY_ICONS[item.category] || "•")}</span>
+          <div>
+            <strong>${esc(item.label)}</strong>
+            <span class="muted">${esc(item.note || "Markdown · local audit")}</span>
+          </div>
+        </div>
+        <button type="button" class="mh-rc-download"
+          data-rc-category="${esc(item.category)}"
+          data-rc-report="${esc(item.report_id)}"
+          data-rc-bridge="${esc(item.bridge_report || "")}"
+          data-rc-format="${esc(item.format || "markdown")}">
+          Download
+        </button>
+      </li>`,
+        )
+        .join("")}
+    </ul>
+    <p class="mh-rc-status muted" id="mh-rc-status" hidden></p>
   </section>`;
 }
 
@@ -802,6 +903,7 @@ export function renderModelHealthDashboard(dash: ModelHealthDashboard | null) {
             </svg>
           </button>
           <div class="mh-export-popover" id="mh-export-popover" hidden>
+            <p class="mh-export-hint muted">Whole-model overview. Category reports are in Report Center below Health Trend.</p>
             <label>
               <span>Report</span>
               <select id="mh-report-type">
@@ -845,9 +947,12 @@ export function renderModelHealthDashboard(dash: ModelHealthDashboard | null) {
     </section>
 
     <div class="mh-bottom">
-      <section class="mh-trend" aria-label="Health trend">
-        ${trendSvg(trend)}
-      </section>
+      <div class="mh-left-stack">
+        <section class="mh-trend" aria-label="Health trend">
+          ${trendSvg(trend)}
+        </section>
+        ${reportCenterHtml(panel.report_center || OFFLINE_CONTOSO_DASHBOARD.report_center!)}
+      </div>
       ${findingsPanelHtml(findings, findingsSegment)}
     </div>
   `;
@@ -926,6 +1031,48 @@ function offlineExecutiveMarkdown(dash: ModelHealthDashboard): string {
   return lines.join("\n");
 }
 
+function offlineCategoryMarkdown(dash: ModelHealthDashboard, category: string): string {
+  const audit = dash.audit;
+  const project = audit?.project_name || "Contoso Sales";
+  const cat = (audit?.category_metrics || []).find((c) => c.category === category);
+  const diag = (dash.diagnostics || []).find((d) => d.id === category);
+  const label = cat?.label || diag?.label || category;
+  const score = cat?.score ?? diag?.score;
+  const finding = cat?.finding || diag?.finding || "";
+  const summary = cat?.summary || diag?.note || "";
+  const diagnosticOnly = Boolean(diag && diag.scored === false);
+  const lines = [
+    `# ${label} — category report`,
+    "",
+    `- Project: ${project}`,
+    `- Scope: ${audit?.scope || "metadata-only"}`,
+    `- Audit: ${audit?.audit_id || "—"} · ${formatWhen(audit?.timestamp || dash.freshness?.timestamp)}`,
+    `- Score: ${score == null ? "—" : score}${diagnosticOnly ? " (diagnostic only — not in weighted health score)" : ""}`,
+  ];
+  if (finding) lines.push(`- Finding: ${finding}`);
+  if (summary) lines.push(`- Summary: ${summary}`);
+  lines.push(
+    "",
+    "## Notes",
+    "",
+    "Category-scoped export from the completed Contoso audit snapshot.",
+    "PDF and CSV formats are not wired yet for Report Center.",
+    "Top-right Export Report remains the whole-model overview.",
+    "",
+    "---",
+    "Generated locally from the completed audit snapshot. No AI request was made for this export.",
+  );
+  return lines.join("\n");
+}
+
+function setReportCenterStatus(message: string, ok = true) {
+  const status = $("mh-rc-status");
+  if (!status) return;
+  status.hidden = false;
+  status.textContent = message;
+  status.classList.toggle("mh-rc-status--error", !ok);
+}
+
 export function refreshModelHealthDashboard(apiCall: ApiCall): Promise<void> {
   const root = $("health-model");
   if (root && !root.querySelector(".mh-top") && !root.querySelector(".mh-empty")) {
@@ -936,10 +1083,63 @@ export function refreshModelHealthDashboard(apiCall: ApiCall): Promise<void> {
   });
 }
 
+function downloadCategoryReport(
+  apiCall: ApiCall,
+  category: string,
+  reportId: string,
+  bridgeReport: string,
+  format: string,
+) {
+  const dash = lastDashboard || OFFLINE_CONTOSO_DASHBOARD;
+  const project = dash.audit?.project_id || "contoso-sales";
+  if (format !== "markdown") {
+    setReportCenterStatus(`PDF/CSV not available yet for ${category}. Markdown only for now.`, false);
+    return;
+  }
+
+  const finishLocal = () => {
+    const filename = `${project}-${reportId}.md`;
+    downloadText(filename, offlineCategoryMarkdown(dash, category), "text/markdown");
+    setReportCenterStatus(`Downloaded ${filename}`);
+  };
+
+  if (!bridgeReport) {
+    finishLocal();
+    return;
+  }
+
+  apiCall<{ ok?: boolean; filename?: string; content?: string; error?: string; format?: string }>(
+    "model_health_export",
+    bridgeReport,
+    "markdown",
+  ).then((res) => {
+    if (res?.ok && res.content && res.filename) {
+      downloadText(res.filename, res.content, "text/markdown");
+      setReportCenterStatus(`Downloaded ${res.filename}`);
+      return;
+    }
+    // Bridge absent or report type unavailable — honest local category markdown, not a fake success.
+    finishLocal();
+  });
+}
+
 export function wireModelHealthExports(apiCall: ApiCall) {
   document.addEventListener("click", (e) => {
     const t = e.target as HTMLElement | null;
     if (!t) return;
+
+    const rcBtn = t.closest?.("[data-rc-report]") as HTMLElement | null;
+    if (rcBtn) {
+      downloadCategoryReport(
+        apiCall,
+        rcBtn.getAttribute("data-rc-category") || "",
+        rcBtn.getAttribute("data-rc-report") || "category-report",
+        rcBtn.getAttribute("data-rc-bridge") || "",
+        rcBtn.getAttribute("data-rc-format") || "markdown",
+      );
+      return;
+    }
+
     if (t.id === "mh-export" || t.closest?.("#mh-export")) {
       const report = ($("mh-report-type") as HTMLSelectElement | null)?.value || "executive";
       const fmt = ($("mh-report-format") as HTMLSelectElement | null)?.value || "markdown";

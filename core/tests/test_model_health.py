@@ -130,6 +130,13 @@ def test_dashboard_payload_has_ask_rune_prompts_and_no_ai_side_effect():
     assert dash["findings"]["rune_can_fix"][0].get("cta_label") == "Include in pass"
     assert dash["findings"]["needs_review"][0].get("cta_label")
     assert dash["findings"]["needs_review"][0].get("cta_prompt")
+    # Report Center: category-scoped downloads, distinct from overview Export Report.
+    assert dash["report_center"]["title"] == "Report Center"
+    cats = {item["category"] for item in dash["report_center"]["items"]}
+    assert {"bloat", "definitions", "maintenance", "naming", "folders", "dax_safety"} <= cats
+    overview_ids = {r["id"] for r in dash["report_types"]}
+    assert "executive" in overview_ids
+    assert "bloat" not in overview_ids  # category reports live in Report Center
     # Export stays local.
     exported = svc.export("executive", "markdown")
     assert exported["ok"] is True

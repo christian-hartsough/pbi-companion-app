@@ -229,18 +229,67 @@ class ModelHealthService:
                 ],
                 "audit": snap.to_dict(),
                 "ask_rune_prompts": prompts,
+                # Whole-model overview for the top-right Export Report pill.
                 "report_types": [
                     {"id": "executive", "label": "Executive Health Summary"},
                     {"id": "full", "label": "Full Audit Report"},
                     {"id": "action_plan", "label": "Maintenance Action Plan"},
-                    {"id": "documentation", "label": "Documentation & Organization Inventory"},
-                    {"id": "bloat", "label": "Bloat & Dependency Review"},
                     {"id": "history", "label": "Health History Summary"},
                 ],
                 "export_formats": [
                     {"id": "markdown", "label": "Markdown"},
                     {"id": "json", "label": "JSON"},
                 ],
+                # Category-scoped Report Center (under Health Trend) — mirrors top chips.
+                "report_center": {
+                    "title": "Report Center",
+                    "helper": (
+                        "Category-scoped Markdown from the completed audit. "
+                        "Top-right Export Report stays the whole-model overview. "
+                        "PDF/CSV not wired yet."
+                    ),
+                    "items": [
+                        {
+                            "category": "bloat",
+                            "label": "Bloat & efficiency",
+                            "report_id": "category-bloat",
+                            "format": "markdown",
+                            "bridge_report": "bloat",
+                        },
+                        {
+                            "category": "definitions",
+                            "label": "Definitions & docs",
+                            "report_id": "category-definitions",
+                            "format": "markdown",
+                        },
+                        {
+                            "category": "maintenance",
+                            "label": "Maintenance",
+                            "report_id": "category-maintenance",
+                            "format": "markdown",
+                        },
+                        {
+                            "category": "naming",
+                            "label": "Naming consistency",
+                            "report_id": "category-naming",
+                            "format": "markdown",
+                        },
+                        {
+                            "category": "folders",
+                            "label": "Folder organization",
+                            "report_id": "category-folders",
+                            "format": "markdown",
+                        },
+                        {
+                            "category": "dax_safety",
+                            "label": "DAX Safety",
+                            "report_id": "category-dax-safety",
+                            "format": "markdown",
+                            "note": "Diagnostic only",
+                            "scored": False,
+                        },
+                    ],
+                },
                 "known_exclusions": list(snap.unavailable_checks) + [
                     "DAX Safety is diagnostic-only and is not folded into the weighted score",
                 ],

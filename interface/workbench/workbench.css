@@ -3958,6 +3958,7 @@ html[data-theme="light"] .inspect-result-card {
 html[data-theme="light"] .mh-export-popover .primary {
   color: var(--rune-on-accent);
 }
+.mh-export-hint { margin: 0 0 8px; font-size: 11px; line-height: 1.4; }
 .mh-report-status { margin: 0; font-size: 12px; }
 .mh-info {
   font: inherit;
@@ -4160,16 +4161,25 @@ html[data-theme="light"] .mh-export-popover .primary {
   display: grid;
   grid-template-columns: minmax(220px, 0.85fr) minmax(0, 1.35fr);
   gap: 12px;
+  align-items: start;
+}
+.mh-left-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 }
 .mh-trend,
-.mh-findings {
+.mh-findings,
+.mh-report-center {
   border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius);
   background: var(--rune-panel);
   padding: 14px;
 }
 .mh-trend-head,
-.mh-findings h3 {
+.mh-findings h3,
+.mh-report-center h3 {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4177,6 +4187,72 @@ html[data-theme="light"] .mh-export-popover .primary {
   margin: 0 0 10px;
   font-size: 14px;
 }
+.mh-rc-helper {
+  margin: -4px 0 10px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.mh-rc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mh-rc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rune-hairline);
+}
+.mh-rc-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.mh-rc-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.mh-rc-icon {
+  color: var(--rune-accent);
+  font-size: 12px;
+  line-height: 1.4;
+  margin-top: 1px;
+}
+.mh-rc-copy strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--rune-ink);
+}
+.mh-rc-copy .muted {
+  display: block;
+  font-size: 11px;
+  margin: 1px 0 0;
+}
+.mh-rc-download {
+  appearance: none;
+  flex-shrink: 0;
+  border: 1px solid var(--rune-hairline-strong);
+  border-radius: var(--rune-radius-sm);
+  background: transparent;
+  color: var(--rune-ink);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+.mh-rc-download:hover {
+  background: var(--rune-accent-soft);
+  border-color: color-mix(in srgb, var(--rune-accent) 35%, var(--rune-hairline-strong));
+}
+.mh-rc-status {
+  margin: 8px 0 0;
+  font-size: 11px;
+}
+.mh-rc-status--error { color: var(--rune-warning-ink); }
 .mh-trend-delta {
   font-size: 12px;
   font-weight: 650;
