@@ -41,6 +41,14 @@ import {
   wireModelHealthExports,
   type HealthTabId,
 } from "./model-health";
+import {
+  applyPermissionPatch,
+  demoWriteBlockedMessage,
+  demoWritesAllowed,
+  formulaToolWrites,
+  historyObjectKeyForCalc,
+  type RunePermissions,
+} from "./rune-permissions";
 
 type StageId = "standards" | "model" | "code" | "history" | "canvas" | "health";
 type PoseId = "idle" | "casting" | "celebrating" | "busy";
@@ -303,7 +311,7 @@ const TAKEOVER_STARTERS: { id: string; label: string; prompt: string; stage?: St
   { id: "health-check", label: "Health Check", prompt: "Health Check", stage: "health" },
 ];
 /** Demo permission toggles — Full data access off by default blocks DAX query / Trace avenues. */
-const runePermissions = {
+const runePermissions: RunePermissions = {
   readOnly: true,
   autoApprove: false,
   fullDataAccess: false,
@@ -500,6 +508,20 @@ function syncPermissionControls() {
     const label = $(id)?.closest(".dock-menu-item");
     if (label) label.setAttribute("aria-checked", on ? "true" : "false");
   }
+  const applyBtn = $("code-apply") as HTMLButtonElement | null;
+  if (applyBtn) {
+    applyBtn.disabled = runePermissions.readOnly;
+    applyBtn.title = runePermissions.readOnly
+      ? demoWriteBlockedMessage("Apply")
+      : "Apply formula";
+  }
+  const relApply = $("model-rel-apply") as HTMLButtonElement | null;
+  if (relApply) {
+    relApply.disabled = runePermissions.readOnly;
+    relApply.title = runePermissions.readOnly
+      ? demoWriteBlockedMessage("apply relationships")
+      : "Apply relationship";
+  }
   renderCurrentResult();
 }
 
@@ -507,12 +529,22 @@ function getRunePermissions() {
   return { ...runePermissions };
 }
 
-function setRunePermissions(partial: Partial<typeof runePermissions>) {
-  if (typeof partial.readOnly === "boolean") runePermissions.readOnly = partial.readOnly;
-  if (typeof partial.autoApprove === "boolean") runePermissions.autoApprove = partial.autoApprove;
-  if (typeof partial.fullDataAccess === "boolean") runePermissions.fullDataAccess = partial.fullDataAccess;
+function setRunePermissions(partial: Partial<RunePermissions>) {
+  const next = applyPermissionPatch(runePermissions, partial);
+  runePermissions.readOnly = next.readOnly;
+  runePermissions.autoApprove = next.autoApprove;
+  runePermissions.fullDataAccess = next.fullDataAccess;
   syncPermissionControls();
   return getRunePermissions();
+}
+
+/** Gate demo Apply / schema / history-recording paths when Read only is on. */
+function assertDemoWrite(action: string, opts?: { chat?: boolean }): boolean {
+  if (demoWritesAllowed(runePermissions)) return true;
+  const msg = demoWriteBlockedMessage(action);
+  setStatus(msg);
+  if (opts?.chat !== false) appendBubble("assistant", msg + ".");
+  return false;
 }
 
 function minimizeDock() {
@@ -1793,6 +1825,7 @@ function showRelationshipPropose(draft: ModelRelDraft) {
 
 function applyRelationshipDraft() {
   if (!modelRelDraft) return;
+  if (!assertDemoWrite("apply relationships")) return;
   const draft = modelRelDraft;
   const title = fieldRefLabel(draft.from) + " → " + fieldRefLabel(draft.to);
   // Demo stub: no schema mutation yet — keep the proposal visible as a toast-style status.
@@ -2674,6 +2707,18 @@ function syncConnectionChrome() {
   if (light) {
     light.title = project ? "Connected · " + project.name : "No connected file";
   }
+  syncModelFileBanner();
+}
+
+/** Contoso diagram is the only offline fixture — label Throwaway sessions honestly. */
+function syncModelFileBanner() {
+  const banner = $("model-file-banner");
+  if (!banner) return;
+  const throwaway = selectedProjectId === "throwaway-model";
+  banner.hidden = !throwaway;
+  banner.textContent = throwaway
+    ? "Contoso demo diagram — Throwaway Model has no live Desktop inventory here. Schema shown is Contoso Sales."
+    : "";
 }
 
 /** Full AI/session reset when the connected file changes. */
@@ -2723,10 +2768,12 @@ function refreshCodeForConnectedFile() {
   renderCodeCalcs();
   if (openCodeCalcId) openCodeCalc(openCodeCalcId);
   else {
+    codeHistObjectKey = historyObjectKeyForOpenCalc();
     updateCodeCalcTitle("New calculation");
     updateCodeCalcKind(null);
     renderCalcContext(null);
     renderInspectDocs(null);
+    renderCodeInspectHistory();
     updateCodeResultStubs(null);
     setCodeDraftValue("", true);
   }
@@ -3028,6 +3075,10 @@ function persistSavedSnippets(items: SavedSnippet[]) {
 function runFormulaTool(tool: FormulaToolId) {
   const formula = getCodeDraft();
   setFormulaToolActive(tool);
+
+  if (formulaToolWrites(tool) && !assertDemoWrite("use this toolbelt action")) {
+    return;
+  }
 
   if (tool === "remove-comments") {
     const next = stripDaxComments(formula);
@@ -3595,8 +3646,7 @@ let lastFormulaTouchSource: "manual" | "ai" | "local" = "manual";
 
 function historyObjectKeyForOpenCalc(): string {
   const calc = activeCodeCalcs().find((c) => c.id === openCodeCalcId);
-  if (!calc) return "measure:draft";
-  return (calc.kind === "column" ? "column:" : "measure:") + calc.id;
+  return historyObjectKeyForCalc(calc || null);
 }
 
 function openCalcTitle(): string {
@@ -3854,7 +3904,9 @@ function renderCodeInspectHistory() {
   if (lead) {
     const seedNote = isShowingHistorySeed() ? " · Contoso seed" : " · live ledger";
     lead.textContent =
-      "Sales Amount · versions preview · open a revision in the History stage" + seedNote;
+      openCalcTitle() +
+      " · versions preview · open a revision in the History stage" +
+      seedNote;
   }
   list.innerHTML = versions
     .map((v) => {
@@ -4346,12 +4398,14 @@ function openCodeCalc(id: string) {
   pendingNewCalcMeta = {};
   newCalcAwait = "ready";
   openCodeCalcId = id;
+  codeHistObjectKey = historyObjectKeyForOpenCalc();
   setCodeDraftValue(calc.formula, true);
   captureCompareBaseline(calc.formula);
   updateCodeCalcTitle(calcDisplayName(calc));
   updateCodeCalcKind(calc.kind);
   renderCalcContext(calc);
   renderInspectDocs(calc);
+  renderCodeInspectHistory();
   draft.focus();
   draft.setSelectionRange(draft.value.length, draft.value.length);
   markOpenCalcRow(id);
@@ -4380,11 +4434,13 @@ function startNewCalc() {
   pendingNewCalcMeta = {};
   newCalcAwait = "kind";
   openCodeCalcId = null;
+  codeHistObjectKey = historyObjectKeyForOpenCalc();
   markOpenCalcRow(null);
   updateCodeCalcTitle("New calculation");
   updateCodeCalcKind(null);
   renderCalcContext(null);
   renderInspectDocs(null);
+  renderCodeInspectHistory();
   setCodeDraftValue("New Measure =\n", true);
   updateCodeResultStubs(null);
   appendBubble(
@@ -4397,6 +4453,7 @@ function startNewCalc() {
 function applyCodeCalc(): boolean {
   const draft = $("code-draft") as HTMLTextAreaElement | null;
   if (!draft) return false;
+  if (!assertDemoWrite("Apply")) return false;
   const formula = draft.value;
 
   if (draftingNewCalc || !openCodeCalcId) {
@@ -4752,6 +4809,7 @@ function wireStandardsEditor() {
     const section = standardsSection;
     const text = editor.value;
     standardsDrafts[section] = text;
+    if (!assertDemoWrite("save standards history", { chat: false })) return;
     recordHistoryChange({
       objectKey: "standards:" + section,
       title: STANDARDS_SECTION_LABELS[section] || section,
@@ -4794,18 +4852,23 @@ function wireChrome() {
     toggleDockMenu("skills-menu", "rune-skills");
   });
   $("perm-read-only")?.addEventListener("change", (e) => {
-    runePermissions.readOnly = !!(e.target as HTMLInputElement).checked;
-    syncPermissionControls();
-    setStatus(runePermissions.readOnly ? "Read only on" : "Read only off");
+    setRunePermissions({ readOnly: !!(e.target as HTMLInputElement).checked });
+    setStatus(
+      runePermissions.readOnly
+        ? "Read only on — Apply and demo writes blocked"
+        : "Read only off — Apply and demo writes allowed",
+    );
   });
   $("perm-auto-approve")?.addEventListener("change", (e) => {
-    runePermissions.autoApprove = !!(e.target as HTMLInputElement).checked;
-    syncPermissionControls();
-    setStatus(runePermissions.autoApprove ? "Auto approve on" : "Auto approve off");
+    setRunePermissions({ autoApprove: !!(e.target as HTMLInputElement).checked });
+    setStatus(
+      runePermissions.autoApprove
+        ? "Auto approve on — Read only turned off"
+        : "Auto approve off",
+    );
   });
   $("perm-full-data")?.addEventListener("change", (e) => {
-    runePermissions.fullDataAccess = !!(e.target as HTMLInputElement).checked;
-    syncPermissionControls();
+    setRunePermissions({ fullDataAccess: !!(e.target as HTMLInputElement).checked });
     setStatus(
       runePermissions.fullDataAccess
         ? "Full data access on — DAX query / Trace avenues allowed (demo)"
