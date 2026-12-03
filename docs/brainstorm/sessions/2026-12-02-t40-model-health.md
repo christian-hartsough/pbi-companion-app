@@ -15,8 +15,10 @@
 ## Visual pass (2026-12-03)
 
 Aligned Health panel to `media/health-instrument-panel-ref.jpg` inside existing workbench chrome:
-- Circular score gauge; category card row; Health Trend; Who acts; plan CTA into chat dock
-- Removed fixed Recommended Actions block → **Generate maintenance plan** / **Review plan** chat starters (no AI on Health entry)
+- Circular score gauge; category card row; Health Trend; Who acts
+- Removed fixed Recommended Actions + later removed bottom-right plan card → Trend/Who acts expand
+- **Generate maintenance plan** is a Health-only **Suggestions for you** chip (click to send; no AI on Health entry)
+- Export Report restyled to pill (download icon + label + divider + chevron) per `media/health-export-report-btn-ref.jpg`
 - **DAX Safety** shown as diagnostic-only sixth card; five-category weighted score unchanged
 - Model size stays **Not available** under metadata-only Contoso (no fake MB)
 - No third-column Action Dock (uses left Rune chat)
