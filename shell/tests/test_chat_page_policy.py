@@ -79,8 +79,10 @@ def test_workbench_names_rune_and_stages():
     order = ["standards", "model", "code", "history", "canvas", "health"]
     positions = [html.index(f'data-stage="{s}"') for s in order]
     assert positions == sorted(positions)
-    assert "MeasureKiller" in html or "hygiene" in html.lower()
+    assert 'id="health-model"' in html and "Model Health" in html
+    assert 'data-health-tab="model"' in html
     assert 'id="health-efficiency"' in html and "Rune Efficiency" in html
+    assert 'data-health-tab="hygiene"' not in html
     assert 'id="session-cost"' in html and 'id="setting-show-usage"' in html
     assert 'id="model-diagram"' in html and 'id="model-layout"' in html
     assert 'id="model-fit"' in html and 'id="model-minimap"' in html

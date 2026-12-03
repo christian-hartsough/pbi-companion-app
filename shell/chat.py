@@ -206,12 +206,31 @@ def page_functions(app: ChatApp) -> list[Callable[..., Any]]:
         except Exception:
             return {"ok": False, "recorded": False}
 
+    def model_health_dashboard() -> dict[str, Any]:
+        """Health → Model Health payload (local metadata audit; never an AI request)."""
+        try:
+            return session.model_health.dashboard()
+        except Exception:
+            return {
+                "title": "Model Health",
+                "empty": True,
+                "empty_message": "Model health is unavailable right now.",
+            }
+
+    def model_health_export(report_type: str = "executive", fmt: str = "markdown") -> dict[str, Any]:
+        """Local Markdown/JSON export from the completed Model Health audit snapshot."""
+        try:
+            return session.model_health.export(str(report_type), str(fmt))
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)[:200]}
+
     return [
         ready, ping, send, respond, undo, history_load, history_save,
         canvas_load, canvas_save, image_generation_capabilities,
         mark, finish,
         efficiency_dashboard, session_usage_summary, message_usage,
         efficiency_settings, record_tool_invocation,
+        model_health_dashboard, model_health_export,
     ]
 
 

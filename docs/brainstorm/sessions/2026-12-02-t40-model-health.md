@@ -1,0 +1,27 @@
+# Session: T-40 Model Health dashboard
+
+**Date:** 2026-12-02 (America/New_York)  
+**Scope:** Contoso-demo Model Health instrument panel on Health stage (spec Rev 2).
+
+## Done
+
+- Core `companion/health/`: `AuditSnapshot` contracts, score/coverage helpers, Contoso fixture (70/80/90/95/85 → 82.5 → display 83), recommendations, Markdown/JSON exports, `ModelHealthService`
+- Session + shell expose: `model_health_dashboard`, `model_health_export` (local only; never an AI request)
+- Workbench: Hygiene stub → **Model Health** tab (default Health landing); AI Efficiency sibling preserved
+- UI: headline score + callouts, five categories with Ask Rune → chat dock, recommended actions, compact history, Report Center, freshness line, methodology panel
+- Design: Arcane `--rune-*` tokens + frontend-design skill (instrument panel, not a second IDE); matches Efficiency KPI / History glanceable patterns
+- Offline Contoso seed when the pywebview bridge is absent (History-style)
+
+## Deferred (Phase 1 follow-up)
+
+| Deferred | Notes |
+|---|---|
+| Live capability-aware audit orchestration | Demo-fed `AuditSnapshot` contract is ready |
+| Automatic refresh after committed changes | Spec §2 steps 6–7 |
+| PDF / CSV report formats | Markdown + JSON wired now |
+| Scheduling / email | Out of scope per spec |
+| Folding AI cost into health score | Explicitly never |
+
+## Checks
+
+See PR for validators / pytest / interface build results.

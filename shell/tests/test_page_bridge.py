@@ -31,6 +31,7 @@ CHAT_EXPOSE = {
     "mark", "finish",
     "efficiency_dashboard", "session_usage_summary", "message_usage",
     "efficiency_settings", "record_tool_invocation",
+    "model_health_dashboard", "model_health_export",
 }
 
 

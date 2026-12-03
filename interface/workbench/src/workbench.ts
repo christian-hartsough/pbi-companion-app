@@ -34,6 +34,12 @@ import {
   wireCanvasStage,
 } from "./canvas-stage";
 import { validateDesignSpec, type DesignSpec, type DesignVersion } from "./design-spec";
+import {
+  refreshModelHealthDashboard,
+  setModelHealthAskRuneHandler,
+  wireModelHealthExports,
+  type HealthTabId,
+} from "./model-health";
 
 type StageId = "standards" | "model" | "code" | "history" | "canvas" | "health";
 type PoseId = "idle" | "casting" | "celebrating" | "busy";
@@ -869,7 +875,7 @@ function updateSessionCostLabel(payload?: { label?: string; empty?: boolean; emp
   node.textContent = payload.label || "Session: —";
 }
 
-function selectHealthTab(tab: "hygiene" | "efficiency") {
+function selectHealthTab(tab: HealthTabId) {
   document.querySelectorAll<HTMLButtonElement>("[data-health-tab]").forEach((btn) => {
     const id = btn.getAttribute("data-health-tab");
     btn.setAttribute("aria-selected", id === tab ? "true" : "false");
@@ -879,6 +885,7 @@ function selectHealthTab(tab: "hygiene" | "efficiency") {
     panel.hidden = id !== tab;
   });
   if (tab === "efficiency") refreshEfficiencyDashboard();
+  if (tab === "model") refreshModelHealthDashboard(apiCall);
 }
 
 function fmtTok(value: unknown): string {
@@ -1260,7 +1267,7 @@ function offlineStarterReply(text: string): string | null {
     return "Opening Model — search tables, click a relationship for the details strip, and tell me what looks cursed.";
   }
   if (q === "health check") {
-    return "Opening Health → AI Efficiency. Usage appears after AI requests; local toolbelt actions show as no-AI-cost when verified.";
+    return "Opening Health → Model Health. Contoso’s local audit is already loaded — pick a category and Ask Rune when you want help. AI Efficiency stays on the sibling tab.";
   }
   return null;
 }
@@ -3301,9 +3308,9 @@ function reservedNewCalcChatPrompts(): string[] {
   for (const p of CODE_AI_ACTION_PROMPTS) out.push(p);
   // Live chips on the page cover HTML drift and dynamically rendered cards.
   for (const el of document.querySelectorAll(
-    "[data-suggestion], [data-ai-action], [data-chat-action]",
+    "[data-suggestion], [data-ai-action], [data-chat-action], [data-ask-rune]",
   )) {
-    for (const attr of ["data-suggestion", "data-ai-action", "data-chat-action"] as const) {
+    for (const attr of ["data-suggestion", "data-ai-action", "data-chat-action", "data-ask-rune"] as const) {
       const value = el.getAttribute(attr);
       if (value && value.trim()) out.push(value.trim());
     }
@@ -4814,17 +4821,25 @@ function wireChrome() {
   document.querySelectorAll<HTMLButtonElement>("[data-health-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const tab = btn.getAttribute("data-health-tab");
-      if (tab === "hygiene" || tab === "efficiency") selectHealthTab(tab);
+      if (tab === "model" || tab === "efficiency") selectHealthTab(tab);
     });
   });
+  setModelHealthAskRuneHandler((prompt) => {
+    // User click authorizes the assist — never auto-prompt on Health entry.
+    if (takeover) exitTakeover();
+    sendChatMessage(prompt);
+  });
+  wireModelHealthExports(apiCall);
   document.addEventListener("rune:tool-invocation", ((e: CustomEvent) => {
     if (e.detail && typeof e.detail === "object") ingestToolInvocation(e.detail as Record<string, unknown>);
   }) as EventListener);
   document.addEventListener("rune:stage", ((e: CustomEvent) => {
-    if (e.detail && e.detail.stage === "health") selectHealthTab("efficiency");
+    if (!e.detail || e.detail.stage !== "health") return;
+    const tab = e.detail.tab === "efficiency" ? "efficiency" : "model";
+    selectHealthTab(tab);
   }) as EventListener);
-  // Default Health landing is AI Efficiency for Phase 1.
-  selectHealthTab("efficiency");
+  // Default Health landing is Model Health (maintenance instrument panel).
+  selectHealthTab("model");
   apiCall<any>("efficiency_settings").then((prefs) => {
     if (!prefs) return;
     efficiencyPrefs.showUsageDetails = prefs.show_usage_details !== false;
