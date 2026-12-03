@@ -35,6 +35,7 @@ from .efficiency import EfficiencyService
 from .governance import AuditLog, Governance, undo as apply_undo
 from .governance.checkpoint import mcp_result_failed, measure_dicts_from_get_reply
 from .governance.undo import SnapshotReader
+from .health import ModelHealthService
 
 
 class Outbox:
@@ -96,6 +97,7 @@ class Session:
                  session_id: str | None = None, mcp: Any = None,
                  redaction: str = "metadata", connection_holder: Any = None,
                  efficiency: EfficiencyService | None = None,
+                 model_health: ModelHealthService | None = None,
                  llm_provider: str | None = None, llm_model: str | None = None) -> None:
         self.agent = agent
         self.gov = gov
@@ -148,6 +150,12 @@ class Session:
             data_root=root,
             provider=llm_provider,
             model=llm_model,
+        )
+        # Model Health: local Contoso/demo audit snapshot (never triggers an AI request).
+        self.model_health = model_health or ModelHealthService(
+            session_id=self.session_id,
+            project_id=file_key or "contoso-sales",
+            demo_mode=True,
         )
 
     # Lifetime ---------------------------------------------------------------------------------------------------
