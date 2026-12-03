@@ -232,6 +232,20 @@ def test_workbench_names_rune_and_stages():
     assert "recordHistoryChange" in ts and "loadHistoryForFile" in ts
     assert "history_load" in ts or "installHistoryPersistBridge" in ts
     assert "undoViaBridge" in ts
+    assert 'id="stage-canvas"' in html and 'class="stage stage-canvas"' in html
+    assert 'data-canvas-tab="blockout"' in html and 'data-canvas-tab="mockup"' in html
+    assert 'data-canvas-tab="blueprint"' in html
+    assert 'data-canvas-dock-tab="layout"' in html and 'data-canvas-dock-tab="elements"' in html
+    assert 'data-canvas-dock-tab="style"' in html and 'data-canvas-dock-tab="context"' in html
+    assert "Concept mockup · illustrative data" in html
+    assert 'data-canvas-phases="blockout"' in html  # Undo/Redo layout-only
+    assert 'data-canvas-phases="mockup"' in html  # Generate on Mockup
+    assert 'data-canvas-phases="blueprint"' in html  # Lock & approve / Export
+    assert "wireCanvasStage" in ts and "installCanvasPersistBridge" in ts
+    assert "canvas_load" in ts and "image_generation_capabilities" in ts
+    canvas_ts = (WORKBENCH_SRC / "src" / "canvas-stage.ts").read_text(encoding="utf-8")
+    assert "applyPhaseToolbar" in canvas_ts
+    assert ".stage-canvas" in css and ".canvas-blockout-stage" in css
     ledger_ts = (REPO / "interface" / "workbench" / "src" / "history-ledger.ts").read_text(
         encoding="utf-8"
     )

@@ -26,7 +26,9 @@ from shell.reporter import Reporter
 WRITE = {"operation": "create", "name": "Probe"}
 
 CHAT_EXPOSE = {
-    "ready", "ping", "send", "respond", "undo", "history_load", "history_save", "mark", "finish",
+    "ready", "ping", "send", "respond", "undo", "history_load", "history_save",
+    "canvas_load", "canvas_save", "image_generation_capabilities",
+    "mark", "finish",
     "efficiency_dashboard", "session_usage_summary", "message_usage",
     "efficiency_settings", "record_tool_invocation",
 }
@@ -148,6 +150,46 @@ def test_shell_history_load_save_round_trip(tmp_path: Path):
         loaded = functions["history_load"]("contoso-sales")
         assert loaded["empty"] is False and loaded["changes"][0]["id"] == "chg-live-1"
         other = functions["history_load"]("other-file")
+        assert other["empty"] is True
+    finally:
+        session.close()
+
+
+def test_shell_canvas_load_save_round_trip(tmp_path: Path):
+    from companion.governance.canvas_store import compile_prompt, default_design_spec
+
+    opts = parse_args(["--demo", "--data-root", str(tmp_path / "appdata"), "--file-key", "contoso-demo",
+                       "--words", "5", "--rate", "1000"])
+    session = build_session(opts)
+    app = ChatApp(session, Reporter(None))
+    try:
+        functions = {f.__name__: f for f in page_functions(app)}
+        empty = functions["canvas_load"]("contoso-sales")
+        assert empty["ok"] is True and empty["empty"] is True and empty["spec"] is None
+        assert "canvas/contoso-sales/design.json" in empty["path"].replace("\\", "/")
+        assert empty["image_generation"]["available"] is False
+
+        caps = functions["image_generation_capabilities"]()
+        reason = str(caps["reason"]).lower()
+        assert caps["available"] is False
+        assert "provider" in reason or "endpoint" in reason
+
+        spec = default_design_spec()
+        saved = functions["canvas_save"]("contoso-sales", {
+            "spec": spec,
+            "versions": [{
+                "id": "v1",
+                "status": "failed",
+                "fingerprint": "abc",
+                "prompt": compile_prompt(spec),
+                "error": caps["reason"],
+            }],
+        })
+        assert saved["ok"] is True
+        loaded = functions["canvas_load"]("contoso-sales")
+        assert loaded["empty"] is False and loaded["spec"]["design_id"] == "design-001"
+        assert loaded["versions"][0]["id"] == "v1"
+        other = functions["canvas_load"]("other-file")
         assert other["empty"] is True
     finally:
         session.close()
