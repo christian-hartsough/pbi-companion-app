@@ -15,13 +15,21 @@
 ## Visual pass (2026-12-03)
 
 Aligned Health panel to `media/health-instrument-panel-ref.jpg` inside existing workbench chrome:
-- Circular score gauge; category card row; Health Trend; Who acts
-- Removed fixed Recommended Actions + later removed bottom-right plan card → Trend/Who acts expand
+- Circular score gauge; category card row; Health Trend; Findings panel
+- Removed fixed Recommended Actions + later removed bottom-right plan card → Trend/Findings expand
 - **Generate maintenance plan** is a Health-only **Suggestions for you** chip (click to send; no AI on Health entry)
 - Export Report restyled to pill (download icon + label + divider + chevron) per `media/health-export-report-btn-ref.jpg`
 - **DAX Safety** shown as diagnostic-only sixth card; five-category weighted score unchanged
 - Model size stays **Not available** under metadata-only Contoso (no fake MB)
 - No third-column Action Dock (uses left Rune chat)
+
+## Findings panel (2026-12-03 follow-up)
+
+Replaced split **Who acts** lists with **Findings, sorted by who acts** (exactly two segments):
+- **Rune can fix N** — safe-batch rows with count / title+rule / reason / examples / **Include in pass** (local selection only)
+- **Needs your review M** — denser Contoso rows with per-row CTAs (**Draft descriptions**, **Propose parameters**, **Show rewrite**, **Plan renames**) that focus chat; no auto AI
+- Helper line under the toggle explains the active bucket
+- Health Trend stays beside Findings; screenshots refreshed under Project store `media/`
 
 ## Deferred (Phase 1 follow-up)
 

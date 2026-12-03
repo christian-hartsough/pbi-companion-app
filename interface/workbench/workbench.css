@@ -4162,19 +4162,19 @@ html[data-theme="light"] .mh-export-popover .primary {
   gap: 12px;
 }
 .mh-trend,
-.mh-who {
+.mh-findings {
   border: 1px solid var(--rune-hairline);
   border-radius: var(--rune-radius);
   background: var(--rune-panel);
   padding: 14px;
 }
 .mh-trend-head,
-.mh-who h3 {
+.mh-findings h3 {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   font-size: 14px;
 }
 .mh-trend-delta {
@@ -4199,54 +4199,125 @@ html[data-theme="light"] .mh-export-popover .primary {
   font-size: 9px;
   text-anchor: middle;
 }
-.mh-who-grid {
+.mh-findings-seg {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 0;
+  border: 1px solid var(--rune-hairline-strong);
+  border-radius: var(--rune-radius);
+  overflow: hidden;
+  background: var(--rune-panel-elevated);
 }
-.mh-who-col h4 {
+.mh-findings-tab {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rune-ink);
+  background: transparent;
+  cursor: pointer;
+  text-align: center;
+}
+.mh-findings-tab + .mh-findings-tab {
+  border-left: 1px solid var(--rune-hairline-strong);
+}
+.mh-findings-tab.is-active {
+  background: var(--rune-steel);
+  color: var(--rune-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rune-ink) 18%, transparent);
+}
+html[data-theme="light"] .mh-findings-tab.is-active {
+  background: var(--rune-ink);
+  color: var(--rune-on-accent);
+}
+.mh-findings-tab:not(.is-active):hover {
+  background: var(--rune-accent-soft);
+}
+.mh-findings-count {
+  font-weight: 700;
+  margin-left: 2px;
+}
+.mh-findings-helper {
+  margin: 10px 0 4px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.mh-findings-list {
+  display: flex;
+  flex-direction: column;
+}
+.mh-finding-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rune-hairline);
+}
+.mh-finding-row:last-child { border-bottom: 0; padding-bottom: 2px; }
+.mh-finding-count {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+  padding-top: 1px;
+}
+.mh-finding-count--safe { color: var(--rune-success); }
+.mh-finding-count--review { color: var(--rune-warning-ink); }
+.mh-finding-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 1px;
+}
+.mh-finding-title-row strong {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--rune-ink);
+}
+.mh-finding-rule {
+  font-size: 11px;
+  color: var(--rune-ink-muted);
+  font-family: var(--rune-mono);
+}
+.mh-finding-reason {
   margin: 0 0 2px;
   font-size: 12px;
+  line-height: 1.35;
+  color: var(--rune-ink-muted);
 }
-.mh-who-col > .muted {
-  margin: 0 0 8px;
+.mh-finding-examples {
+  margin: 0 0 6px;
   font-size: 11px;
+  line-height: 1.35;
+  color: var(--rune-ink-muted);
+  font-family: var(--rune-mono);
 }
-.mh-who-col ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 8px;
-}
-.mh-who-col li {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  font-size: 12px;
-}
-.mh-who-col li strong { display: block; font-size: 12px; }
-.mh-who-col li .muted { display: block; font-size: 11px; }
-.mh-check {
-  color: var(--rune-success);
-  font-weight: 700;
-  line-height: 1.2;
-}
-.mh-box {
-  color: var(--rune-warning-ink);
-  line-height: 1.2;
-}
-.mh-who-col--rune {
-  padding: 8px;
+.mh-finding-cta,
+.mh-include {
+  appearance: none;
+  border: 1px solid var(--rune-hairline-strong);
   border-radius: var(--rune-radius-sm);
-  background: color-mix(in srgb, var(--rune-success) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--rune-success) 22%, transparent);
+  background: transparent;
+  color: var(--rune-ink);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 9px;
+  cursor: pointer;
 }
-.mh-who-col--you {
-  padding: 8px;
-  border-radius: var(--rune-radius-sm);
-  background: var(--rune-warning-bg);
-  border: 1px solid var(--rune-warning-border);
+.mh-finding-cta:hover,
+.mh-include:hover {
+  background: var(--rune-accent-soft);
+  border-color: color-mix(in srgb, var(--rune-accent) 35%, var(--rune-hairline-strong));
+}
+.mh-include.is-included {
+  background: color-mix(in srgb, var(--rune-success) 12%, transparent);
+  border-color: color-mix(in srgb, var(--rune-success) 40%, var(--rune-hairline-strong));
+  color: var(--rune-ink);
 }
 @media (max-width: 1100px) {
   .mh-cat-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -4257,7 +4328,6 @@ html[data-theme="light"] .mh-export-popover .primary {
   .mh-header-meta { width: 100%; justify-content: space-between; }
   .mh-top { grid-template-columns: 1fr; }
   .mh-cat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mh-who-grid { grid-template-columns: 1fr; }
   .mh-method ul { columns: 1; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -7,12 +7,12 @@
 
 export type HealthTabId = "model" | "efficiency";
 
-/** Chat suggestion chip label + prompt (Suggestions for you / Health starters). */
+/** Chat suggestion chip label + prompt (Suggestions for you / Health starters).
+ * Keep the prompt text identical to `CHAT_SUGGESTION_PROMPTS` / HTML `data-suggestion`
+ * (shell policy requires the full sentence as a literal in workbench.ts). */
 export const MAINTENANCE_PLAN_LABEL = "Generate maintenance plan";
 export const MAINTENANCE_PLAN_PROMPT =
-  "Generate a maintenance plan for this Contoso model from the current Model Health audit. " +
-  "Separate safe Rune-can-act fixes from items that need my decision. " +
-  "Preview every write and wait for approval — do not delete or rename anything automatically.";
+  "Generate a maintenance plan for this Contoso model from the current Model Health audit. Separate safe Rune-can-act fixes from items that need my decision. Preview every write and wait for approval — do not delete or rename anything automatically.";
 
 export type ModelHealthDashboard = {
   title?: string;
@@ -34,6 +34,8 @@ export type ModelHealthDashboard = {
   known_exclusions?: string[];
   inventory?: Inventory;
   trend?: TrendPoint[];
+  findings?: FindingsByActor;
+  /** @deprecated Prefer `findings`; kept for older bridge payloads. */
   who_acts?: WhoActs;
   clean_pass?: CleanPass;
   diagnostics?: DiagnosticCard[];
@@ -78,6 +80,30 @@ type WhoActs = {
   needs_decision?: { title: string; detail?: string }[];
 };
 
+type FindingRow = {
+  id: string;
+  count: number;
+  title: string;
+  rule_id: string;
+  reason: string;
+  examples: string[];
+  /** Safe-batch toggle (Rune can fix). Ignored when `cta_prompt` is set. */
+  include_default?: boolean;
+  /** Per-row CTA label — e.g. Include in pass / Draft descriptions. */
+  cta_label?: string;
+  /** When set, CTA focuses chat with this prompt (no auto AI). */
+  cta_prompt?: string;
+};
+
+type FindingsByActor = {
+  rune_can_fix: FindingRow[];
+  needs_review: FindingRow[];
+  helpers?: {
+    rune_can_fix?: string;
+    needs_review?: string;
+  };
+};
+
 type CleanPass = {
   title?: string;
   edits?: number;
@@ -85,6 +111,8 @@ type CleanPass = {
   summary?: string;
   items?: string[];
 };
+
+type FindingsSegment = "rune_can_fix" | "needs_review";
 
 type DiagnosticCard = {
   id: string;
@@ -219,6 +247,9 @@ const DEFAULT_FINDINGS: Record<string, string> = {
 
 let lastDashboard: ModelHealthDashboard | null = null;
 let askRuneHandler: ((prompt: string) => void) | null = null;
+let findingsSegment: FindingsSegment = "rune_can_fix";
+/** Local Include-in-pass selection — never auto-invokes the model. */
+let includeSelection: Set<string> | null = null;
 
 /** Contoso offline seed — mirrors core fixture display when the shell bridge is absent. */
 export const OFFLINE_CONTOSO_DASHBOARD: ModelHealthDashboard = {
@@ -247,16 +278,104 @@ export const OFFLINE_CONTOSO_DASHBOARD: ModelHealthDashboard = {
     { label: "S4", score: 80 },
     { label: "S5", score: 83 },
   ],
-  who_acts: {
-    rune_can_act: [
-      { title: "Set or fix format strings", detail: "11 measures" },
-      { title: "Hide key and ID columns", detail: "Safe visibility" },
-      { title: "Draft missing descriptions", detail: "Preview for approval" },
+  findings: {
+    helpers: {
+      rune_can_fix: "Non-breaking. Rune applies these as one approved batch with a checkpoint.",
+      needs_review:
+        "Rune drafts the change; you approve each one because meaning or names change.",
+    },
+    rune_can_fix: [
+      {
+        id: "fmt-01",
+        count: 11,
+        title: "Missing format strings",
+        rule_id: "FMT-01",
+        reason: "Visuals show raw decimals; users guess units.",
+        examples: ["[Margin %]", "[AOV]", "[Units Sold]", "+8 more"],
+        include_default: true,
+        cta_label: "Include in pass",
+      },
+      {
+        id: "vis-02",
+        count: 8,
+        title: "Key / ID columns still visible",
+        rule_id: "VIS-02",
+        reason: "Surrogate keys clutter field lists without helping analysts.",
+        examples: ["FactSales[SalesKey]", "DimProduct[ProductKey]", "+6 more"],
+        include_default: true,
+        cta_label: "Include in pass",
+      },
+      {
+        id: "doc-03",
+        count: 9,
+        title: "Missing business descriptions",
+        rule_id: "DOC-03",
+        reason: "Business-facing measures lack persisted descriptions.",
+        examples: ["[Sales Amount]", "[YoY Growth]", "[GM%]", "+6 more"],
+        include_default: true,
+        cta_label: "Include in pass",
+      },
+      {
+        id: "fld-04",
+        count: 6,
+        title: "Measures without display folders",
+        rule_id: "FLD-04",
+        reason: "Eligible measures sit at the root with no folder assignment.",
+        examples: ["[YoY Growth]", "[AOV]", "+4 more"],
+        include_default: true,
+        cta_label: "Include in pass",
+      },
     ],
-    needs_decision: [
-      { title: "Rename tables/columns", detail: "Downstream consumers" },
-      { title: "Delete unused objects", detail: "External use unknown" },
-      { title: "Business-definition decisions", detail: "Glossary judgment" },
+    needs_review: [
+      {
+        id: "doc-01",
+        count: 12,
+        title: "Business measures undocumented",
+        rule_id: "DOC-01",
+        reason: "Used on 5+ visuals each, no description.",
+        examples: ["[Sales Base]", "[Net Margin]", "[Comp Sales]", "+9"],
+        cta_label: "Draft descriptions",
+        cta_prompt:
+          "Draft business descriptions for undocumented Contoso measures flagged by DOC-01 " +
+          "([Sales Base], [Net Margin], [Comp Sales], and related). Use available model evidence, " +
+          "flag assumptions, and show proposed edits for my approval — do not write yet.",
+      },
+      {
+        id: "dax-09",
+        count: 14,
+        title: "Hard-coded values in DAX",
+        rule_id: "DAX-09",
+        reason: "Literal dates and thresholds silently go stale.",
+        examples: ["DATE(2025,1,1) in [YTD Plan]", "0.35 in [Margin Gate]", "+12"],
+        cta_label: "Propose parameters",
+        cta_prompt:
+          "Propose parameters (or measures) to replace hard-coded DAX literals flagged by DAX-09 " +
+          "in Contoso ([YTD Plan], [Margin Gate], and related). Show before/after and wait for approval.",
+      },
+      {
+        id: "perf-03",
+        count: 4,
+        title: "Calc columns better as measures",
+        rule_id: "PERF-03",
+        reason: "Stored per row; only ever aggregated.",
+        examples: ["fact_Sales[Line Margin]", "fact_Sales[Disc Amt]", "+2"],
+        cta_label: "Show rewrite",
+        cta_prompt:
+          "Show a measure rewrite for Contoso calculated columns flagged by PERF-03 " +
+          "(fact_Sales[Line Margin], fact_Sales[Disc Amt], and related). Explain tradeoffs and wait for approval.",
+      },
+      {
+        id: "nam-01",
+        count: 13,
+        title: "Naming drift",
+        rule_id: "NAM-01",
+        reason: "41 downstream references would change.",
+        examples: ["sales_amt", "Kpi Score", "Units LY", "+10"],
+        cta_label: "Plan renames",
+        cta_prompt:
+          "Plan renames for Contoso naming drift flagged by NAM-01 (sales_amt, Kpi Score, Units LY, and related). " +
+          "Check collisions and downstream references; show a safe rename plan for approval.",
+      },
     ],
   },
   clean_pass: {
@@ -445,6 +564,7 @@ function enrichDashboard(dash: ModelHealthDashboard): ModelHealthDashboard {
     subtitle: dash.subtitle || base.subtitle,
     inventory: dash.inventory || base.inventory,
     trend: dash.trend || base.trend,
+    findings: dash.findings || base.findings,
     who_acts: dash.who_acts || base.who_acts,
     clean_pass: dash.clean_pass || base.clean_pass,
     diagnostics: dash.diagnostics || base.diagnostics,
@@ -465,6 +585,77 @@ function enrichDashboard(dash: ModelHealthDashboard): ModelHealthDashboard {
         }
       : base.audit,
   };
+}
+
+function ensureIncludeSelection(findings: FindingsByActor) {
+  if (includeSelection) return;
+  includeSelection = new Set<string>();
+  for (const row of [...findings.rune_can_fix, ...findings.needs_review]) {
+    if (row.include_default) includeSelection.add(row.id);
+  }
+}
+
+function findingsPanelHtml(findings: FindingsByActor, segment: FindingsSegment): string {
+  ensureIncludeSelection(findings);
+  const runeN = findings.rune_can_fix.length;
+  const reviewN = findings.needs_review.length;
+  const rows = segment === "rune_can_fix" ? findings.rune_can_fix : findings.needs_review;
+  const helper =
+    (findings.helpers && findings.helpers[segment]) ||
+    (segment === "rune_can_fix"
+      ? "Non-breaking. Rune applies these as one approved batch with a checkpoint."
+      : "Rune drafts the change; you approve each one because meaning or names change.");
+
+  return `<section class="mh-findings" aria-label="Findings, sorted by who acts">
+    <h3>Findings, sorted by who acts</h3>
+    <div class="mh-findings-seg" role="tablist" aria-label="Findings by actor">
+      <button type="button" role="tab" class="mh-findings-tab${segment === "rune_can_fix" ? " is-active" : ""}"
+        id="mh-findings-tab-rune" data-findings-segment="rune_can_fix"
+        aria-selected="${segment === "rune_can_fix" ? "true" : "false"}"
+        aria-controls="mh-findings-list">
+        Rune can fix <span class="mh-findings-count tabular">${runeN}</span>
+      </button>
+      <button type="button" role="tab" class="mh-findings-tab${segment === "needs_review" ? " is-active" : ""}"
+        id="mh-findings-tab-review" data-findings-segment="needs_review"
+        aria-selected="${segment === "needs_review" ? "true" : "false"}"
+        aria-controls="mh-findings-list">
+        Needs your review <span class="mh-findings-count tabular">${reviewN}</span>
+      </button>
+    </div>
+    <p class="mh-findings-helper muted" id="mh-findings-helper">${esc(helper)}</p>
+    <div class="mh-findings-list" id="mh-findings-list" role="tabpanel" data-segment="${segment}">
+      ${rows.map((row) => findingRowHtml(row, segment)).join("") || `<p class="muted">No findings in this bucket.</p>`}
+    </div>
+  </section>`;
+}
+
+function findingRowHtml(row: FindingRow, segment: FindingsSegment): string {
+  const examples = (row.examples || []).map(esc).join(" · ");
+  const countTone = segment === "needs_review" ? "mh-finding-count--review" : "mh-finding-count--safe";
+  const isAsk = Boolean(row.cta_prompt);
+  const label = row.cta_label || (isAsk ? "Review with Rune" : "Include in pass");
+  let cta: string;
+  if (isAsk) {
+    cta = `<button type="button" class="mh-finding-cta"
+        data-ask-rune="${esc(row.cta_prompt || "")}">${esc(label)}</button>`;
+  } else {
+    const included = includeSelection?.has(row.id) ?? !!row.include_default;
+    cta = `<button type="button" class="mh-finding-cta mh-include${included ? " is-included" : ""}"
+        data-include-finding="${esc(row.id)}"
+        aria-pressed="${included ? "true" : "false"}">${esc(label)}</button>`;
+  }
+  return `<article class="mh-finding-row" data-finding-id="${esc(row.id)}">
+    <div class="mh-finding-count tabular ${countTone}">${esc(row.count)}</div>
+    <div class="mh-finding-body">
+      <div class="mh-finding-title-row">
+        <strong>${esc(row.title)}</strong>
+        <span class="mh-finding-rule">${esc(row.rule_id)}</span>
+      </div>
+      <p class="mh-finding-reason">${esc(row.reason)}</p>
+      ${examples ? `<p class="mh-finding-examples">${examples}</p>` : ""}
+      ${cta}
+    </div>
+  </article>`;
 }
 
 function shortenLabel(label: string, category: string): string {
@@ -571,7 +762,7 @@ export function renderModelHealthDashboard(dash: ModelHealthDashboard | null) {
   const formats = panel.export_formats || [];
   const inv = panel.inventory || {};
   const trend = panel.trend || [];
-  const who = panel.who_acts || {};
+  const findings = panel.findings || OFFLINE_CONTOSO_DASHBOARD.findings!;
   const diagnostics = panel.diagnostics || [];
 
   const inventoryLine = [
@@ -657,29 +848,7 @@ export function renderModelHealthDashboard(dash: ModelHealthDashboard | null) {
       <section class="mh-trend" aria-label="Health trend">
         ${trendSvg(trend)}
       </section>
-      <section class="mh-who" aria-label="Who acts">
-        <h3>Who acts</h3>
-        <div class="mh-who-grid">
-          <div class="mh-who-col mh-who-col--rune">
-            <h4>Rune can act</h4>
-            <p class="muted">Safe, non-breaking maintenance</p>
-            <ul>
-              ${(who.rune_can_act || [])
-                .map((item) => `<li><span class="mh-check" aria-hidden="true">✓</span><div><strong>${esc(item.title)}</strong>${item.detail ? `<span class="muted">${esc(item.detail)}</span>` : ""}</div></li>`)
-                .join("")}
-            </ul>
-          </div>
-          <div class="mh-who-col mh-who-col--you">
-            <h4>Needs your decision</h4>
-            <p class="muted">Higher-risk or business-impacting</p>
-            <ul>
-              ${(who.needs_decision || [])
-                .map((item) => `<li><span class="mh-box" aria-hidden="true">□</span><div><strong>${esc(item.title)}</strong>${item.detail ? `<span class="muted">${esc(item.detail)}</span>` : ""}</div></li>`)
-                .join("")}
-            </ul>
-          </div>
-        </div>
-      </section>
+      ${findingsPanelHtml(findings, findingsSegment)}
     </div>
   `;
 
@@ -709,6 +878,27 @@ function wireDashboardInteractions() {
     btn.addEventListener("click", () => {
       const prompt = btn.getAttribute("data-ask-rune") || "";
       if (prompt && askRuneHandler) askRuneHandler(prompt);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("#health-model [data-findings-segment]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.getAttribute("data-findings-segment") as FindingsSegment | null;
+      if (!next || next === findingsSegment) return;
+      findingsSegment = next;
+      if (lastDashboard) renderModelHealthDashboard(lastDashboard);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("#health-model [data-include-finding]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-include-finding");
+      if (!id || !includeSelection) return;
+      if (includeSelection.has(id)) includeSelection.delete(id);
+      else includeSelection.add(id);
+      const on = includeSelection.has(id);
+      btn.classList.toggle("is-included", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
   });
 }

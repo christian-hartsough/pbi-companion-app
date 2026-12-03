@@ -122,6 +122,14 @@ def test_dashboard_payload_has_ask_rune_prompts_and_no_ai_side_effect():
     assert dash["diagnostics"][0]["scored"] is False
     # DAX Safety must not alter the five-category weighted score.
     assert "dax_safety" not in {c["category"] for c in dash["audit"]["category_metrics"]}
+    # Findings panel: exactly two actor buckets with Contoso fixture rows.
+    assert set(dash["findings"]) >= {"rune_can_fix", "needs_review"}
+    assert len(dash["findings"]["rune_can_fix"]) >= 1
+    assert len(dash["findings"]["needs_review"]) >= 1
+    assert dash["findings"]["rune_can_fix"][0]["rule_id"]
+    assert dash["findings"]["rune_can_fix"][0].get("cta_label") == "Include in pass"
+    assert dash["findings"]["needs_review"][0].get("cta_label")
+    assert dash["findings"]["needs_review"][0].get("cta_prompt")
     # Export stays local.
     exported = svc.export("executive", "markdown")
     assert exported["ok"] is True

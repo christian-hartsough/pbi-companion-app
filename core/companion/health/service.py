@@ -79,16 +79,128 @@ class ModelHealthService:
                     {"label": "S4", "score": 80},
                     {"label": "S5", "score": 83},
                 ],
-                "who_acts": {
-                    "rune_can_act": [
-                        {"title": "Set or fix format strings", "detail": "11 measures"},
-                        {"title": "Hide key and ID columns", "detail": "Safe visibility"},
-                        {"title": "Draft missing descriptions", "detail": "Preview for approval"},
+                "findings": {
+                    "helpers": {
+                        "rune_can_fix": (
+                            "Non-breaking. Rune applies these as one approved batch with a checkpoint."
+                        ),
+                        "needs_review": (
+                            "Rune drafts the change; you approve each one because meaning or names change."
+                        ),
+                    },
+                    "rune_can_fix": [
+                        {
+                            "id": "fmt-01",
+                            "count": 11,
+                            "title": "Missing format strings",
+                            "rule_id": "FMT-01",
+                            "reason": "Visuals show raw decimals; users guess units.",
+                            "examples": ["[Margin %]", "[AOV]", "[Units Sold]", "+8 more"],
+                            "include_default": True,
+                            "cta_label": "Include in pass",
+                        },
+                        {
+                            "id": "vis-02",
+                            "count": 8,
+                            "title": "Key / ID columns still visible",
+                            "rule_id": "VIS-02",
+                            "reason": "Surrogate keys clutter field lists without helping analysts.",
+                            "examples": [
+                                "FactSales[SalesKey]",
+                                "DimProduct[ProductKey]",
+                                "+6 more",
+                            ],
+                            "include_default": True,
+                            "cta_label": "Include in pass",
+                        },
+                        {
+                            "id": "doc-03",
+                            "count": 9,
+                            "title": "Missing business descriptions",
+                            "rule_id": "DOC-03",
+                            "reason": "Business-facing measures lack persisted descriptions.",
+                            "examples": ["[Sales Amount]", "[YoY Growth]", "[GM%]", "+6 more"],
+                            "include_default": True,
+                            "cta_label": "Include in pass",
+                        },
+                        {
+                            "id": "fld-04",
+                            "count": 6,
+                            "title": "Measures without display folders",
+                            "rule_id": "FLD-04",
+                            "reason": "Eligible measures sit at the root with no folder assignment.",
+                            "examples": ["[YoY Growth]", "[AOV]", "+4 more"],
+                            "include_default": True,
+                            "cta_label": "Include in pass",
+                        },
                     ],
-                    "needs_decision": [
-                        {"title": "Rename tables/columns", "detail": "Downstream consumers"},
-                        {"title": "Delete unused objects", "detail": "External use unknown"},
-                        {"title": "Business-definition decisions", "detail": "Glossary judgment"},
+                    "needs_review": [
+                        {
+                            "id": "doc-01",
+                            "count": 12,
+                            "title": "Business measures undocumented",
+                            "rule_id": "DOC-01",
+                            "reason": "Used on 5+ visuals each, no description.",
+                            "examples": ["[Sales Base]", "[Net Margin]", "[Comp Sales]", "+9"],
+                            "cta_label": "Draft descriptions",
+                            "cta_prompt": (
+                                "Draft business descriptions for undocumented Contoso measures "
+                                "flagged by DOC-01 ([Sales Base], [Net Margin], [Comp Sales], and related). "
+                                "Use available model evidence, flag assumptions, and show proposed edits "
+                                "for my approval — do not write yet."
+                            ),
+                        },
+                        {
+                            "id": "dax-09",
+                            "count": 14,
+                            "title": "Hard-coded values in DAX",
+                            "rule_id": "DAX-09",
+                            "reason": "Literal dates and thresholds silently go stale.",
+                            "examples": [
+                                "DATE(2025,1,1) in [YTD Plan]",
+                                "0.35 in [Margin Gate]",
+                                "+12",
+                            ],
+                            "cta_label": "Propose parameters",
+                            "cta_prompt": (
+                                "Propose parameters (or measures) to replace hard-coded DAX literals "
+                                "flagged by DAX-09 in Contoso ([YTD Plan], [Margin Gate], and related). "
+                                "Show before/after and wait for approval."
+                            ),
+                        },
+                        {
+                            "id": "perf-03",
+                            "count": 4,
+                            "title": "Calc columns better as measures",
+                            "rule_id": "PERF-03",
+                            "reason": "Stored per row; only ever aggregated.",
+                            "examples": [
+                                "fact_Sales[Line Margin]",
+                                "fact_Sales[Disc Amt]",
+                                "+2",
+                            ],
+                            "cta_label": "Show rewrite",
+                            "cta_prompt": (
+                                "Show a measure rewrite for Contoso calculated columns flagged by PERF-03 "
+                                "(fact_Sales[Line Margin], fact_Sales[Disc Amt], and related). "
+                                "Explain tradeoffs and wait for approval."
+                            ),
+                        },
+                        {
+                            "id": "nam-01",
+                            "count": 13,
+                            "title": "Naming drift",
+                            "rule_id": "NAM-01",
+                            "reason": "41 downstream references would change.",
+                            "examples": ["sales_amt", "Kpi Score", "Units LY", "+10"],
+                            "cta_label": "Plan renames",
+                            "cta_prompt": (
+                                "Plan renames for Contoso naming drift flagged by NAM-01 "
+                                "(sales_amt, Kpi Score, Units LY, and related). "
+                                "Check collisions and downstream references; show a safe rename plan "
+                                "for approval."
+                            ),
+                        },
                     ],
                 },
                 "clean_pass": {

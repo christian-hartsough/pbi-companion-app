@@ -647,9 +647,10 @@ const CHAT_ACTION_CARDS: { label: string; prompt: string; icon: string }[] = [
   },
 ];
 
-/** Dock suggestion chips — keep in sync with `data-suggestion` in workbench HTML. */
+/** Dock suggestion chips — keep in sync with `data-suggestion` in workbench HTML.
+ * Each value must appear as a **literal substring** of this file (shell policy test). */
 const CHAT_SUGGESTION_PROMPTS = [
-  MAINTENANCE_PLAN_PROMPT,
+  "Generate a maintenance plan for this Contoso model from the current Model Health audit. Separate safe Rune-can-act fixes from items that need my decision. Preview every write and wait for approval — do not delete or rename anything automatically.",
   "Create a % of total sales measure",
   "Explain this Sales Amount measure",
   "Check Standards on the open calc",
