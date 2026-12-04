@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 3, interface MVP (phase 2 exited; minimum Desktop product path confirmed) ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-12-03 (B-13 honesty bugfix)
+- **Last updated:** 2026-12-03 (docs cleanup: fixture 82.5 + History status)
 
 ## How to use this board
 
@@ -81,7 +81,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-11-29 | **T-30:** audit JSONL on disk with metadata redaction, durable snapshots (50 per file), and `Session.undo` (newer-first, drift, file binding). Phase 2 exit: propose → approve → write → undo. 124 offline tests | [core README](core/README.md), decision log row 51 |
 | 2026-11-29 | **T-25:** reconnect policy decided and wired — before every snapshot, undo, and impact read (`ConnectionHolder` in core). Offline tests prove the hooks; live Desktop freshness still Windows | [connection.py](core/companion/powerbi/connection.py), decision log row 54 |
 | 2026-11-29 | **T-30 Bugbot high (B-08–B-11):** per-call before-state, pending/failed/applied write lifecycle, undo reverse/mark/audit contract, protected 50-cap eviction. 136 offline tests | [Session note](docs/brainstorm/sessions/2026-11-29-t30-bugbot-high.md), decision log row 52 |
-| 2026-11-29 | **T-32:** chat shell exposes `undo`; `build_session` wires durable `data_root` / `file_key` and `mcp` for reverse writes. 31 shell offline tests. History UI still phase 4; real MCP binary still Windows-only | [Session note](docs/brainstorm/sessions/2026-11-29-shell-undo-expose.md), decision log row 53 |
+| 2026-11-29 | **T-32:** chat shell exposes `undo`; `build_session` wires durable `data_root` / `file_key` and `mcp` for reverse writes. 31 shell offline tests. History UI was still phase 4 at ship (later T-37/T-38); real MCP binary still Windows-only | [Session note](docs/brainstorm/sessions/2026-11-29-shell-undo-expose.md), decision log row 53 |
 | 2026-11-29 | **T-33:** product chat Session selects Contoso fake or Microsoft's pinned MCP (`--pbi real`); soft Connect-on-start (miss keeps MCP up; send retries; Connect errors refuse cleanly); editor uses the same core launcher. 39 shell / 153 core offline tests. Starting the binary and Desktop proof remain Windows-only | [Session note](docs/brainstorm/sessions/2026-11-29-t33-product-mcp-wiring.md), decision log row 55 |
 | 2026-11-30 | **Windows Desktop product confirmation:** product shell + live Claude + `--pbi real` against throwaway **Throwaway**; Approve Update Fact[Test Value 2]; `Session.undo` restored; drift refuse when Desktop set to 6. Unblocked by [#11](https://github.com/christian-hartsough/pbi-companion-app/pull/11)/[#12](https://github.com/christian-hartsough/pbi-companion-app/pull/12) snapshot Get fixes. Contoso/Throwaway only; no secrets | [Session note](docs/brainstorm/sessions/2026-11-30-windows-desktop-confirmation.md), [catalog](docs/testing/README.md) |
 | 2026-11-30 | **T-27:** public landing README — what it is, status after Desktop confirmation, offline run, screenshot placeholders, owner publish-venue note (no forced migration). History rewrite already done | [README](README.md), decision log row 56, [Session note](docs/brainstorm/sessions/2026-11-30-t27-public-landing.md) |
@@ -100,6 +100,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | 2026-12-02 | **B-12:** Reserve AI / dock suggestion chip prompts from New Calc bare-name binding | [Session note](docs/brainstorm/sessions/2026-12-02-b12-reserved-new-calc-chat.md), row 80 |
 | 2026-12-02 | **AI Efficiency Phase 1:** usage types/pricing/ledger; Session `RUNE_USAGE`; chat footer + session cost; Health → AI Efficiency; toolbelt invocation ingest | [Session note](docs/brainstorm/sessions/2026-12-01-efficiency-phase1.md), row 81 |
 | 2026-12-03 | **B-13:** honesty bugfix — Read only gates demo writes; Code History key follows open calc; Throwaway Contoso banner; Export PNG announces wireframe | [Session note](docs/brainstorm/sessions/2026-12-03-honesty-bugfix.md), row 87 |
+| 2026-12-03 | **Docs cleanup:** Model Health fixture comment 82.5 (was 82.75); README no longer lists History chrome as Not done (T-37/T-38 landed); no `workbench.ts` split | [Session note](docs/brainstorm/sessions/2026-12-03-docs-cleanup-status.md), row 88 |
 | 2026-12-02 | **T-39:** Canvas Phase 1 blockout workspace + gated generate | [Session note](docs/brainstorm/sessions/2026-12-02-t39-canvas-phase1.md), row 82 |
 
 ## 2. Decisions waiting
