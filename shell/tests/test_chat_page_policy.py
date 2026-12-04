@@ -22,6 +22,16 @@ CSP_MARK = 'http-equiv="Content-Security-Policy"'
 CONNECT_NONE = "connect-src 'none'"
 
 
+def _workbench_ts_file(name: str) -> str:
+    return (WORKBENCH_SRC / "src" / name).read_text(encoding="utf-8")
+
+
+def _workbench_ts_corpus() -> str:
+    """All workbench TypeScript sources — stage modules after T-41 split."""
+    src = WORKBENCH_SRC / "src"
+    return "\n".join(path.read_text(encoding="utf-8") for path in sorted(src.glob("*.ts")))
+
+
 @pytest.mark.parametrize("path", [
     CHAT_SRC / "index.html",
     CHAT_SRC / "strict.html",
@@ -125,7 +135,8 @@ def test_workbench_names_rune_and_stages():
     assert ".model-table-search" in css and ".model-rel-strip" in css
     assert (REPO / "interface" / "shared" / "rune-mascot-dock.png").is_file()
     assert (REPO / "interface" / "shared" / "rune-mascot-greet.png").is_file()
-    ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
+    ts = _workbench_ts_corpus()
+    runtime_ts = _workbench_ts_file("workbench-runtime.ts")
     assert "enterTakeover" in ts and "exitTakeover" in ts and "newChat" in ts
     assert "syncExpandControl" in ts
     assert "wireDockResize" in ts and "DOCK_MIN_PCT = 15" in ts and "DOCK_MAX_PCT = 75" in ts
@@ -174,7 +185,8 @@ def test_workbench_names_rune_and_stages():
     assert "connectSessionFile" in ts and "applyTheme" in ts
     assert 'name="rune-theme"' in html
     assert "min-height: 168px" in css  # Model details strip vertical room
-    enter_takeover = ts.split("function enterTakeover", 1)[1].split("function refreshModelAfterLayout", 1)[0]
+    # enterTakeover lives in workbench-runtime; refreshModelAfterLayout moved to model-stage.
+    enter_takeover = runtime_ts.split("function enterTakeover", 1)[1].split("function exitTakeover", 1)[0]
     assert "applyNav(null)" in enter_takeover  # no stage highlight while takeover owns the view
     # Minimize sits to the left of Expand in the dock icon strip
     assert html.index('id="rune-minimize"') < html.index('id="rune-expand"')
@@ -319,12 +331,12 @@ def test_workbench_names_rune_and_stages():
     assert '["standards", "model", "code", "history", "canvas", "health"]' in ts
     assert "Hands-on" not in ts or 'mode.textContent' not in ts
     # Expand preserves existing thread; exitTakeover refits Model
-    enter_fn = ts.split("function enterTakeover", 1)[1].split("function refreshModelAfterLayout", 1)[0]
+    enter_fn = runtime_ts.split("function enterTakeover", 1)[1].split("function exitTakeover", 1)[0]
     assert "threadHasMessages()" in enter_fn
-    exit_fn = ts.split("function exitTakeover", 1)[1].split("function openSettings", 1)[0]
+    exit_fn = runtime_ts.split("function exitTakeover", 1)[1].split("export const efficiencyPrefs", 1)[0]
     assert "refreshModelAfterLayout()" in exit_fn
     # Expanded stage click minimizes onto that stage
-    switch_fn = ts.split("function switchStage", 1)[1].split("function hidePropose", 1)[0]
+    switch_fn = runtime_ts.split("function switchStage", 1)[1].split("function hidePropose", 1)[0]
     assert "if (takeover)" in switch_fn and "exitTakeover()" in switch_fn
 
 
@@ -347,7 +359,8 @@ def test_workbench_launch_entry_scaffold():
     assert ".launch-splash" in css and ".launch-welcome" in css
     assert "z-index: 100" in css  # splash above welcome/workbench
     assert "launch-ring-spin" in css and "launch-spark-drift" in css
-    ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
+    ts = _workbench_ts_corpus()
+    boot_ts = _workbench_ts_file("workbench.ts")
     assert "DEFAULT_SPLASH_MS = 5000" in ts
     assert "DEMO_OPEN_PROJECTS" in ts
     assert "discoverOpenProjects" in ts
@@ -356,7 +369,7 @@ def test_workbench_launch_entry_scaffold():
     assert "enterTakeover" in ts
     assert "sessionOpenerFor" in ts or "SESSION_OPENER" in ts
     # Launch session must open full-size Rune chat (takeover), not Standards-first only
-    launch_fn = ts.split("function launchSession", 1)[1].split("function markLoadReady", 1)[0]
+    launch_fn = boot_ts.split("function launchSession", 1)[1].split("function markLoadReady", 1)[0]
     assert "enterTakeover()" in launch_fn
     # Launch must bind History to the launched project (same path as connectSessionFile).
     assert "loadHistoryForConnectedFile" in launch_fn
@@ -390,14 +403,15 @@ def test_workbench_launch_entry_scaffold():
 def test_model_health_chip_and_offline_export_align():
     """Bugbot: Health chip is Health-stage + Model tab only; offline export matches report type."""
     html = (WORKBENCH_SRC / "strict.html").read_text(encoding="utf-8")
-    ts = (WORKBENCH_SRC / "src" / "workbench.ts").read_text(encoding="utf-8")
-    mh = (WORKBENCH_SRC / "src" / "model-health.ts").read_text(encoding="utf-8")
+    health_ts = _workbench_ts_file("health-efficiency.ts")
+    runtime_ts = _workbench_ts_file("workbench-runtime.ts")
+    mh = _workbench_ts_file("model-health.ts")
     assert 'class="chat-suggestion chat-suggestion--health"' in html
     assert 'hidden>Generate maintenance plan</button>' in html
-    select_fn = ts.split("function selectHealthTab", 1)[1].split("function fmtTok", 1)[0]
+    select_fn = health_ts.split("function selectHealthTab", 1)[1].split("function fmtTok", 1)[0]
     assert 'current === "health" && tab === "model"' in select_fn
     assert 'syncHealthChatSuggestions(tab === "model")' not in select_fn
-    switch_fn = ts.split("function switchStage", 1)[1].split("function hidePropose", 1)[0]
+    switch_fn = runtime_ts.split("function switchStage", 1)[1].split("function hidePropose", 1)[0]
     assert "syncHealthChatSuggestions(false)" in switch_fn
     assert "function offlineOverviewMarkdown" in mh
     assert "function offlineOverviewJson" in mh
