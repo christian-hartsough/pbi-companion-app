@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 3, interface MVP (phase 2 exited; minimum Desktop product path confirmed) ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-12-03 (T-41 workbench.ts stage-module split)
+- **Last updated:** 2026-12-06 (B-14 narrow workbench chrome overlap)
 
 ## How to use this board
 
@@ -59,6 +59,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 | When | What | Where |
 |---|---|---|
+| 2026-12-06 | **B-14:** narrow workbench chrome — connected-file pill no longer overlaps stage nav; progressive label collapse | [Session note](docs/brainstorm/sessions/2026-12-06-b14-narrow-chrome.md), row 90 |
 | 2026-12-03 | **T-41:** split `workbench.ts` into stage modules (model / code / dock-chat / standards / health-efficiency) — no behavior change | [Session note](docs/brainstorm/sessions/2026-12-03-workbench-stage-modules.md), row 89 |
 | 2026-12-02 | **T-40:** Model Health Contoso instrument panel + Report Center (MD/JSON); AI Efficiency stays sibling | [Session note](docs/brainstorm/sessions/2026-12-02-t40-model-health.md), rows 83–86 |
 | 2026-11-26 | Repo set up; Enterprise Readiness Brief v0.1; ADR-0001 (one endpoint, no fallback); endpoint contract and validator | [Session notes](docs/brainstorm/sessions/2026-11-26-kickoff.md) |
@@ -124,7 +125,8 @@ Every bug records its root cause, not just the fix. If it could happen again, it
 
 | ID | Found | Symptom | Root cause | Fix | Status |
 |---|---|---|---|---|---|
-| B-13 | 2026-12-03 | Read only / Auto approve looked real but Apply and demo writes still ran; Code inspect History stuck on Sales Amount; Throwaway Model showed Contoso star with no label; Export PNG silently saved a wireframe | Permission toggles only updated status copy; `openCodeCalc` never set `codeHistObjectKey`; Model has one Contoso fixture; `exportMockupPng` fell back without status | Gate demo writes on Read only + mutual-exclude Auto approve; sync History key on open/New Calc; Contoso-only banner for Throwaway; status before wireframe PNG fallback | Done (this PR) |
+| B-14 | 2026-12-06 | On a narrow vertical monitor (~900–1100px), Connected · file pill overlapped stage nav (chevron under Standards “S”) | Rune band used equal `1fr` side tracks with `overflow: visible`; wide left chrome painted over centered stage buttons; stage nav `flex-wrap` did not prevent the collision | Contain band overflow; progressive collapse (hide Connected word → icon-only stages + hide Rune identity); nowrap stage nav with thin scroll fallback; tighten model/code/health/canvas/history/dock chrome | Done (this PR) |
+| B-13 | 2026-12-03 | Read only / Auto approve looked real but Apply and demo writes still ran; Code inspect History stuck on Sales Amount; Throwaway Model showed Contoso star with no label; Export PNG silently saved a wireframe | Permission toggles only updated status copy; `openCodeCalc` never set `codeHistObjectKey`; Model has one Contoso fixture; `exportMockupPng` fell back without status | Gate demo writes on Read only + mutual-exclude Auto approve; sync History key on open/New Calc; Contoso-only banner for Throwaway; status before wireframe PNG fallback | Done |
 | B-12 | 2026-12-02 | During New Calc, Improve/Explain/Optimize and dock suggestions became the calc name | `isReservedNewCalcChat` only skipped takeover starters; chip prompts matched the bare-name regex via `sendChatMessage` | Reserve suggestion + AI action prompts (constants + live chip attrs) and formula-toolbelt AI stems | Done |
 | B-08 | 2026-11-29 | Concurrent writes could capture another call's before-state | `Governance.injected_before` was a shared mutable slot set and cleared around `take_snapshot` | Per-call `before` parameter into `take_snapshot`; production `call_tool` never writes the shared field | Done (this PR) |
 | B-09 | 2026-11-29 | Timed-out or failed writes stayed `applied` and blocked undoing earlier overlaps | Snapshots were stored as `applied` before the MCP write; failure only audited | Undoable writes start `pending`; success → `applied`, failure/timeout → `failed`; `newer_blocking` skips `failed` | Done (this PR) |
