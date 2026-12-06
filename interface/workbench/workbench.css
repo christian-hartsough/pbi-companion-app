@@ -513,10 +513,9 @@ body.rune-takeover-active .dock-resize {
   background: transparent;
   flex-shrink: 0;
   min-width: 0;
-  /* Keep Permissions/Skills menus visible; clip only the toolbar row itself. */
-  overflow-x: auto;
-  overflow-y: visible;
-  scrollbar-width: thin;
+  /* Must stay visible: overflow-x:auto forces overflow-y:auto and clips
+     absolutely positioned Permissions/Skills menus below the toolbar. */
+  overflow: visible;
 }
 .dock-actions {
   display: flex;

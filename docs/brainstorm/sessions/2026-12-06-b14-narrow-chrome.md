@@ -25,7 +25,7 @@ Proof crops (Project store): `media/narrow-chrome-header-1100.png`, `…-1000.pn
 ## Left alone (with why)
 
 - Full responsive redesign of every stage panel body — out of scope; only chrome / stage headers that could collide.
-- Dock Permissions/Skills menus still overflow the dock width when open (intentional; menus need room).
+- Dock Permissions/Skills menus still overflow the dock width when open (intentional; menus need room). `.dock-head` keeps `overflow: visible` so those absolute menus are not clipped (Bugbot on #33: `overflow-x: auto` would force `overflow-y: auto`).
 
 ## Decisions
 
