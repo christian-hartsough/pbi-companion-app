@@ -10,7 +10,7 @@ Fixed the class of top-chrome overlaps when the workbench window is narrow (vert
 - Contained `.rune-band` / `.band-start` overflow so the connected-file pill cannot paint over stage nav.
 - Progressive collapse with Arcane tokens only: hide “Connected” word ≤1240px; icon-only stage buttons + hide Rune identity ≤1140px (`title` / `aria-label` keep every stage reachable).
 - Stage nav stays single-row (`nowrap`) with thin scroll fallback instead of wrapping into the pill.
-- Sweep: model toolbar hint, code editor head wrap, health tabs / efficiency header wrap, canvas title min-width, history log head wrap, dock-head horizontal scroll.
+- Sweep: model toolbar hint, code editor head wrap, health tabs / efficiency header wrap, canvas title min-width, history log head wrap. `.dock-head` stays `overflow: visible` so Permissions/Skills menus are not clipped.
 
 ## Smoke
 
