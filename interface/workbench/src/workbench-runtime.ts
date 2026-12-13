@@ -89,7 +89,11 @@ export let splashTimer: number | null = null;
 export let splashThresholdMs = DEFAULT_SPLASH_MS;
 export let selectedProjectId: string | null = null;
 export let openProjects: OpenProject[] = DEMO_OPEN_PROJECTS.slice();
-export let discoverySource: "demo" | "bridge" | "config" = "demo";
+export let discoverySource: "demo" | "bridge" | "config" | "live" | "fake" | "error" = "demo";
+/** Shell mode: demo (Contoso) | fake (offline MCP Contoso) | live (Desktop). */
+export let pbiMode: "demo" | "fake" | "live" = "demo";
+export let discoveryError: string | null = null;
+export let discoveryMessage: string | null = null;
 /** Shell --demo / no live chatBridge — local replies complete the UI. */
 export let demoMode = true;
 export let dockWidthPct = DOCK_DEFAULT_PCT;
@@ -499,8 +503,17 @@ export function setSelectedProjectId(v: string | null) {
 export function setOpenProjects(v: OpenProject[]) {
   openProjects = v;
 }
-export function setDiscoverySource(v: "demo" | "bridge" | "config") {
+export function setDiscoverySource(v: "demo" | "bridge" | "config" | "live" | "fake" | "error") {
   discoverySource = v;
+}
+export function setPbiMode(v: "demo" | "fake" | "live") {
+  pbiMode = v;
+}
+export function setDiscoveryError(v: string | null) {
+  discoveryError = v;
+}
+export function setDiscoveryMessage(v: string | null) {
+  discoveryMessage = v;
 }
 export function setDemoMode(v: boolean) {
   demoMode = v;
