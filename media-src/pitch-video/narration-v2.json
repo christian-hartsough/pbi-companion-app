@@ -1,0 +1,79 @@
+{
+  "voice": {
+    "id": "en_US-lessac-medium",
+    "engine": "piper-tts 1.9.1",
+    "source": "https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/medium",
+    "license": "Permissive OSS voice packaging via rhasspy/piper-voices; underlying Lessac speech data is public-domain US English (see Piper voices project README)."
+  },
+  "gap_before_scene_sec": 0.3,
+  "cuts": {
+    "main": {
+      "duration_sec": 64,
+      "scenes": [
+        {"id": "hook", "start": 0, "dur": 5},
+        {"id": "arch", "start": 5, "dur": 17},
+        {"id": "wall", "start": 22, "dur": 8},
+        {"id": "story", "start": 30, "dur": 13},
+        {"id": "security", "start": 43, "dur": 10},
+        {"id": "close", "start": 53, "dur": 11}
+      ],
+      "segments": [
+        {
+          "start": 0.12,
+          "scene_end": 4.7,
+          "text": "Rune is a governed AI companion for Power BI Desktop. You approve the changes, and the app keeps the record."
+        },
+        {
+          "start": 5.25,
+          "scene_end": 21.7,
+          "text": "It runs on the same machine as Power BI Desktop. Microsoft’s Modeling MCP server stays on this PC. Every tool call passes through one governance core: allowlist, approval, snapshot, and audit. Your workbench is a native window. One HTTPS endpoint, the host you declare, with no fallback. The assistant never writes the model. The server does, only after the core allows it."
+        },
+        {
+          "start": 22.25,
+          "scene_end": 29.7,
+          "text": "Built in this repo today: approval before writes, a hash-chained audit log, snapshots before each change, undo that refuses drift, one endpoint, read-only enforcement in code, metadata-only egress by default, and an allowlist that blocks unknown operations."
+        },
+        {
+          "start": 30.25,
+          "scene_end": 42.7,
+          "text": "Illustrative lab only, not a customer story. On a throwaway model we approved one measure update, undid it, then refused undo when Desktop changed the value underneath."
+        },
+        {
+          "start": 43.25,
+          "scene_end": 52.7,
+          "text": "You plug in one declared endpoint. Keys belong in Windows Credential Manager, not the config file. By default only model metadata leaves the machine. Microsoft’s MCP server may send its own usage data to Microsoft. There is no SOC two certification or shipped installer yet."
+        },
+        {
+          "start": 53.25,
+          "scene_end": 63.5,
+          "text": "Explore the open source project on GitHub. The repository includes the architecture, the tests, and every decision."
+        }
+      ]
+    },
+    "short": {
+      "duration_sec": 32,
+      "scenes": [
+        {"id": "hook", "start": 0, "dur": 4},
+        {"id": "wall", "start": 4, "dur": 16},
+        {"id": "close", "start": 20, "dur": 12}
+      ],
+      "segments": [
+        {
+          "start": 0.12,
+          "scene_end": 3.7,
+          "text": "Rune governs AI beside Power BI Desktop. Approve, audit, and undo when the model drifts."
+        },
+        {
+          "start": 4.25,
+          "scene_end": 19.7,
+          "text": "Approval gates, audit logs, snapshots, a single declared endpoint, read-only mode in code, and metadata tiering. All enforced in the core today."
+        },
+        {
+          "start": 20.25,
+          "scene_end": 31.5,
+          "text": "See the code and the decision trail on GitHub at github.com slash christian-hartsough slash pbi-companion-app."
+        }
+      ]
+    }
+  }
+}

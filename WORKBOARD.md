@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 3, interface MVP (phase 2 exited; minimum Desktop product path confirmed) ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-12-13 (T-43 pitch picture lock)
+- **Last updated:** 2026-12-13 (T-43 pitch v2 narration)
 
 ## How to use this board
 
@@ -62,6 +62,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 | When | What | Where |
 |---|---|---|
+| 2026-12-13 | **T-43:** pitch v2 narrated cut (Piper VO, 64 s / 32 s / square; GitHub CTA). v1 silent mp4s kept | [Session note](docs/brainstorm/sessions/2026-12-13-t43-pitch-v2-narration.md), rows 96–97 |
 | 2026-12-13 | **T-43:** silent pitch picture lock (Arcane motion graphics, lab story, no music bed). Rendered files stay out of git | [Session note](docs/brainstorm/sessions/2026-12-13-t43-pitch-picture-lock.md), row 96 |
 | 2026-12-13 | **T-44:** fun video v5 — real offline workbench footage, callouts only, no Contoso/demo language in the cut; v1–v4 kept | [Session note](docs/brainstorm/sessions/2026-12-13-t44-fun-video.md), row 95 |
 | 2026-12-13 | **B-14 (round two):** header chrome collapses from container width + ResizeObserver fit (not viewport media alone); custom in-pill caret; overlap geometry tests | [Session note](docs/brainstorm/sessions/2026-12-13-b14-header-overlap-robust.md), row 93 |
@@ -223,6 +224,7 @@ When `core/` changed, also `cd core && python -m pytest`.
 
 ## 6. Session notes
 
+- [2026-12-13: T-43 pitch v2 narration](docs/brainstorm/sessions/2026-12-13-t43-pitch-v2-narration.md)
 - [2026-12-13: T-43 pitch picture lock](docs/brainstorm/sessions/2026-12-13-t43-pitch-picture-lock.md)
 - [2026-12-13: T-44 fun marketing video](docs/brainstorm/sessions/2026-12-13-t44-fun-video.md)
 - [2026-12-13: B-15 mascot alpha holes](docs/brainstorm/sessions/2026-12-13-b15-mascot-alpha.md)

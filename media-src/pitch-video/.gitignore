@@ -1,3 +1,7 @@
 cache/
 out/
 .frames-*/
+voices/*.onnx
+voices/*.onnx.json
+audio-v2/
+.frames-v2-*/
