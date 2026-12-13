@@ -24,7 +24,7 @@ const SCRUB = `(() => {
   const word = (s) => s
     .replace(/\\bContoso(?:['’]s)?\\b/gi, "")
     .replace(/\\bThrowaway(?:\\s+Model)?\\b/gi, "")
-    .replace(/\\bDemo\\b/g, "")
+    .replace(/\\bDemo\\b/gi, "")
     .replace(/\\s{2,}/g, " ")
     .replace(/\\s+([,.:;])/g, "$1")
     .replace(/^\\s+|\\s+$/g, "");
@@ -64,7 +64,7 @@ const SCRUB = `(() => {
     if (el.classList && el.classList.contains("is-demo-mode")) el.classList.remove("is-demo-mode");
     if (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && el.type !== "checkbox" && el.type !== "radio")) {
       const v = el.value || "";
-      if (/contoso|throwaway|\bdemo\b/i.test(v)) {
+      if (/contoso|throwaway|\\bdemo\\b/i.test(v)) {
         const next = word(v);
         if (next !== v) el.value = next;
       }
