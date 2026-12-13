@@ -4,4 +4,9 @@ out/
 voices/*.onnx
 voices/*.onnx.json
 audio-v2/
+audio-v3/
 .frames-v2-*/
+.frames-v3-*/
+voices/*.bin
+voices/*.onnx
+voices/*.onnx.json
