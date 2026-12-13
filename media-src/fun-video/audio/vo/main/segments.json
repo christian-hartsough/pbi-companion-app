@@ -1,0 +1,161 @@
+{
+  "cut": "main",
+  "voice": "af_heart@0.94",
+  "totalSec": 92.0,
+  "segments": [
+    {
+      "id": "hook",
+      "scene": "hook",
+      "text": "Rune's the AI that sits next to Power BI Desktop and won't write without you.",
+      "startSec": 0.25,
+      "sceneEndSec": 7.2,
+      "durationSec": 5.074,
+      "endSec": 5.324,
+      "limitSec": 6.9,
+      "wav": "audio/vo/main/hook.wav"
+    },
+    {
+      "id": "problem",
+      "scene": "problem",
+      "text": "Letting it touch a live report is the scary bit. One bad measure and the page looks cursed.",
+      "startSec": 7.45,
+      "sceneEndSec": 14.7,
+      "durationSec": 5.504,
+      "endSec": 12.954,
+      "limitSec": 14.4,
+      "wav": "audio/vo/main/problem.wav"
+    },
+    {
+      "id": "solution",
+      "scene": "solution",
+      "text": "Rune shows the change, asks first, and you can undo.",
+      "startSec": 14.95,
+      "sceneEndSec": 20.2,
+      "durationSec": 3.192,
+      "endSec": 18.142,
+      "limitSec": 19.9,
+      "wav": "audio/vo/main/solution.wav"
+    },
+    {
+      "id": "overview",
+      "scene": "overview",
+      "text": "It's a workbench, not a chat tab. Rune's on the left. Stages stay on the band.",
+      "startSec": 20.45,
+      "sceneEndSec": 27.7,
+      "durationSec": 4.975,
+      "endSec": 25.425,
+      "limitSec": 27.4,
+      "wav": "audio/vo/main/overview.wav"
+    },
+    {
+      "id": "coreAsk1",
+      "scene": "coreAsk",
+      "text": "You ask for a rewrite. It drafts the formula and parks an approval card.",
+      "startSec": 27.95,
+      "sceneEndSec": 38.7,
+      "durationSec": 4.372,
+      "endSec": 32.322,
+      "limitSec": 38.4,
+      "wav": "audio/vo/main/coreAsk1.wav"
+    },
+    {
+      "id": "coreAsk2",
+      "scene": "coreAsk",
+      "text": "Nothing hits the model until you click Approve.",
+      "startSec": 33.4,
+      "sceneEndSec": 38.7,
+      "durationSec": 2.795,
+      "endSec": 36.195,
+      "limitSec": 38.4,
+      "wav": "audio/vo/main/coreAsk2.wav"
+    },
+    {
+      "id": "coreCode1",
+      "scene": "coreCode",
+      "text": "Code is a real formula box. Rune types. You keep the pen.",
+      "startSec": 38.95,
+      "sceneEndSec": 49.7,
+      "durationSec": 4.239,
+      "endSec": 43.189,
+      "limitSec": 49.4,
+      "wav": "audio/vo/main/coreCode1.wav"
+    },
+    {
+      "id": "coreCode2",
+      "scene": "coreCode",
+      "text": "The model map is Contoso tables, so you're not hunting.",
+      "startSec": 43.6,
+      "sceneEndSec": 49.7,
+      "durationSec": 3.328,
+      "endSec": 46.928,
+      "limitSec": 49.4,
+      "wav": "audio/vo/main/coreCode2.wav"
+    },
+    {
+      "id": "payoff1",
+      "scene": "payoff",
+      "text": "History's a change log you can actually read. Who did what.",
+      "startSec": 49.95,
+      "sceneEndSec": 63.7,
+      "durationSec": 3.579,
+      "endSec": 53.529,
+      "limitSec": 63.4,
+      "wav": "audio/vo/main/payoff1.wav"
+    },
+    {
+      "id": "payoff2",
+      "scene": "payoff",
+      "text": "Undo's in the product. We demonstrated it on a throwaway model. That's all I'm claiming.",
+      "startSec": 54.6,
+      "sceneEndSec": 63.7,
+      "durationSec": 5.535,
+      "endSec": 60.135,
+      "limitSec": 63.4,
+      "wav": "audio/vo/main/payoff2.wav"
+    },
+    {
+      "id": "diff",
+      "scene": "diff",
+      "text": "Working demo, built in the open. Contoso only. No fake awards.",
+      "startSec": 63.95,
+      "sceneEndSec": 70.2,
+      "durationSec": 4.8,
+      "endSec": 68.75,
+      "limitSec": 69.9,
+      "wav": "audio/vo/main/diff.wav"
+    },
+    {
+      "id": "benefits",
+      "scene": "benefits",
+      "text": "You stay in charge. It asks first, shows the work, and you can walk it back.",
+      "startSec": 70.45,
+      "sceneEndSec": 77.7,
+      "durationSec": 4.269,
+      "endSec": 74.719,
+      "limitSec": 77.4,
+      "wav": "audio/vo/main/benefits.wav"
+    },
+    {
+      "id": "setup",
+      "scene": "setup",
+      "text": "Open the file in Desktop, pick it in the greeting, hit Launch.",
+      "startSec": 77.95,
+      "sceneEndSec": 84.2,
+      "durationSec": 3.477,
+      "endSec": 81.427,
+      "limitSec": 83.9,
+      "wav": "audio/vo/main/setup.wav"
+    },
+    {
+      "id": "outro",
+      "scene": "outro",
+      "text": "The code lives on GitHub. Link's on the card.",
+      "startSec": 84.45,
+      "sceneEndSec": 92.0,
+      "durationSec": 2.843,
+      "endSec": 87.293,
+      "limitSec": 91.7,
+      "wav": "audio/vo/main/outro.wav"
+    }
+  ]
+}

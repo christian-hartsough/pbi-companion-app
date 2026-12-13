@@ -1,0 +1,62 @@
+{
+  "cut": "short",
+  "voice": "af_heart@0.94",
+  "totalSec": 31.5,
+  "segments": [
+    {
+      "id": "hook",
+      "scene": "hook",
+      "text": "Rune's the AI that sits next to Power BI Desktop and won't write without you.",
+      "startSec": 0.25,
+      "sceneEndSec": 7.2,
+      "durationSec": 5.074,
+      "endSec": 5.324,
+      "limitSec": 6.9,
+      "wav": "audio/vo/short/hook.wav"
+    },
+    {
+      "id": "solution",
+      "scene": "solution",
+      "text": "Rune shows the change, asks first, and you can undo.",
+      "startSec": 7.45,
+      "sceneEndSec": 12.7,
+      "durationSec": 3.192,
+      "endSec": 10.642,
+      "limitSec": 12.4,
+      "wav": "audio/vo/short/solution.wav"
+    },
+    {
+      "id": "coreAsk1",
+      "scene": "coreAsk",
+      "text": "You ask for a rewrite. It drafts the formula and parks an approval card.",
+      "startSec": 12.95,
+      "sceneEndSec": 23.7,
+      "durationSec": 4.372,
+      "endSec": 17.322,
+      "limitSec": 23.4,
+      "wav": "audio/vo/short/coreAsk1.wav"
+    },
+    {
+      "id": "coreAsk2",
+      "scene": "coreAsk",
+      "text": "Nothing hits the model until you click Approve.",
+      "startSec": 18.4,
+      "sceneEndSec": 23.7,
+      "durationSec": 2.795,
+      "endSec": 21.195,
+      "limitSec": 23.4,
+      "wav": "audio/vo/short/coreAsk2.wav"
+    },
+    {
+      "id": "outro",
+      "scene": "outro",
+      "text": "The code lives on GitHub. Link's on the card.",
+      "startSec": 23.95,
+      "sceneEndSec": 31.5,
+      "durationSec": 2.843,
+      "endSec": 26.793,
+      "limitSec": 31.2,
+      "wav": "audio/vo/short/outro.wav"
+    }
+  ]
+}

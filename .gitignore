@@ -28,6 +28,19 @@ htmlcov/
 # Node tooling (MCP runtime / Desktop bridge experiments).
 # ---------------------------------------------------------------------------
 node_modules/
+
+# ---------------------------------------------------------------------------
+# Fun marketing video (T-44): local Remotion install, models, and renders.
+# Source stays in media-src/fun-video/; mp4s live in the Project store.
+# ---------------------------------------------------------------------------
+media-src/fun-video/out/
+media-src/fun-video/.cache/
+media-src/fun-video/models/
+media-src/fun-video/**/*.wav
+media-src/fun-video/public/
+media-src/fun-video/remotion/public/images/*.png
+media-src/fun-video/remotion/public/footage/
+media-src/fun-video/capture/out/
 # Microsoft's MCP server, installed locally for the Windows probe (spikes/pydantic-ai-limits/windows).
 .mcp-server/
 
