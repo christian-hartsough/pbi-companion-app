@@ -124,7 +124,9 @@ def test_workbench_names_rune_and_stages():
     css = (WORKBENCH_SRC / "workbench.css").read_text(encoding="utf-8")
     assert "z-index: 50" in css  # Rune band in front
     assert "rune-takeover-active" in css
-    assert "grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)" in css  # centered stages
+    assert "grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr)" in css  # centered stages
+    assert "container-type: inline-size" in css  # B-14 band container queries
+    assert "band-hide-word" in css and "session-file-caret" in css
     assert ".workbench-body" in css
     assert "--rune-dock-width" in css or "dock-resize" in css
     assert "DOCK_MIN_PCT" not in css
