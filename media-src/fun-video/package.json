@@ -1,0 +1,28 @@
+{
+  "name": "rune-fun-video",
+  "private": true,
+  "version": "0.1.0",
+  "description": "T-44: general-audience marketing video for Rune (Remotion 4.0.286, 1080p30).",
+  "scripts": {
+    "copy-assets": "node scripts/copy-assets.mjs",
+    "studio": "npm run copy-assets && remotion studio remotion/index.tsx --public-dir=remotion/public",
+    "render:skeleton": "npm run copy-assets && remotion render remotion/index.tsx SkeletonDemo out/product-demo-skeleton.mp4 --public-dir=remotion/public --concurrency=1",
+    "render:v1": "npm run copy-assets && remotion render remotion/index.tsx ProductDemoSilent out/product-demo-v1.mp4 --public-dir=remotion/public --concurrency=1",
+    "render:v2": "npm run copy-assets && remotion render remotion/index.tsx ProductDemoCaptions out/product-demo-v2.mp4 --public-dir=remotion/public --concurrency=1",
+    "render:v3": "npm run copy-assets && remotion render remotion/index.tsx ProductDemo out/product-demo-v3.mp4 --public-dir=remotion/public --concurrency=1",
+    "render:short": "npm run copy-assets && remotion render remotion/index.tsx ProductDemoShort out/product-demo-short-v3.mp4 --public-dir=remotion/public --concurrency=1",
+    "render:square": "npm run copy-assets && remotion render remotion/index.tsx ProductDemoSquare out/product-demo-square-v3.mp4 --public-dir=remotion/public --concurrency=1"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.286",
+    "@remotion/google-fonts": "4.0.286",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.286"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "typescript": "^5.6.3"
+  }
+}
