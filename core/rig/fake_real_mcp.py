@@ -129,9 +129,13 @@ def connection_operations(request: dict[str, Any]) -> dict[str, Any]:
     _log("connection_operations", request)
     op = _operation(request)
     if op == "listlocalinstances":
+        # FAKE_REAL_MCP_NO_INSTANCES=1 → empty Desktop list (honest empty-state tests; T-42).
+        if os.environ.get("FAKE_REAL_MCP_NO_INSTANCES", "").strip() in ("1", "true", "yes"):
+            return _reply("ListLocalInstances", [], "instances")
+        title = os.environ.get("FAKE_REAL_MCP_WINDOW_TITLE", "Contoso Sales - Power BI Desktop")
         return _reply("ListLocalInstances", [{"connectionString": f"Data Source=localhost:{PORT}",
                                               "parentProcessName": "PBIDesktop", "port": PORT, "processId": 4242,
-                                              "parentWindowTitle": "Contoso Sales - Power BI Desktop",
+                                              "parentWindowTitle": title,
                                               "startTime": "2026-11-28T09:00:00"}])
     if op == "connect":
         state["connections"] += 1
@@ -238,6 +242,22 @@ def function_operations(request: dict[str, Any]) -> dict[str, Any]:
         raise ToolError(f"Unsupported operation: {request.get('operation')}")
     _snapshot()
     return _reply("List", [{"name": name, "expression": "made-up"} for name in FUNCTIONS], "functions")
+
+
+@server.tool(description="Relationships: List (Contoso stand-in edges for offline Model stage).")
+def relationship_operations(request: dict[str, Any]) -> dict[str, Any]:
+    _log("relationship_operations", request)
+    if _operation(request) != "list":
+        raise ToolError(f"Unsupported operation: {request.get('operation')}")
+    _snapshot()
+    return _reply("List", [
+        {"name": "Sales-Date", "fromTable": "Sales", "fromColumn": "Order Date",
+         "toTable": "Date", "toColumn": "Date", "isActive": True,
+         "crossFilteringBehavior": "Single", "cardinality": "Many to one (*:1)"},
+        {"name": "Sales-Product", "fromTable": "Sales", "fromColumn": "ProductKey",
+         "toTable": "Product", "toColumn": "ProductKey", "isActive": True,
+         "crossFilteringBehavior": "Single", "cardinality": "Many to one (*:1)"},
+    ], "relationships")
 
 
 if __name__ == "__main__":

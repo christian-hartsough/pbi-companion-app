@@ -40,10 +40,15 @@
         </button>
 
         <section class="launch-projects" aria-labelledby="launch-projects-title">
-          <h2 id="launch-projects-title">Open Power BI projects</h2>
-          <p id="launch-projects-hint" class="muted">Demo list — real Desktop discovery hooks in later.</p>
+          <div class="launch-projects-head">
+            <h2 id="launch-projects-title">Open Power BI projects</h2>
+            <span id="launch-demo-badge" class="launch-demo-badge" hidden>Demo</span>
+          </div>
+          <p id="launch-projects-hint" class="muted">Looking for models open in Power BI Desktop…</p>
           <ul id="launch-project-list" class="launch-project-list" role="listbox" aria-label="Opened projects"></ul>
-          <p id="launch-projects-empty" class="launch-projects-empty" hidden>No open projects found.</p>
+          <p id="launch-projects-empty" class="launch-projects-empty" hidden>Open a model in Power BI Desktop</p>
+          <p id="launch-projects-error" class="launch-projects-error" hidden></p>
+          <button type="button" id="launch-projects-refresh" class="launch-projects-refresh">Refresh</button>
         </section>
 
         <button type="button" id="launch-session" class="launch-session" disabled>Launch session</button>
@@ -64,8 +69,6 @@
         <span class="session-connection-word" id="session-connection-word">Connected</span>
         <label class="visually-hidden" for="session-file">Connected Power BI file</label>
         <select id="session-file" class="session-file-select" title="Connect another file" aria-label="Connected Power BI file">
-          <option value="contoso-sales" selected>Contoso Sales</option>
-          <option value="throwaway-model">Throwaway Model</option>
         </select>
       </div>
     </div>

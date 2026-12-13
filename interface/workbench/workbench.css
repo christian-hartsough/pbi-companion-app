@@ -228,13 +228,30 @@ body.launch-boot {
   color: var(--rune-ink-muted);
   font-weight: 400;
 }
-.launch-projects h2 {
+.launch-projects-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 0 4px;
+}
+.launch-projects h2 {
+  margin: 0;
   font-size: 13px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--rune-ink-muted);
+}
+.launch-demo-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: var(--rune-radius-sm);
+  border: 1px solid var(--rune-hairline);
+  color: var(--rune-ink-muted);
+  background: var(--rune-panel);
 }
 .launch-project-list {
   list-style: none;
@@ -280,10 +297,37 @@ body.launch-boot {
   font-family: var(--rune-mono);
   word-break: break-all;
 }
-.launch-projects-empty {
+.launch-projects-empty,
+.launch-projects-error {
   margin: 8px 0 0;
   font-size: 13px;
   color: var(--rune-ink-muted);
+}
+.launch-projects-error {
+  color: var(--rune-danger, var(--rune-ink-muted));
+}
+.launch-projects-refresh {
+  margin-top: 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: var(--rune-radius-sm);
+  border: 1px solid var(--rune-hairline);
+  background: var(--rune-panel);
+  color: var(--rune-ink);
+  cursor: pointer;
+}
+.launch-projects-refresh:hover {
+  border-color: var(--rune-accent);
+  background: var(--rune-accent-soft);
+}
+.workbench-chrome.is-demo-mode .rune-name::after {
+  content: " · Demo";
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rune-ink-muted);
+  letter-spacing: 0.02em;
 }
 .launch-session {
   font: inherit;
