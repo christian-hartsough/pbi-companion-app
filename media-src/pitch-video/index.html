@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Rune pitch picture lock</title>
+<style>
+  /* Arcane Technical Minimalism, dark theme, from interface/shared/tokens.css.
+     Type: Segoe UI (product) with Inter on machines that lack Segoe.
+     Mono: Cascadia Mono, the product mono, for protocols and the lab ledger.
+     Cyan is reserved for wires and the contact address. Amber is only the lab flag. */
+  :root {
+    --obsidian: #0b121a;
+    --graphite: #141c28;
+    --steel: #1e2936;
+    --frost: #e8eef5;
+    --cyan: #33e6ff;
+    --muted: #8b9aab;
+    --amber: #e0a84a;
+    --success: #3ecf8e;
+    --hairline: rgba(232, 238, 245, 0.14);
+    --soft: rgba(51, 230, 255, 0.12);
+    --sans: "Segoe UI", Inter, sans-serif;
+    --mono: "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; width: 100%; height: 100%;
+    background: var(--obsidian); color: var(--frost);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+  #stage {
+    position: relative;
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 70% at 50% -12%, var(--soft), transparent 52%),
+      var(--obsidian);
+  }
+  section { display: none; height: 100%; }
+  section.on { display: flex; flex-direction: column; }
+  #corner {
+    position: absolute; right: 48px; top: 28px; z-index: 4;
+    font-size: 18px; color: var(--muted); font-weight: 500;
+  }
+  #corner.off { display: none; }
+
+  /* Hook — left-aligned lockup, mascot as the mark, sentence is the spoken line. */
+  #hook.on {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    align-items: center;
+    padding: 0 112px;
+    gap: 48px;
+  }
+  .hook-copy { align-self: center; max-width: 920px; }
+  .wordmark {
+    margin: 0;
+    font-weight: 500;
+    font-size: 92px;
+    letter-spacing: -0.035em;
+    line-height: 0.95;
+  }
+  .role {
+    margin: 14px 0 0;
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--frost);
+    line-height: 1.25;
+  }
+  .hook-line {
+    margin: 36px 0 0;
+    max-width: 18em;
+    font-size: 34px;
+    font-weight: 400;
+    line-height: 1.28;
+    color: var(--frost);
+  }
+  .mascot-wrap { display: flex; justify-content: flex-end; align-items: flex-end; }
+  .mascot-wrap img { height: 460px; width: auto; display: block; }
+
+  /* Architecture */
+  #arch.on { padding: 64px 72px 72px; }
+  #arch h2, #wall h2, #story h2, #security h2 {
+    margin: 0 0 28px;
+    padding-right: 360px;
+    font-size: 40px;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  #arch-board {
+    position: relative;
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 300px);
+    grid-template-areas:
+      "desktop mcp core bench"
+      ". . llm .";
+    justify-content: space-between;
+    row-gap: 78px;
+    align-content: center;
+    min-height: 0;
+  }
+  #arch-svg {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .node {
+    position: relative;
+    z-index: 1;
+    background: var(--graphite);
+    border: 1px solid var(--hairline);
+    border-radius: 6px;
+    padding: 22px 22px 20px;
+    min-height: 148px;
+  }
+  #n-desktop { grid-area: desktop; }
+  #n-mcp { grid-area: mcp; }
+  #n-core { grid-area: core; border-color: rgba(51, 230, 255, 0.85); }
+  #n-bench { grid-area: bench; }
+  #n-llm { grid-area: llm; }
+  .node-name { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+  .node-detail { margin: 10px 0 0; font-size: 18px; line-height: 1.35; color: var(--muted); }
+  .wire-label {
+    position: absolute; z-index: 2;
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--cyan);
+    white-space: nowrap;
+    transform: translate(-50%, -140%);
+  }
+  #arch-caption {
+    margin: 8px 0 28px;
+    font-size: 20px;
+    color: var(--muted);
+    max-width: 46em;
+  }
+
+  /* Governance wall — identical cells, no rank. */
+  #wall.on { padding: 72px 72px 88px; }
+  .wall-lead { margin: -12px 0 22px; color: var(--muted); font-size: 20px; }
+  .wall-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: 1fr 1fr;
+    gap: 16px;
+    min-height: 0;
+  }
+  .cell {
+    background: var(--graphite);
+    border: 1px solid var(--hairline);
+    border-radius: 6px;
+    padding: 22px 22px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .cell h3 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+  .cell p { margin: 12px 0 0; font-size: 18px; line-height: 1.35; color: var(--muted); }
+
+  /* Story */
+  #story.on { padding: 68px 72px 80px; }
+  .story-flag {
+    margin: 0 0 28px;
+    font-size: 20px;
+    color: var(--amber);
+    font-weight: 600;
+  }
+  .story-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 48px;
+    min-height: 0;
+    align-items: center;
+  }
+  .gate { margin: 0 0 8px; }
+  .gate-word {
+    display: inline-block;
+    font-size: 72px;
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+    border-bottom: 2px solid var(--cyan);
+    padding-bottom: 4px;
+  }
+  .gate-note { margin: 22px 0 0; color: var(--muted); font-size: 18px; max-width: 22em; }
+  .ledger {
+    background: var(--graphite);
+    border: 1px solid var(--hairline);
+    border-radius: 6px;
+    padding: 28px 28px 24px;
+    font-family: var(--mono);
+    font-size: 18px;
+    line-height: 1.45;
+  }
+  .ledger .who { color: var(--muted); margin: 0 0 18px; font-size: 15px; }
+  .ledger h3 {
+    margin: 0 0 18px;
+    font-family: var(--sans);
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .ledger p { margin: 0 0 12px; }
+  .ledger .ok { color: var(--success); }
+
+  /* Security — three columns divided by hairlines, not cards. */
+  #security.on { padding: 72px 80px 96px; }
+  .sec-cols {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 36px;
+    align-content: start;
+    margin-top: 8px;
+  }
+  .sec-cols article { padding-right: 8px; }
+  .sec-cols article + article { border-left: 1px solid var(--hairline); padding-left: 36px; }
+  .sec-cols h3 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+  .sec-cols p { margin: 14px 0 0; font-size: 20px; line-height: 1.4; color: var(--muted); }
+  .sec-foot {
+    margin: 8px 0 28px;
+    font-size: 18px;
+    line-height: 1.4;
+    color: var(--frost);
+    max-width: 58em;
+  }
+
+  /* Close — static. The address is the largest text. */
+  #close.on {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 48px;
+  }
+  #close img { height: 168px; width: auto; margin-bottom: 22px; }
+  .invite {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 500;
+    max-width: 16em;
+    line-height: 1.3;
+  }
+  .address {
+    margin: 22px 0 0;
+    font-size: 64px;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    color: var(--cyan);
+    line-height: 1.05;
+  }
+  .founder {
+    margin: 18px 0 0;
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  body.square #hook.on {
+    grid-template-columns: minmax(0, 1fr) 250px;
+    padding: 0 48px;
+    gap: 16px;
+  }
+  body.square .wordmark { font-size: 72px; }
+  body.square .role { font-size: 24px; }
+  body.square .hook-line { font-size: 28px; margin-top: 24px; }
+  body.square .mascot-wrap img { height: 340px; }
+  body.square #arch.on,
+  body.square #wall.on,
+  body.square #story.on,
+  body.square #security.on { padding: 48px 48px 64px; }
+  body.square #arch h2, body.square #wall h2, body.square #story h2, body.square #security h2 {
+    font-size: 30px; margin-bottom: 14px; padding-right: 0;
+  }
+  body.square #corner { top: 18px; bottom: auto; right: 20px; font-size: 14px; max-width: 240px; text-align: right; }
+  body.square #arch-board {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "desktop desktop"
+      "mcp mcp"
+      "core llm"
+      "bench bench";
+    justify-content: center;
+    justify-items: center;
+    row-gap: 34px;
+    column-gap: 36px;
+  }
+  body.square #n-desktop,
+  body.square #n-mcp,
+  body.square #n-bench { width: 78%; }
+  body.square #n-core,
+  body.square #n-llm { width: 100%; }
+  body.square .node { min-height: 0; padding: 16px 16px 14px; }
+  body.square .node-name { font-size: 22px; }
+  body.square .node-detail { font-size: 15px; margin-top: 6px; }
+  body.square .wire-label { font-size: 13px; }
+  body.square #arch-caption { font-size: 16px; margin-bottom: 8px; }
+  body.square .wall-lead { font-size: 16px; }
+  body.square .cell { padding: 16px; }
+  body.square .cell h3 { font-size: 20px; }
+  body.square .cell p { font-size: 15px; margin-top: 8px; }
+  body.square .story-body { grid-template-columns: 1fr; gap: 20px; align-items: start; }
+  body.square .gates { display: flex; gap: 22px; align-items: baseline; }
+  body.square .gate-word { font-size: 40px; }
+  body.square .story-flag { font-size: 16px; margin-bottom: 16px; }
+  body.square .ledger { font-size: 15px; padding: 18px; }
+  body.square .ledger h3 { font-size: 22px; }
+  body.square .sec-cols { grid-template-columns: 1fr; gap: 18px; }
+  body.square .sec-cols article + article { border-left: 0; border-top: 1px solid var(--hairline); padding-left: 0; padding-top: 16px; }
+  body.square .sec-cols h3 { font-size: 22px; }
+  body.square .sec-cols p, body.square .sec-foot { font-size: 16px; }
+  body.square .address { font-size: 40px; }
+  body.square .invite { font-size: 22px; }
+  body.square .founder { font-size: 26px; }
+  body.square #close img { height: 88px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="corner" class="off">hello@pbi-companion.example</div>
+
+  <section id="hook">
+    <div class="hook-copy">
+      <h1 class="wordmark" id="hook-name">Rune</h1>
+      <p class="role" id="hook-role">A governed companion for Power BI Desktop</p>
+      <p class="hook-line" id="hook-line">We built Rune because a model assistant should have to wait, and should leave a record.</p>
+    </div>
+    <div class="mascot-wrap"><img id="hook-mascot" alt="" src="/interface/shared/rune-mascot-full.png" /></div>
+  </section>
+
+  <section id="arch">
+    <h2 id="arch-title">How Rune sits next to Power BI Desktop</h2>
+    <div id="arch-board">
+      <svg id="arch-svg"></svg>
+      <div class="node" id="n-desktop"><p class="node-name">Power BI Desktop</p><p class="node-detail">The open semantic model</p></div>
+      <div class="node" id="n-mcp"><p class="node-name">Modeling MCP</p><p class="node-detail">Microsoft’s server, on this PC</p></div>
+      <div class="node" id="n-core"><p class="node-name">Governance core</p><p class="node-detail">Allowlist, approval, snapshot, audit</p></div>
+      <div class="node" id="n-bench"><p class="node-name">Workbench</p><p class="node-detail">pywebview window</p></div>
+      <div class="node" id="n-llm"><p class="node-name">One LLM endpoint</p><p class="node-detail">The host you declare. No fallback.</p></div>
+    </div>
+    <p id="arch-caption">The assistant never writes the model. Microsoft’s server does, after this core allows the call.</p>
+  </section>
+
+  <section id="wall">
+    <h2 id="wall-title">What governance gives you</h2>
+    <p class="wall-lead" id="wall-lead">In the code today. Not a customer list.</p>
+    <div class="wall-grid" id="wall-grid">
+      <article class="cell"><h3>Approval</h3><p>Default mode waits for a person before a write.</p></article>
+      <article class="cell"><h3>Audit log</h3><p>Hash-chained JSONL on the data root.</p></article>
+      <article class="cell"><h3>Snapshots</h3><p>Fifty per file, taken before the write.</p></article>
+      <article class="cell"><h3>Undo</h3><p>One click, and it refuses if Desktop drifted.</p></article>
+      <article class="cell"><h3>One endpoint</h3><p>No second host. No model swap.</p></article>
+      <article class="cell"><h3>Read only</h3><p>Writes are refused in code, not by a prompt.</p></article>
+      <article class="cell"><h3>Metadata tier</h3><p>Query results stay off until the tier is raised.</p></article>
+      <article class="cell"><h3>Allowlist</h3><p>An unclassified operation is refused.</p></article>
+    </div>
+  </section>
+
+  <section id="story">
+    <p class="story-flag" id="story-flag">Illustrative scenario. Throwaway lab model. Not a customer result.</p>
+    <div class="story-body">
+      <div>
+        <div class="gates" id="gates">
+          <p class="gate" id="g-approved"><span class="gate-word">Approved</span></p>
+          <p class="gate" id="g-audited"><span class="gate-word">Audited</span></p>
+          <p class="gate" id="g-undo"><span class="gate-word">Undoable</span></p>
+        </div>
+        <p class="gate-note" id="gate-note">Default mode, on one measure update. Not a promise that every operation is one-click undo.</p>
+      </div>
+      <div class="ledger" id="ledger">
+        <p class="who">30 Nov 2026, Windows, file Throwaway</p>
+        <h3>Fact[Test Value 2]</h3>
+        <p id="led-1">Approved update. Expression 5 to 7. Snapshot stored.</p>
+        <p id="led-2" class="ok">Undo restored expression 5.</p>
+        <p id="led-3">Desktop set it to 6. Undo refused, drift.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="security">
+    <h2>What you are actually plugging in</h2>
+    <div class="sec-cols">
+      <article id="sec-1">
+        <h3>One declared endpoint</h3>
+        <p>A fresh install has none. Retries stay on that host and that model. If it is down, AI pauses. Local undo, history, and the editor keep working.</p>
+      </article>
+      <article id="sec-2">
+        <h3>The key stays out of the file</h3>
+        <p>The endpoint file holds a reference. Windows Credential Manager is the designed store. A personal machine may use an environment variable. The Windows lab run did.</p>
+      </article>
+      <article id="sec-3">
+        <h3>Tier 1 is metadata</h3>
+        <p>Model metadata can go to that one host. Query results stay on the machine unless the egress tier is raised.</p>
+      </article>
+    </div>
+    <p class="sec-foot" id="sec-foot">Microsoft’s Modeling MCP server may send its own usage data to Microsoft. No SOC 2 or ISO report. No installer package yet. One user per machine. PBIP work lives in git. A person accepts Microsoft’s license. The app does not.</p>
+  </section>
+
+  <section id="close">
+    <img alt="" src="/media-src/pitch-video/cache/rune-mark.png" />
+    <p class="invite">If you want every write approved, write to me.</p>
+    <p class="address">hello@pbi-companion.example</p>
+    <p class="founder">Christian</p>
+  </section>
+</div>
+<script>
+(function () {
+  var FPS = 24;
+  var sections = Array.prototype.slice.call(document.querySelectorAll("#stage > section"));
+  var corner = document.getElementById("corner");
+  var svg = document.getElementById("arch-svg");
+  var board = document.getElementById("arch-board");
+
+  function beats(cut) {
+    if (cut === "60") {
+      return [
+        ["hook", 0, 8],
+        ["arch", 8, 16],
+        ["wall", 24, 8],
+        ["story", 32, 18],
+        ["close", 50, 10]
+      ];
+    }
+    return [
+      ["hook", 0, 8],
+      ["arch", 8, 22],
+      ["wall", 30, 8],
+      ["story", 38, 25],
+      ["security", 63, 15],
+      ["close", 78, 12]
+    ];
+  }
+
+  function archTimes(dur) {
+    if (dur >= 20) {
+      return { title: 0.2, desktop: 1.3, l1: 4.0, mcp: 4.0, l2: 7.3, core: 7.3, l3: 10.6, bench: 10.6, l4: 13.8, llm: 13.8, caption: 16.4 };
+    }
+    return { title: 0.15, desktop: 0.7, l1: 2.5, mcp: 2.5, l2: 5.1, core: 5.1, l3: 7.7, bench: 7.7, l4: 10.3, llm: 10.3, caption: 12.3 };
+  }
+
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function appear(local, start, dur) {
+    return clamp01((local - start) / dur);
+  }
+  function setOpacity(id, value) {
+    var el = document.getElementById(id);
+    el.style.opacity = String(value);
+  }
+
+  function show(id) {
+    sections.forEach(function (s) { s.classList.toggle("on", s.id === id); });
+    var cornerOn = id === "arch" || id === "wall" || id === "story" || id === "security";
+    corner.classList.toggle("off", !cornerOn);
+  }
+
+  function edgePoint(node, side) {
+    var a = node.getBoundingClientRect();
+    var b = board.getBoundingClientRect();
+    var x = a.left - b.left;
+    var y = a.top - b.top;
+    if (side === "left") return [x, y + a.height / 2];
+    if (side === "right") return [x + a.width, y + a.height / 2];
+    if (side === "top") return [x + a.width / 2, y];
+    return [x + a.width / 2, y + a.height];
+  }
+
+  function drawWire(x1, y1, x2, y2, progress, label) {
+    var len = Math.hypot(x2 - x1, y2 - y1) || 1;
+    var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "M " + x1 + " " + y1 + " L " + x2 + " " + y2);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "#33e6ff");
+    path.setAttribute("stroke-width", "2");
+    path.setAttribute("stroke-linecap", "butt");
+    path.style.strokeDasharray = String(len);
+    path.style.strokeDashoffset = String(len * (1 - progress));
+    svg.appendChild(path);
+    if (label && progress > 0.02) {
+      var lab = document.createElement("div");
+      lab.className = "wire-label";
+      lab.textContent = label;
+      var mx = (x1 + x2) / 2;
+      var my = (y1 + y2) / 2;
+      lab.style.left = mx + "px";
+      lab.style.top = my + "px";
+      var vertical = Math.abs(y2 - y1) > Math.abs(x2 - x1);
+      lab.style.transform = vertical ? "translate(12px, -50%)" : "translate(-50%, -130%)";
+      lab.style.opacity = String(clamp01((progress - 0.55) / 0.45));
+      board.appendChild(lab);
+    }
+  }
+
+  function clearWires() {
+    svg.replaceChildren();
+    board.querySelectorAll(".wire-label").forEach(function (n) { n.remove(); });
+  }
+
+  function paintArch(local, dur) {
+    var s = archTimes(dur);
+    var fade = 0.4;
+    var draw = 0.5;
+    setOpacity("arch-title", appear(local, s.title, fade));
+    setOpacity("n-desktop", appear(local, s.desktop, fade));
+    setOpacity("n-mcp", appear(local, s.mcp, fade));
+    setOpacity("n-core", appear(local, s.core, fade));
+    setOpacity("n-bench", appear(local, s.bench, fade));
+    setOpacity("n-llm", appear(local, s.llm, fade));
+    setOpacity("arch-caption", appear(local, s.caption, fade));
+    clearWires();
+    var pairs = [
+      ["n-desktop", "right", "n-mcp", "left", appear(local, s.l1, draw), "local model engine"],
+      ["n-mcp", "right", "n-core", "left", appear(local, s.l2, draw), "MCP over stdio"],
+      ["n-core", "right", "n-bench", "left", appear(local, s.l3, draw), "expose() bridge"],
+      ["n-core", "bottom", "n-llm", "top", appear(local, s.l4, draw), "HTTPS, one host"]
+    ];
+    var square = document.body.classList.contains("square");
+    if (square) {
+      pairs = [
+        ["n-desktop", "bottom", "n-mcp", "top", appear(local, s.l1, draw), "local model engine"],
+        ["n-mcp", "bottom", "n-core", "top", appear(local, s.l2, draw), "MCP over stdio"],
+        ["n-core", "right", "n-llm", "left", appear(local, s.l4, draw), "HTTPS, one host"],
+        ["n-core", "bottom", "n-bench", "top", appear(local, s.l3, draw), "expose() bridge"]
+      ];
+    }
+    pairs.forEach(function (p) {
+      if (p[4] <= 0) return;
+      var a = edgePoint(document.getElementById(p[0]), p[1]);
+      var b = edgePoint(document.getElementById(p[2]), p[3]);
+      drawWire(a[0], a[1], b[0], b[1], p[4], p[5]);
+    });
+  }
+
+  function paintList(selector, local, staggerFrames, fadeSec) {
+    var nodes = document.querySelectorAll(selector);
+    var stagger = staggerFrames / FPS;
+    nodes.forEach(function (node, i) {
+      node.style.opacity = String(appear(local, i * stagger, fadeSec));
+    });
+  }
+
+  window.renderFrame = function (frame, cut) {
+    var map = beats(cut || "90");
+    var t = frame / FPS;
+    var current = map[map.length - 1];
+    for (var i = 0; i < map.length; i++) {
+      if (t >= map[i][1] && t < map[i][1] + map[i][2]) current = map[i];
+    }
+    var id = current[0];
+    var local = t - current[1];
+    show(id);
+    if (id === "hook") {
+      setOpacity("hook-mascot", appear(local, 0.25, 0.45));
+      setOpacity("hook-name", appear(local, 0.7, 0.4));
+      setOpacity("hook-role", appear(local, 1.15, 0.4));
+      setOpacity("hook-line", appear(local, 1.8, 0.45));
+    } else if (id === "arch") {
+      paintArch(local, current[2]);
+    } else if (id === "wall") {
+      setOpacity("wall-title", appear(local, 0.05, 0.3));
+      setOpacity("wall-lead", appear(local, 0.15, 0.3));
+      paintList("#wall-grid .cell", local, 4, 8 / FPS);
+    } else if (id === "story") {
+      var scale = current[2] / 25;
+      setOpacity("story-flag", appear(local, 0.1 * scale, 0.35));
+      setOpacity("g-approved", appear(local, 2.2 * scale, 0.35));
+      setOpacity("g-audited", appear(local, 4.4 * scale, 0.35));
+      setOpacity("g-undo", appear(local, 6.6 * scale, 0.35));
+      setOpacity("gate-note", appear(local, 8.4 * scale, 0.35));
+      setOpacity("ledger", appear(local, 9.2 * scale, 0.4));
+      setOpacity("led-1", appear(local, 11.0 * scale, 0.3));
+      setOpacity("led-2", appear(local, 14.2 * scale, 0.3));
+      setOpacity("led-3", appear(local, 17.2 * scale, 0.3));
+    } else if (id === "security") {
+      setOpacity("sec-1", appear(local, 0.2, 0.4));
+      setOpacity("sec-2", appear(local, 3.6, 0.4));
+      setOpacity("sec-3", appear(local, 7.2, 0.4));
+      setOpacity("sec-foot", appear(local, 11.0, 0.4));
+    }
+  };
+})();
+</script>
+</body>
+</html>
