@@ -181,7 +181,7 @@ export const ProductV5: React.FC<{audio?: boolean; callouts?: boolean; cut?: "ma
   cut = "main",
 }) => {
   const clips = cut === "short" ? SHORT : MAIN;
-  const file = cut === "short" ? "audio/soundtrack-v5-short.wav" : "audio/soundtrack-v5.wav";
+  const file = cut === "short" ? "audio/soundtrack-v6-short.wav" : "audio/soundtrack-v6.wav";
   return (
     <AbsoluteFill style={{background: colors.obsidian}}>
       {audio ? <ConditionalAudio enabled file={file} /> : null}

@@ -28,6 +28,9 @@ media-src/fun-video/
 | `out/product-demo-v5.mp4` | Real workbench footage + callouts + VO + music (shipped picture) |
 | `out/product-demo-short-v5.mp4` | ~30.1 s: hook, Model, Code, outro |
 | `out/product-demo-square-v5.mp4` | 1080×1080 center crop; callouts drawn on the square |
+| `out/product-demo-v6.mp4` | Same picture as v5; VO without opening "Okay" / spoken "live" |
+| `out/product-demo-short-v6.mp4` | Short cut with the same VO fixes |
+| `out/product-demo-square-v6.mp4` | Square cut with the same VO fixes |
 
 ## v5 capture and render
 

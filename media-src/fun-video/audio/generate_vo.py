@@ -14,7 +14,12 @@ import soundfile as sf
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 MODELS = ROOT / "models"
-SCRIPT_NAME = "vo_script_v5.json" if "--v5" in sys.argv else "vo_script.json"
+if "--v6" in sys.argv:
+    SCRIPT_NAME = "vo_script_v6.json"
+elif "--v5" in sys.argv:
+    SCRIPT_NAME = "vo_script_v5.json"
+else:
+    SCRIPT_NAME = "vo_script.json"
 SCRIPT = json.loads((HERE / SCRIPT_NAME).read_text(encoding="utf-8"))
 ONNX = MODELS / "kokoro-v1.0.onnx"
 VOICES = MODELS / "voices-v1.0.bin"
@@ -60,7 +65,14 @@ def trial() -> None:
     print("Keeping af_heart @ 0.94 (playbook default; trial files are in audio/vo/trial/).")
 
 
-def mix_cut(cut: str, lines: list[dict], dest_name: str) -> dict:
+def mix_cut(
+    cut: str,
+    lines: list[dict],
+    dest_name: str,
+    *,
+    reuse_from: Path | None = None,
+    resynth_ids: set[str] | None = None,
+) -> dict:
     voice = SCRIPT["voice"]
     speed = SCRIPT["speed"]
     vo_dir = HERE / "vo" / cut
@@ -70,9 +82,22 @@ def mix_cut(cut: str, lines: list[dict], dest_name: str) -> dict:
     inputs: list[str] = []
     filters = []
     for i, line in enumerate(lines):
-        audio, rate = synth(line["text"], voice, speed)
         wav = vo_dir / f"{line['id']}.wav"
-        sf.write(wav, audio, rate)
+        reuse = (
+            reuse_from
+            and resynth_ids is not None
+            and line["id"] not in resynth_ids
+            and (reuse_from / f"{line['id']}.wav").exists()
+        )
+        if reuse:
+            src = reuse_from / f"{line['id']}.wav"
+            audio, rate = sf.read(src, dtype="float32")
+            if audio.ndim > 1:
+                audio = audio[:, 0]
+            sf.write(wav, audio, rate)
+        else:
+            audio, rate = synth(line["text"], voice, speed)
+            sf.write(wav, audio, rate)
         dur = len(audio) / rate
         start = float(line["startSec"])
         end = start + dur
@@ -84,6 +109,7 @@ def mix_cut(cut: str, lines: list[dict], dest_name: str) -> dict:
             "endSec": round(end, 3),
             "limitSec": round(limit, 3),
             "wav": str(wav.relative_to(ROOT)),
+            "resynth": not reuse,
         }
         segs.append(rec)
         if end > limit:
@@ -135,6 +161,24 @@ def main() -> int:
         trial()
         if "--trial-only" in sys.argv:
             return 0
+    if "--v6" in sys.argv:
+        # Only re-synth lines that dropped "okay" / "live"; reuse the rest of the v5 takes.
+        changed = {"hook", "standards", "outro"}
+        mix_cut(
+            "v6",
+            SCRIPT["main"],
+            "vo-v6.wav",
+            reuse_from=HERE / "vo" / "v5",
+            resynth_ids=changed,
+        )
+        mix_cut(
+            "v6-short",
+            SCRIPT["short"],
+            "vo-v6-short.wav",
+            reuse_from=HERE / "vo" / "v5-short",
+            resynth_ids=changed,
+        )
+        return 0
     if "--v5" in sys.argv:
         mix_cut("v5", SCRIPT["main"], "vo-v5.wav")
         mix_cut("v5-short", SCRIPT["short"], "vo-v5-short.wav")
