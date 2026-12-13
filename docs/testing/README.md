@@ -432,7 +432,7 @@ The window talks to the core in AG-UI events (T-04), so these prove the approval
 
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
-| `test_band_chrome_density_helpers` | Density fit / overlap / next-step helpers escalate before the pill can jam stage nav | [B-14](../../WORKBOARD.md#3-bugs-and-fixes), row 92 | Pass |
+| `test_band_chrome_density_helpers` | Density fit / overlap / next-step helpers escalate before the pill can jam stage nav | [B-14](../../WORKBOARD.md#3-bugs-and-fixes), row 93 | Pass |
 | `test_header_chrome_children_do_not_overlap` | Playwright: pill and stage nav bounding boxes do not overlap (gap ≥16) at 900–1300, DPR 1/1.25/1.5, long/short names, light/dark | [B-14](../../WORKBOARD.md#3-bugs-and-fixes) | Pass |
 | `test_header_chrome_markup_keeps_custom_caret` | Dist HTML/CSS keep in-pill caret shell, container queries, density classes; `.dock-head` is not `overflow-x: auto` | [B-14](../../WORKBOARD.md#3-bugs-and-fixes), Bugbot on #33 | Pass |
 

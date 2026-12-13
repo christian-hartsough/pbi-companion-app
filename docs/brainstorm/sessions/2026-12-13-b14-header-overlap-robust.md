@@ -33,7 +33,7 @@ Proof (Project store): `media/b14r2-header-990-dpr125-dark.png`, `…-990-dpr125
 
 ## Decisions
 
-- Row 92: measured-fit density + in-pill caret; container queries as baseline (row 91 is T-42).
+- Row 93: measured-fit density + in-pill caret; container queries as baseline (row 91 is T-42; row 92 is B-15 mascot).
 
 ## Merge order / Windows check
 
