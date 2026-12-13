@@ -28,4 +28,4 @@ Proof (Project store): `media/b15-mascot-alpha-before-after-landscape.png`, `med
 
 ## Decisions
 
-- Row 91: opaque silhouette via asset repair; dock/greet from fixed full.
+- Row 92: opaque silhouette via asset repair; dock/greet from fixed full (row 91 is T-42 on main).

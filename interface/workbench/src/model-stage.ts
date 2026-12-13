@@ -4,13 +4,14 @@ import { $ } from "./dom";
 import {
   assertDemoWrite,
   current,
+  pbiMode,
   selectedProjectId,
   setPose,
   setStatus,
 } from "./workbench-runtime";
 import { recordHistoryChange } from "./history-ledger";
 
-export type ModelTableId = "fact-sales" | "dim-date" | "dim-product";
+export type ModelTableId = string;
 export type ModelLayoutId = "star" | "left-right" | "top-bottom";
 export type ModelFieldKind = "key" | "column" | "measure";
 export type ModelField = { name: string; kind: ModelFieldKind };
@@ -22,7 +23,7 @@ export type ModelTableInfo = {
 };
 
 /** Contoso demo tables — field lists intentionally exceed 8 so the node dropdown scrolls. */
-const MODEL_TABLES: ModelTableInfo[] = [
+const DEMO_MODEL_TABLES: ModelTableInfo[] = [
   {
     id: "fact-sales",
     label: "Fact Sales",
@@ -78,7 +79,7 @@ const MODEL_TABLES: ModelTableInfo[] = [
 ];
 /** Visible rows in an open node field list before scrolling. */
 const MODEL_FIELD_VISIBLE = 8;
-export type ModelEdgeId = "sales-date" | "sales-product";
+export type ModelEdgeId = string;
 export type ModelEdgeInfo = {
   id: ModelEdgeId;
   from: ModelTableId;
@@ -89,7 +90,7 @@ export type ModelEdgeInfo = {
   active: boolean;
   crossFilter: string;
 };
-const MODEL_EDGES: ModelEdgeInfo[] = [
+const DEMO_MODEL_EDGES: ModelEdgeInfo[] = [
   {
     id: "sales-date",
     from: "fact-sales",
@@ -111,13 +112,19 @@ const MODEL_EDGES: ModelEdgeInfo[] = [
     crossFilter: "Single",
   },
 ];
+let MODEL_TABLES: ModelTableInfo[] = DEMO_MODEL_TABLES.map((t) => ({
+  ...t,
+  fields: t.fields.map((f) => ({ ...f })),
+}));
+let MODEL_EDGES: ModelEdgeInfo[] = DEMO_MODEL_EDGES.map((e) => ({ ...e }));
+
 export type ModelFieldRef = { table: ModelTableId; field: string };
 export type ModelRelDraft = {
   from: ModelFieldRef;
   to: ModelFieldRef;
   evaluation: string;
 };
-const MODEL_LAYOUTS: Record<ModelLayoutId, Record<ModelTableId, { x: number; y: number }>> = {
+const DEMO_MODEL_LAYOUTS: Record<ModelLayoutId, Record<string, { x: number; y: number }>> = {
   star: {
     "fact-sales": { x: 50, y: 52 },
     "dim-date": { x: 22, y: 28 },
@@ -134,9 +141,50 @@ const MODEL_LAYOUTS: Record<ModelLayoutId, Record<ModelTableId, { x: number; y: 
     "dim-product": { x: 50, y: 78 },
   },
 };
+let MODEL_LAYOUTS: Record<ModelLayoutId, Record<string, { x: number; y: number }>> = {
+  star: { ...DEMO_MODEL_LAYOUTS.star },
+  "left-right": { ...DEMO_MODEL_LAYOUTS["left-right"] },
+  "top-bottom": { ...DEMO_MODEL_LAYOUTS["top-bottom"] },
+};
 let selectedModelTable: ModelTableId | null = "fact-sales";
 let selectedModelEdge: ModelEdgeId | null = null;
 let modelLayout: ModelLayoutId = "star";
+
+function layoutPositionsFor(tables: ModelTableInfo[]): Record<ModelLayoutId, Record<string, { x: number; y: number }>> {
+  const ids = tables.map((t) => t.id);
+  if (ids.every((id) => DEMO_MODEL_LAYOUTS.star[id])) {
+    return {
+      star: { ...DEMO_MODEL_LAYOUTS.star },
+      "left-right": { ...DEMO_MODEL_LAYOUTS["left-right"] },
+      "top-bottom": { ...DEMO_MODEL_LAYOUTS["top-bottom"] },
+    };
+  }
+  const star: Record<string, { x: number; y: number }> = {};
+  const leftRight: Record<string, { x: number; y: number }> = {};
+  const topBottom: Record<string, { x: number; y: number }> = {};
+  const facts = tables.filter((t) => t.kind === "Fact");
+  const dims = tables.filter((t) => t.kind !== "Fact");
+  const hub = facts[0] || tables[0];
+  if (hub) {
+    star[hub.id] = { x: 50, y: 52 };
+    leftRight[hub.id] = { x: 50, y: 48 };
+    topBottom[hub.id] = { x: 50, y: 48 };
+  }
+  const orbit = dims.length ? dims : tables.slice(1);
+  orbit.forEach((table, index) => {
+    const t = (index + 0.5) / Math.max(orbit.length, 1);
+    const angle = Math.PI * 1.2 + t * Math.PI * 1.1;
+    star[table.id] = { x: 50 + Math.cos(angle) * 28, y: 48 + Math.sin(angle) * 22 };
+    leftRight[table.id] = { x: 18 + (index % 3) * 32, y: 28 + Math.floor(index / 3) * 28 };
+    topBottom[table.id] = { x: 22 + (index % 3) * 28, y: 18 + Math.floor(index / 3) * 28 };
+  });
+  tables.forEach((table, index) => {
+    if (!star[table.id]) star[table.id] = { x: 20 + (index % 4) * 20, y: 24 + Math.floor(index / 4) * 22 };
+    if (!leftRight[table.id]) leftRight[table.id] = star[table.id];
+    if (!topBottom[table.id]) topBottom[table.id] = star[table.id];
+  });
+  return { star, "left-right": leftRight, "top-bottom": topBottom };
+}
 export function refreshModelAfterLayout() {
   if (current !== "model") return;
   window.requestAnimationFrame(() => {
@@ -149,6 +197,18 @@ export function refreshModelAfterLayout() {
 export function syncModelFileBanner() {
   const banner = $("model-file-banner");
   if (!banner) return;
+  if (pbiMode === "live") {
+    banner.hidden = MODEL_TABLES.length === 0;
+    banner.textContent = MODEL_TABLES.length
+      ? "Live model from Power BI Desktop."
+      : "No live model schema yet — open a Desktop model and Refresh.";
+    return;
+  }
+  if (pbiMode === "fake") {
+    banner.hidden = false;
+    banner.textContent = "Fake Contoso Desktop inventory (offline --pbi fake).";
+    return;
+  }
   const throwaway = selectedProjectId === "throwaway-model";
   banner.hidden = !throwaway;
   banner.textContent = throwaway
@@ -730,30 +790,32 @@ export function wireModelStage() {
   const search = $("model-table-search") as HTMLInputElement | null;
   search?.addEventListener("input", () => filterModelTables(search.value));
 
-  document.querySelectorAll<HTMLButtonElement>(".model-table-list [data-table]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const table = btn.getAttribute("data-table") || "";
-      if (isModelTable(table)) selectModelTable(table);
-    });
+  // Event delegation so live inventory rebuilds keep working.
+  $("model-table-list")?.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest("button[data-table]") as HTMLButtonElement | null;
+    if (!btn) return;
+    const table = btn.getAttribute("data-table") || "";
+    if (isModelTable(table)) selectModelTable(table);
   });
 
-  document.querySelectorAll<HTMLButtonElement>(".model-node-select[data-table]").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
+  $("model-diagram")?.addEventListener("click", (e) => {
+    const target = e.target as HTMLElement | null;
+    const expand = target?.closest("[data-table-expand]") as HTMLButtonElement | null;
+    if (expand) {
       e.stopPropagation();
-      const table = btn.getAttribute("data-table") || "";
-      if (!isModelTable(table)) return;
-      // Table click: highlight + relationships + bottom details — never expand fields.
-      selectModelTable(table);
-    });
-  });
-  document.querySelectorAll<HTMLButtonElement>("[data-table-expand]").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const table = btn.getAttribute("data-table-expand") || "";
+      const table = expand.getAttribute("data-table-expand") || "";
       if (!isModelTable(table)) return;
       selectModelTable(table);
       toggleModelNodeOpen(table);
-    });
+      return;
+    }
+    const selectBtn = target?.closest(".model-node-select[data-table]") as HTMLButtonElement | null;
+    if (selectBtn) {
+      e.stopPropagation();
+      const table = selectBtn.getAttribute("data-table") || "";
+      if (!isModelTable(table)) return;
+      selectModelTable(table);
+    }
   });
 
   $("model-edges")?.addEventListener("click", (e) => {
@@ -774,7 +836,7 @@ export function wireModelStage() {
 
   $("model-rel-close")?.addEventListener("click", () => {
     clearModelEdgeSelection();
-    if (!selectedModelTable) selectModelTable("fact-sales");
+    if (!selectedModelTable && MODEL_TABLES[0]) selectModelTable(MODEL_TABLES[0].id);
   });
   $("model-rel-apply")?.addEventListener("click", () => applyRelationshipDraft());
   $("model-rel-cancel")?.addEventListener("click", () => cancelRelationshipDraft());
@@ -883,7 +945,7 @@ export function wireModelStage() {
   applyModelLayout(modelLayout);
   if (selectedModelTable) selectModelTable(selectedModelTable);
   // Demo default: open Fact Sales fields so the dropdown + scroll affordance is visible.
-  setModelNodeOpen("fact-sales", true);
+  if (isModelTable("fact-sales")) setModelNodeOpen("fact-sales", true);
   window.requestAnimationFrame(() => fitModelCamera());
 
   window.addEventListener("resize", () => {
@@ -902,4 +964,150 @@ export function wireModelStage() {
       });
     }
   }) as EventListener);
+}
+
+function rebuildModelDomFromActive() {
+  const list = $("model-table-list");
+  if (list) {
+    list.replaceChildren();
+    MODEL_TABLES.forEach((table) => {
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.table = table.id;
+      btn.textContent = table.label;
+      if (table.id === selectedModelTable) btn.classList.add("is-selected");
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+  }
+  const empty = $("model-table-empty");
+  if (empty) empty.hidden = MODEL_TABLES.length > 0;
+
+  const diagram = $("model-diagram");
+  const edges = $("model-edges");
+  if (diagram && edges) {
+    diagram.querySelectorAll(".model-node").forEach((node) => node.remove());
+    MODEL_TABLES.forEach((table) => {
+      const node = document.createElement("div");
+      node.className = "model-node";
+      node.dataset.table = table.id;
+      node.id = "node-" + table.id;
+      node.innerHTML =
+        '<div class="model-node-head" data-table="' +
+        table.id +
+        '">' +
+        '<button type="button" class="model-node-select" data-table="' +
+        table.id +
+        '" title="' +
+        table.label +
+        '" aria-label="Select ' +
+        table.label +
+        '">' +
+        '<span class="model-node-kind">' +
+        table.kind +
+        "</span>" +
+        '<span class="model-node-name">' +
+        table.label +
+        "</span></button>" +
+        '<button type="button" class="model-node-chevron" data-table-expand="' +
+        table.id +
+        '" aria-expanded="false" aria-label="Expand ' +
+        table.label +
+        ' fields" title="Expand fields"></button></div>' +
+        '<ul class="model-node-fields" id="fields-' +
+        table.id +
+        '" hidden></ul>';
+      diagram.appendChild(node);
+    });
+  }
+  renderModelNodeFields();
+  wireModelFieldDrag();
+  applyModelLayout(modelLayout);
+  syncModelFileBanner();
+  if (selectedModelTable && isModelTable(selectedModelTable)) selectModelTable(selectedModelTable);
+  else if (MODEL_TABLES[0]) selectModelTable(MODEL_TABLES[0].id);
+  else {
+    selectedModelTable = null;
+    clearModelSelectionIfPresent();
+    drawModelEdges();
+  }
+  refreshModelAfterLayout();
+}
+
+function normalizeLiveTables(raw: unknown): ModelTableInfo[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ModelTableInfo[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    const id = String(row.id || row.label || "").trim();
+    const label = String(row.label || row.name || id).trim();
+    if (!id || !label) continue;
+    const kind = row.kind === "Fact" ? "Fact" : "Dim";
+    const fieldsRaw = Array.isArray(row.fields) ? row.fields : [];
+    const fields: ModelField[] = [];
+    for (const f of fieldsRaw) {
+      if (!f || typeof f !== "object") continue;
+      const fr = f as Record<string, unknown>;
+      const name = String(fr.name || "").trim();
+      if (!name) continue;
+      const k = fr.kind === "key" || fr.kind === "measure" ? fr.kind : "column";
+      fields.push({ name, kind: k });
+    }
+    out.push({ id, label, kind, fields });
+  }
+  return out;
+}
+
+function normalizeLiveEdges(raw: unknown): ModelEdgeInfo[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ModelEdgeInfo[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    const id = String(row.id || "").trim();
+    const from = String(row.from || "").trim();
+    const to = String(row.to || "").trim();
+    if (!id || !from || !to) continue;
+    out.push({
+      id,
+      from,
+      to,
+      fromColumn: String(row.fromColumn || ""),
+      toColumn: String(row.toColumn || ""),
+      cardinality: String(row.cardinality || "Many to one (*:1)"),
+      active: row.active !== false,
+      crossFilter: String(row.crossFilter || "Single"),
+    });
+  }
+  return out;
+}
+
+/** Replace Contoso fixtures with live Desktop inventory (or empty). */
+export function applyLiveModelInventory(inv: { tables?: unknown; edges?: unknown }) {
+  MODEL_TABLES = normalizeLiveTables(inv.tables);
+  MODEL_EDGES = normalizeLiveEdges(inv.edges);
+  MODEL_LAYOUTS = layoutPositionsFor(MODEL_TABLES);
+  selectedModelTable = MODEL_TABLES[0]?.id || null;
+  selectedModelEdge = null;
+  rebuildModelDomFromActive();
+}
+
+/** Restore Contoso demo diagram fixtures. */
+export function resetModelToDemoFixtures() {
+  MODEL_TABLES = DEMO_MODEL_TABLES.map((t) => ({
+    ...t,
+    fields: t.fields.map((f) => ({ ...f })),
+  }));
+  MODEL_EDGES = DEMO_MODEL_EDGES.map((e) => ({ ...e }));
+  MODEL_LAYOUTS = {
+    star: { ...DEMO_MODEL_LAYOUTS.star },
+    "left-right": { ...DEMO_MODEL_LAYOUTS["left-right"] },
+    "top-bottom": { ...DEMO_MODEL_LAYOUTS["top-bottom"] },
+  };
+  selectedModelTable = "fact-sales";
+  selectedModelEdge = null;
+  rebuildModelDomFromActive();
+  if (isModelTable("fact-sales")) setModelNodeOpen("fact-sales", true);
 }

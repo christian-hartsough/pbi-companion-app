@@ -397,7 +397,7 @@ The window talks to the core in AG-UI events (T-04), so these prove the approval
 | `test_product_pages_declare_strict_csp` | Chat, editor, and workbench `index.html` and `strict.html` all declare ADR-0006 CSP with `connect-src 'none'` | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
 | `test_shell_defaults_to_strict_csp_page` | Shell defaults `--page` to `strict` (chat, editor, workbench) | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
 | `test_workbench_names_rune_and_stages` | Rune band + takeover; workflow stage order; Settings dialog; tokens | [T-34](../../WORKBOARD.md), decision log rows 57–59 | Pass |
-| `test_workbench_launch_entry_scaffold` | Launch splash (≥5s), Rune greeting, tutorial stub, demo open projects, `list_open_projects` hook, session handoff | [T-35](../../WORKBOARD.md), decision log row 60 | Pass |
+| `test_workbench_launch_entry_scaffold` | Launch splash (≥5s), Rune greeting, tutorial stub, demo open projects / live empty seed, discovery hooks, session handoff | [T-35](../../WORKBOARD.md), [T-42](../../WORKBOARD.md), decision log rows 60 and 91 | Pass |
 | `test_model_health_chip_and_offline_export_align` | Health “Generate maintenance plan” chip is Health-stage + Model tab only; offline Export Report Markdown/JSON match the selected report type | [T-40](../../WORKBOARD.md), Bugbot on PR #29 | Pass |
 | `test_custom_chat_rune_usage_keeps_approval_lock` | `RUNE_USAGE` handler does not clear `waitingCard`/`busy` (approval interrupt stays locked) | Rune Efficiency Phase 1 / Bugbot | Pass |
 | `test_markdown_source_forbids_anchor_tags_and_href` | Product markdown path forbids `<a>` / `href` in source | Prompt-injected link navigation | Pass |
@@ -435,13 +435,14 @@ The window talks to the core in AG-UI events (T-04), so these prove the approval
 | `test_shell_editor_page_address_has_no_query_or_fragment` | Product editor addresses have no `?` or `#` (B-03) | [ADR-0006](../adr/0006-window-shell-and-chat-page.md) | Pass |
 | `test_shell_editor_page_functions_reach_nothing_else` | Editor expose surface is exactly ready/ping/mark/refresh/finish; crafted calls reach nothing | [Brief §8.2](../enterprise/enterprise-readiness-brief.md#82-code-enforced-gates) | Pass |
 
-### Power BI backend switch (T-33): `shell/tests/test_pbi_backend.py`
+### Power BI backend switch (T-33 / T-42): `shell/tests/test_pbi_backend.py`
 
-Wiring only — never starts Microsoft's binary (row 22). Contoso fake stays the default for offline/CI.
+Wiring only — never starts Microsoft's binary (row 22). Contoso fake for `--demo` / `--pbi fake`; `--profile` defaults to live Desktop.
 
 | Test | What it proves | Requirement | Result |
 |---|---|---|---|
-| `test_shell_parse_args_defaults_to_fake_pbi` | Chat defaults `--pbi fake` with Contoso file hint | Desktop confirmation prep | Pass |
+| `test_shell_parse_args_defaults_to_fake_pbi` | `--demo` forces `--pbi fake` with Contoso file hint | Desktop confirmation prep | Pass |
+| `test_shell_parse_args_profile_defaults_to_real_pbi` | `--profile` implies `--pbi real`; `--pbi fake` opts out | [T-42](../../WORKBOARD.md), decision log row 91 | Pass |
 | `test_shell_parse_args_accepts_real_pbi_and_file` | `--pbi real`, `--file`, `--port`, `--mcp-node-modules` parse | Desktop confirmation prep | Pass |
 | `test_file_key_for_slugs_desktop_hint_on_real_default` | Real path slugs `--file` into `file_key` when left at `default` | [Decision log row 51](../decisions.md) | Pass |
 | `test_contoso_fake_backend_pre_pins_and_uses_real_shape_toolset` | Fake backend pre-pins and points stdio at `fake_real_mcp.py` | [Decision log row 48](../decisions.md) | Pass |
@@ -449,6 +450,25 @@ Wiring only — never starts Microsoft's binary (row 22). Contoso fake stays the
 | `test_microsoft_server_backend_wires_pinned_binary_and_unpinned_holder` | Real backend targets the pinned binary with `--start`, scrubbed env, holder unpinned until Session Connect | [Decision log rows 22, 28, 29](../decisions.md) | Pass |
 | `test_build_pbi_backend_switches_on_source` | `build_pbi_backend` selects fake vs real | Desktop confirmation prep | Pass |
 | `test_resolve_node_modules_prefers_flag_then_env` | Node-modules path: CLI flag, then `PBI_MCP_NODE_MODULES`, then cwd default | [Brief §12](../enterprise/enterprise-readiness-brief.md#12-software-supply-chain-and-distribution) | Pass |
+
+### Live Desktop discovery (T-42): `shell/tests/test_discovery.py`
+
+Offline fakes/mocks only — never starts Microsoft's binary (row 22). Windows Desktop verification is the owner's.
+
+| Test | What it proves | Requirement | Result |
+|---|---|---|---|
+| `test_projects_from_instances_maps_desktop_titles` | ListLocalInstances rows → open-project ids/names | [T-42](../../WORKBOARD.md), row 91 | Pass |
+| `test_display_name_strips_desktop_suffix` | Window title suffix stripped for UI label | [T-42](../../WORKBOARD.md) | Pass |
+| `test_demo_discovery_result_is_contoso_only` | Demo discovery returns Contoso stand-ins | [T-42](../../WORKBOARD.md) | Pass |
+| `test_discover_open_projects_empty_and_error` | Empty list → honest empty message; call failure → error | [T-42](../../WORKBOARD.md) | Pass |
+| `test_parse_args_profile_implies_real_pbi` | Profile ⇒ real; fake opt-out; demo ⇒ fake | Decision log row 91 | Pass |
+| `test_require_real_pbi_ready_messages_when_eula_missing` | Clear refuse when EULA env unset | Decision log row 23 / 91 | Pass |
+| `test_workbench_page_config_live_starts_without_contoso` | Live config seeds no Contoso openProjects | [T-42](../../WORKBOARD.md) | Pass |
+| `test_pbi_mode_for_profile_fake` | `--pbi fake` with profile is fake mode | [T-42](../../WORKBOARD.md) | Pass |
+| `test_catalog_shapes_model_and_calcs` | Catalog → Model tables + Code calc formulas | [T-42](../../WORKBOARD.md) | Pass |
+| `test_list_open_projects_via_contoso_fake_session` | Fake MCP discovery + inventory without Microsoft binary | Row 22 | Pass |
+| `test_list_open_projects_empty_when_fake_has_no_instances` | `FAKE_REAL_MCP_NO_INSTANCES` → honest empty | [T-42](../../WORKBOARD.md) | Pass |
+| `test_workbench_exposes_discovery_hooks` | Expose surface includes list/connect/inventory | [T-42](../../WORKBOARD.md) | Pass |
 
 ### App shell metadata reads: `shell/tests/test_metadata.py`
 

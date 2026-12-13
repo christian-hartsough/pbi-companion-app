@@ -1,8 +1,7 @@
 """Workbench window: launch entry → Rune band (= chat + takeover) atop workflow stages.
 
-T-35 launch scaffold + T-34 chrome (rows 58–60). Menu: Standards → Model → Code →
-History → Canvas → Health. Splash only when load ≥ 5s; greeting lists open projects
-(demo stand-ins until Desktop discovery is wired).
+T-35 launch scaffold + T-34 chrome (rows 58–60). T-42: live-only Desktop discovery when
+`--profile` (default `--pbi real`); Contoso stand-ins only for `--demo` / `--pbi fake`.
 """
 
 from __future__ import annotations
@@ -18,6 +17,13 @@ from shell.chat import (
     build_session,
     page_functions,
     parse_args,
+    require_real_pbi_ready,
+)
+from shell.discovery import DEMO_OPEN_PROJECTS, demo_discovery_result
+from shell.live_model import (
+    connect_session_to_project,
+    list_open_projects_for_session,
+    model_inventory_for_session,
 )
 from shell.navigation import install_navigation_guard
 from shell.paths import interface_dist
@@ -26,21 +32,14 @@ from shell.reporter import Reporter
 
 T0 = time.perf_counter()
 
-# Contoso-only stand-ins (R-11). Replace via list_open_projects when Desktop enumeration lands.
-DEMO_OPEN_PROJECTS: list[dict[str, str]] = [
-    {
-        "id": "contoso-sales",
-        "name": "Contoso Sales",
-        "path": r"C:\Users\Contoso\Documents\Contoso Sales.pbip",
-        "source": "demo",
-    },
-    {
-        "id": "throwaway-model",
-        "name": "Throwaway Model",
-        "path": r"C:\Users\Contoso\Documents\Throwaway Model.pbip",
-        "source": "demo",
-    },
-]
+
+def pbi_mode_for(opts: Any) -> str:
+    """demo | fake | live — drives launch list + Model/Code data source."""
+    if bool(getattr(opts, "demo", False)) or opts.profile is None:
+        return "demo"
+    if getattr(opts, "pbi", "real") == "fake":
+        return "fake"
+    return "live"
 
 
 def page_url(opts: Any) -> str:
@@ -51,13 +50,22 @@ def page_url(opts: Any) -> str:
 
 
 def workbench_page_config(opts: Any) -> dict[str, Any]:
-    """Settings pushed after ready — includes launch/demo project list."""
+    """Settings pushed after ready — demo seeds Contoso; live starts empty until discovery."""
+    mode = pbi_mode_for(opts)
+    demo = mode == "demo"
     cfg: dict[str, Any] = {
         "auto": bool(opts.auto),
         "page": opts.page,
-        "demo": bool(getattr(opts, "demo", False) or opts.profile is None),
-        "openProjects": list(DEMO_OPEN_PROJECTS),
+        "demo": demo,
+        "pbiMode": mode,
+        "openProjects": list(DEMO_OPEN_PROJECTS) if mode in ("demo", "fake") else [],
     }
+    if mode == "demo":
+        cfg["discoveryHint"] = demo_discovery_result().message
+    elif mode == "fake":
+        cfg["discoveryHint"] = "Fake Desktop list (Contoso offline)."
+    else:
+        cfg["discoveryHint"] = "Discovering models open in Power BI Desktop…"
     if getattr(opts, "force_splash", False):
         # Keep the ≥5s rule: delay readiness so the hover splash actually appears.
         cfg["readyDelayMs"] = 5500
@@ -68,27 +76,47 @@ def workbench_page_config(opts: Any) -> dict[str, Any]:
 
 
 def workbench_functions(app: ChatApp, opts: Any) -> list[Any]:
-    """Chat expose surface plus the open-project discovery hook (demo for now)."""
+    """Chat expose surface plus live Desktop discovery / inventory hooks."""
     base = page_functions(app)
+    mode = pbi_mode_for(opts)
+    discovery_mode = "demo" if mode == "demo" else ("fake" if mode == "fake" else "live")
 
-    def list_open_projects() -> list[dict[str, str]]:
-        """Hook for real Desktop open-PBIP enumeration later.
+    def list_open_projects() -> dict[str, Any]:
+        """Discover open Desktop models (or Contoso stand-ins in demo/fake).
 
-        Today returns Contoso demo stand-ins so the greeting list works offline.
+        Returns a DiscoveryResult dict: ok, mode, projects, empty, message, error.
         """
-        # TODO(T-35 follow-up): enumerate Power BI Desktop open projects on Windows.
-        _ = opts  # reserved for file hints / real discovery options
-        return list(DEMO_OPEN_PROJECTS)
+        if mode == "demo":
+            return demo_discovery_result().as_dict()
+        return list_open_projects_for_session(app.session, mode=discovery_mode)
 
-    return [*base, list_open_projects]
+    def connect_open_project(project: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Connect / reconnect ConnectionHolder to the launch pick (live/fake only)."""
+        if mode == "demo":
+            return {"ok": True, "demo": True}
+        row = project if isinstance(project, dict) else {}
+        name = str(row.get("name") or getattr(opts, "file", None) or "").strip()
+        port_raw = row.get("port")
+        port = int(port_raw) if port_raw not in (None, "") else getattr(opts, "port", None)
+        connection_string = row.get("connection_string") or row.get("connectionString")
+        return connect_session_to_project(
+            app.session,
+            file_hint=name or str(getattr(opts, "file", "Contoso Sales")),
+            port=port if isinstance(port, int) else None,
+            connection_string=str(connection_string) if connection_string else None,
+        )
+
+    def get_model_inventory() -> dict[str, Any]:
+        """Tables / relationships / calcs for Model + Code stages."""
+        return model_inventory_for_session(app.session, mode=discovery_mode)
+
+    return [*base, list_open_projects, connect_open_project, get_model_inventory]
 
 
 def parse_workbench_args(argv: list[str] | None = None) -> Any:
     """Reuse chat flags; add launch-demo helpers for splash screenshots."""
-    # parse_args builds its own parser; extend via a second pass for workbench-only flags.
     import argparse
 
-    # First parse known chat args (ignore unknown so we can add ours).
     pre = argparse.ArgumentParser(add_help=False)
     pre.add_argument("--force-splash", action="store_true",
                      help="delay ready past 5s so the launch splash appears (demo/screenshot)")
@@ -159,6 +187,12 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if not opts.demo and opts.profile is None:
         opts.demo = True
+        opts.pbi = "fake"
+
+    eula_error = require_real_pbi_ready(opts)
+    if eula_error:
+        print(eula_error)
+        return 2
 
     reporter = Reporter(opts.report)
     session = build_session(opts)
@@ -186,8 +220,9 @@ def main(argv: list[str] | None = None) -> int:
     window.events.closed += on_closed
     result: dict[str, Any] = {
         "page": opts.page,
-        "auto": opts.auto,
+        "auto": bool(opts.auto),
         "demo": bool(opts.demo),
+        "pbi": getattr(opts, "pbi", "fake"),
         "ui": "workbench",
         "force_splash": bool(getattr(opts, "force_splash", False)),
         "frozen": getattr(sys, "frozen", False),
