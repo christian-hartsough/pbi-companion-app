@@ -238,11 +238,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="PBI Companion chat window (T-31).")
     parser.add_argument("--demo", action="store_true", help="offline stand-in Claude + Contoso fake (no key)")
     parser.add_argument("--profile", type=Path, help="endpoint profile JSON/JSONC (real Claude; needs a key)")
-    parser.add_argument("--pbi", choices=["fake", "real"], default="fake",
-                        help="Power BI backend with --profile: Contoso fake (default, offline/CI) or "
-                             "Microsoft's pinned MCP server (Windows; needs license + Desktop)")
+    parser.add_argument(
+        "--pbi",
+        choices=["fake", "real"],
+        default=None,
+        help="Power BI backend with --profile: live Desktop via Microsoft's pinned MCP (default when "
+             "--profile is set; needs PBI_MODELING_MCP_ACCEPT_EULA=true + Desktop), or Contoso fake "
+             "(--pbi fake, offline/CI opt-out). --demo always uses Contoso.",
+    )
     parser.add_argument("--file", default="Contoso Sales",
-                        help="text in the Desktop window title for Connect (with --pbi real)")
+                        help="text in the Desktop window title for Connect (with --pbi real); "
+                             "optional when the launch list discovers open models")
     parser.add_argument("--port", type=int, default=None,
                         help="Desktop Analysis Services port; skips ListLocalInstances when set")
     parser.add_argument("--mcp-node-modules", type=Path, default=None,
@@ -260,7 +266,33 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--timeout", type=float, default=150.0, help="seconds to wait for the page to finish")
     parser.add_argument("--end-hold", type=float, default=2.0, help="seconds to keep running after DONE")
     parser.add_argument("--report", type=Path, help="file for READY / STREAMING / DONE / RESULT lines")
-    return parser.parse_args(argv)
+    opts = parser.parse_args(argv)
+    # Live-only product path (T-42 / decision log): --profile implies real Power BI unless
+    # --pbi fake opts out. --demo (or no profile) stays Contoso fake.
+    if opts.demo or opts.profile is None:
+        opts.pbi = "fake"
+    elif opts.pbi is None:
+        opts.pbi = "real"
+    return opts
+
+
+def require_real_pbi_ready(opts: argparse.Namespace) -> str | None:
+    """Return a clear user-facing error when --pbi real cannot start (EULA), else None.
+
+    Does not start Microsoft's binary (row 22). Only checks the person-accepted license env.
+    """
+    if getattr(opts, "demo", False) or getattr(opts, "pbi", "fake") != "real":
+        return None
+    from companion.powerbi.server import EULA_URL, LICENSE_VARIABLE
+
+    if os.environ.get(LICENSE_VARIABLE, "").lower() != "true":
+        return (
+            f"--profile runs against live Power BI Desktop (default --pbi real). "
+            f"Read Microsoft's license first: {EULA_URL}. If you accept it, set "
+            f"{LICENSE_VARIABLE}=true in this shell before starting. "
+            f"The app never accepts it for you. Use --pbi fake for Contoso offline, or --demo."
+        )
+    return None
 
 
 def page_url(opts: argparse.Namespace) -> str:
@@ -287,8 +319,8 @@ def build_session(opts: argparse.Namespace) -> Any:
         # Offline demo always uses the invent-shape Contoso fake (no Microsoft binary).
         return DemoSession(log_path, words=opts.words, rate=opts.rate, markdown=True,
                            data_root_path=root, file_key=file_key)
-    # Real Claude from the profile (T-28). Power BI: Contoso fake by default; --pbi real starts the
-    # pinned Microsoft server and Connect (rows 22, 28, 29). Never start that binary in the cloud.
+    # Real Claude from the profile (T-28). Power BI: --profile defaults to live Desktop
+    # (--pbi real); --pbi fake opts out to Contoso (T-42). Never start that binary in the cloud.
     from companion.agent import build_agent
     from companion.endpoint import build_model
     from companion.profile import load_profile
@@ -297,7 +329,7 @@ def build_session(opts: argparse.Namespace) -> Any:
     profile = load_profile(opts.profile)
     model, settings = build_model(profile, resolve_secrets=True)
     backend = build_pbi_backend(
-        getattr(opts, "pbi", "fake"),
+        getattr(opts, "pbi", "real"),
         log_path=log_path,
         file_hint=file_hint,
         port=getattr(opts, "port", None),
@@ -369,6 +401,12 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if not opts.demo and opts.profile is None:
         opts.demo = True  # default to offline demo until a profile is supplied
+        opts.pbi = "fake"
+
+    eula_error = require_real_pbi_ready(opts)
+    if eula_error:
+        print(eula_error)
+        return 2
 
     reporter = Reporter(opts.report)
     # Window first: create the session object without starting MCP, open the window, then start behind it.

@@ -23,8 +23,11 @@ import {
   configureOwnsReady,
   current,
   demoMode,
+  discoveryError,
+  discoveryMessage,
   discoverySource,
   dockMinimized,
+  pbiMode,
   efficiencyPrefs,
   enterTakeover,
   exitTakeover,
@@ -44,9 +47,12 @@ import {
   syncPermissionControls,
   setConfigureOwnsReady,
   setDemoMode,
+  setDiscoveryError,
+  setDiscoveryMessage,
   setDiscoverySource,
   setLoadReady,
   setOpenProjects,
+  setPbiMode,
   setPendingPropose,
   setPose,
   setSelectedProjectId,
@@ -87,6 +93,7 @@ import {
   type HistoryRecordInput,
 } from "./history-ledger";
 import {
+  applyLiveModelInventory,
   applyRelationshipDraft,
   cancelRelationshipDraft,
   clearModelSelectionIfPresent,
@@ -95,18 +102,21 @@ import {
   modelRelDraft,
   proposeFieldRelationship,
   refreshModelAfterLayout,
+  resetModelToDemoFixtures,
   syncModelFileBanner,
   wireModelStage,
   type ModelFieldRef,
 } from "./model-stage";
 import {
   applyCodeCalc,
+  applyLiveCalcs,
   getCodeDraft,
   getToolInvocationLog,
   highlightCodeText,
   isFormulaToolId,
   loadHistoryForConnectedFile,
   openHistoryStageForChange,
+  resetCalcsToDemoFixtures,
   recordToolInvocation,
   refreshCodeForConnectedFile,
   renderCurrentResult,
@@ -191,36 +201,158 @@ function normalizeProjects(raw: unknown): OpenProject[] {
       name,
       path: row.path != null ? String(row.path) : undefined,
       source: row.source != null ? String(row.source) : undefined,
+      port: row.port != null ? String(row.port) : undefined,
+      connection_string:
+        row.connection_string != null
+          ? String(row.connection_string)
+          : row.connectionString != null
+            ? String(row.connectionString)
+            : undefined,
     });
   }
   return out;
 }
 
-/**
- * Hook for real Desktop enumeration later.
- * Prefer bridge `list_open_projects` when exposed; else configured / demo list.
- */
+type DiscoveryPayload = {
+  ok?: boolean;
+  mode?: string;
+  projects?: unknown;
+  empty?: boolean;
+  message?: string | null;
+  error?: string | null;
+};
+
+function applyDiscoveryPayload(raw: unknown): OpenProject[] {
+  // Legacy array reply (older shell) — treat as projects only.
+  if (Array.isArray(raw)) {
+    const list = normalizeProjects(raw);
+    setDiscoveryError(null);
+    setDiscoveryMessage(null);
+    if (pbiMode === "live") {
+      setDiscoverySource(list.length ? "live" : "live");
+      return list;
+    }
+    setDiscoverySource(list.length ? "bridge" : "demo");
+    return list.length ? list : DEMO_OPEN_PROJECTS.slice();
+  }
+  const payload = (raw && typeof raw === "object" ? raw : {}) as DiscoveryPayload;
+  const list = normalizeProjects(payload.projects);
+  const err = payload.error != null ? String(payload.error) : null;
+  const msg = payload.message != null ? String(payload.message) : null;
+  setDiscoveryError(err);
+  setDiscoveryMessage(msg);
+  if (err || payload.ok === false) {
+    setDiscoverySource("error");
+    return [];
+  }
+  if (payload.mode === "demo" || pbiMode === "demo") {
+    setDiscoverySource("demo");
+    return list.length ? list : DEMO_OPEN_PROJECTS.slice();
+  }
+  if (payload.mode === "fake" || pbiMode === "fake") {
+    setDiscoverySource("fake");
+    return list;
+  }
+  setDiscoverySource("live");
+  return list;
+}
+
+/** Prefer bridge `list_open_projects`; live mode never falls back to Contoso stand-ins. */
 function discoverOpenProjects(): Promise<OpenProject[]> {
   const api = (window as any).pywebview && (window as any).pywebview.api;
   if (api && typeof api.list_open_projects === "function") {
     return Promise.resolve(api.list_open_projects()).then(
-      (raw: unknown) => {
-        const list = normalizeProjects(raw);
-        if (list.length) {
-          setDiscoverySource("bridge");
-          return list;
-        }
-        setDiscoverySource("demo");
-        return openProjects.length ? openProjects : DEMO_OPEN_PROJECTS.slice();
-      },
-      () => {
-        setDiscoverySource("demo");
-        return openProjects.length ? openProjects : DEMO_OPEN_PROJECTS.slice();
+      (raw: unknown) => applyDiscoveryPayload(raw),
+      (err: unknown) => {
+        setDiscoverySource("error");
+        setDiscoveryError(err instanceof Error ? err.message : "Discovery failed");
+        setDiscoveryMessage(null);
+        return pbiMode === "live" || pbiMode === "fake" ? [] : DEMO_OPEN_PROJECTS.slice();
       },
     );
   }
-  setDiscoverySource(openProjects === DEMO_OPEN_PROJECTS ? "demo" : discoverySource);
+  if (pbiMode === "live" || pbiMode === "fake") {
+    setDiscoverySource(pbiMode);
+    setDiscoveryMessage("Open a model in Power BI Desktop");
+    return Promise.resolve([]);
+  }
+  setDiscoverySource("demo");
   return Promise.resolve(openProjects.length ? openProjects.slice() : DEMO_OPEN_PROJECTS.slice());
+}
+
+function refreshOpenProjects(): Promise<OpenProject[]> {
+  return discoverOpenProjects().then((projects) => {
+    setOpenProjects(projects);
+    renderProjectList(openProjects);
+    syncConnectedFile({ refreshCode: false });
+    syncDemoChrome();
+    return projects;
+  });
+}
+
+async function loadLiveModelData(): Promise<void> {
+  if (pbiMode === "demo") {
+    resetModelToDemoFixtures();
+    resetCalcsToDemoFixtures();
+    refreshCodeForConnectedFile();
+    return;
+  }
+  const api = (window as any).pywebview && (window as any).pywebview.api;
+  if (!api || typeof api.get_model_inventory !== "function") {
+    setStatus("Model inventory unavailable — shell bridge missing");
+    return;
+  }
+  try {
+    const inv = await Promise.resolve(api.get_model_inventory());
+    if (!inv || typeof inv !== "object") return;
+    if ((inv as { demo?: boolean }).demo) {
+      resetModelToDemoFixtures();
+      resetCalcsToDemoFixtures();
+      refreshCodeForConnectedFile();
+      return;
+    }
+    if ((inv as { ok?: boolean }).ok === false) {
+      const err = String((inv as { error?: string }).error || "Could not read the live model");
+      setStatus(err);
+      applyLiveModelInventory({ tables: [], edges: [], calcs: [] });
+      applyLiveCalcs([]);
+      refreshCodeForConnectedFile();
+      return;
+    }
+    applyLiveModelInventory(inv as { tables?: unknown; edges?: unknown });
+    applyLiveCalcs((inv as { calcs?: unknown }).calcs);
+    refreshCodeForConnectedFile();
+  } catch (err) {
+    setStatus(err instanceof Error ? err.message : "Could not read the live model");
+  }
+}
+
+async function connectBridgeToProject(project: OpenProject): Promise<boolean> {
+  if (pbiMode === "demo") return true;
+  const api = (window as any).pywebview && (window as any).pywebview.api;
+  if (!api || typeof api.connect_open_project !== "function") return true;
+  try {
+    const result = await Promise.resolve(api.connect_open_project(project));
+    if (result && typeof result === "object" && (result as { ok?: boolean }).ok === false) {
+      setStatus(String((result as { error?: string }).error || "Connect failed"));
+      return false;
+    }
+    return true;
+  } catch (err) {
+    setStatus(err instanceof Error ? err.message : "Connect failed");
+    return false;
+  }
+}
+
+function syncDemoChrome() {
+  const badge = $("launch-demo-badge");
+  const chrome = $("workbench-chrome");
+  const isDemo = pbiMode === "demo";
+  if (badge) badge.hidden = !isDemo;
+  if (chrome) chrome.classList.toggle("is-demo-mode", isDemo);
+  document.body.classList.toggle("is-demo-mode", isDemo);
+  document.body.classList.toggle("is-live-mode", pbiMode === "live");
+  document.body.classList.toggle("is-fake-mode", pbiMode === "fake");
 }
 
 function showSplash() {
@@ -265,24 +397,42 @@ function armSplashTimer() {
 function renderProjectList(projects: OpenProject[]) {
   const list = $("launch-project-list");
   const empty = $("launch-projects-empty");
+  const errorEl = $("launch-projects-error");
   const hint = $("launch-projects-hint");
   const launch = $("launch-session") as HTMLButtonElement | null;
   if (!list) return;
 
   list.replaceChildren();
+  const hasError = discoverySource === "error" || !!discoveryError;
+  if (errorEl) {
+    errorEl.hidden = !hasError;
+    errorEl.textContent = hasError ? discoveryError || "Discovery failed" : "";
+  }
+  if (hint) {
+    if (hasError) {
+      hint.textContent = "Could not list open Desktop models.";
+    } else if (pbiMode === "demo" || discoverySource === "demo") {
+      hint.textContent = discoveryMessage || "Demo list — Contoso stand-ins (not live Desktop).";
+    } else if (pbiMode === "fake" || discoverySource === "fake") {
+      hint.textContent = discoveryMessage || "Fake Desktop list (Contoso offline).";
+    } else if (!projects.length) {
+      hint.textContent = "No model found in Power BI Desktop.";
+    } else {
+      hint.textContent = discoveryMessage || "Projects open in Power BI Desktop.";
+    }
+  }
+
   if (!projects.length) {
-    if (empty) empty.hidden = false;
+    if (empty) {
+      empty.hidden = hasError;
+      empty.textContent = discoveryMessage || "Open a model in Power BI Desktop";
+    }
     setSelectedProjectId(null);
     if (launch) launch.disabled = true;
+    syncDemoChrome();
     return;
   }
   if (empty) empty.hidden = true;
-  if (hint) {
-    hint.textContent =
-      discoverySource === "bridge"
-        ? "Projects open in Power BI Desktop."
-        : "Demo list — real Desktop discovery hooks in later.";
-  }
 
   if (!selectedProjectId || !projects.some((p) => p.id === selectedProjectId)) {
     setSelectedProjectId(projects[0].id);
@@ -325,6 +475,7 @@ function renderProjectList(projects: OpenProject[]) {
   });
 
   if (launch) launch.disabled = !selectedProjectId;
+  syncDemoChrome();
 }
 
 function showWelcome() {
@@ -357,11 +508,18 @@ function launchSession(projectId?: string): boolean {
   document.body.classList.remove("launch-boot");
   document.body.classList.add("session-active");
   setSessionActive(true);
+  syncDemoChrome();
 
   const log = $("log");
   if (log) log.replaceChildren();
   // One session file everywhere: composer + Code dock follow the launch pick.
-  syncConnectedFile({ refreshCode: true });
+  syncConnectedFile({ refreshCode: false });
+  void (async () => {
+    const connected = await connectBridgeToProject(project);
+    if (!connected) return;
+    await loadLiveModelData();
+    refreshCodeForConnectedFile();
+  })();
   // Bind History + Canvas to the launched file — same key connectSessionFile reloads later.
   void loadHistoryForConnectedFile(project.id);
   void loadCanvasForFile(project.id);
@@ -386,11 +544,7 @@ function markLoadReady() {
   hideSplash();
   if (sessionActive) return;
   showWelcome();
-  discoverOpenProjects().then((projects) => {
-    setOpenProjects(projects);
-    renderProjectList(openProjects);
-    if (!sessionActive) syncConnectedFile({ refreshCode: false });
-  });
+  void refreshOpenProjects();
 }
 
 function wireLaunch() {
@@ -401,6 +555,10 @@ function wireLaunch() {
   $("launch-session")?.addEventListener("click", () => {
     launchSession();
   });
+  $("launch-projects-refresh")?.addEventListener("click", () => {
+    setStatus("Refreshing open models…");
+    void refreshOpenProjects().then(() => setStatus("Choose a project"));
+  });
   armSplashTimer();
 }
 
@@ -409,7 +567,11 @@ function wireLaunch() {
 function syncConnectedFile(opts?: { refreshCode?: boolean }) {
   const select = $("session-file") as HTMLSelectElement | null;
   if (select) {
-    const projects = openProjects.length ? openProjects : DEMO_OPEN_PROJECTS;
+    // Live/fake: never invent Contoso options. Demo may fall back to stand-ins.
+    const projects =
+      openProjects.length || pbiMode === "live" || pbiMode === "fake"
+        ? openProjects
+        : DEMO_OPEN_PROJECTS;
     const ids = new Set(projects.map((p) => p.id));
     if (!selectedProjectId || !ids.has(selectedProjectId)) {
       setSelectedProjectId(projects[0]?.id || null);
@@ -425,6 +587,7 @@ function syncConnectedFile(opts?: { refreshCode?: boolean }) {
   }
   syncConnectionChrome();
   syncExpandControl();
+  syncDemoChrome();
   if (opts?.refreshCode !== false) refreshCodeForConnectedFile();
 }
 
@@ -453,7 +616,13 @@ function connectSessionFile(projectId: string): boolean {
   setSelectedProjectId(project.id);
   resetCodeSessionForFileChange();
   clearModelSelectionIfPresent();
-  syncConnectedFile({ refreshCode: true });
+  syncConnectedFile({ refreshCode: false });
+  void (async () => {
+    const connected = await connectBridgeToProject(project);
+    if (!connected) return;
+    await loadLiveModelData();
+    refreshCodeForConnectedFile();
+  })();
   resetHistoryStageUi();
   void loadCanvasForFile(project.id);
   newChat();
@@ -728,6 +897,8 @@ const workbench = {
     auto?: boolean;
     page?: string;
     demo?: boolean;
+    pbiMode?: "demo" | "fake" | "live";
+    discoveryHint?: string;
     skipLaunch?: boolean;
     splashThresholdMs?: number;
     readyDelayMs?: number;
@@ -737,19 +908,32 @@ const workbench = {
       setSplashThresholdMs(settings.splashThresholdMs);
     }
 
-    if (typeof settings.demo === "boolean") {
+    if (settings.pbiMode === "demo" || settings.pbiMode === "fake" || settings.pbiMode === "live") {
+      setPbiMode(settings.pbiMode);
+      setDemoMode(settings.pbiMode === "demo");
+    } else if (typeof settings.demo === "boolean") {
       setDemoMode(settings.demo);
+      setPbiMode(settings.demo ? "demo" : "live");
     } else if (settings.demo !== false) {
       setDemoMode(true);
+      setPbiMode("demo");
+    }
+
+    if (typeof settings.discoveryHint === "string") {
+      setDiscoveryMessage(settings.discoveryHint);
     }
 
     if (Array.isArray(settings.openProjects) && settings.openProjects.length) {
       setOpenProjects(normalizeProjects(settings.openProjects));
-      setDiscoverySource("config");
-    } else if (settings.demo !== false) {
+      setDiscoverySource(pbiMode === "demo" ? "demo" : "config");
+    } else if (pbiMode === "demo") {
       setOpenProjects(DEMO_OPEN_PROJECTS.slice());
       setDiscoverySource("demo");
+    } else {
+      setOpenProjects([]);
+      setDiscoverySource(pbiMode);
     }
+    syncDemoChrome();
     syncConnectedFile({ refreshCode: false });
 
     const finishReady = () => {
@@ -758,12 +942,20 @@ const workbench = {
         clearSplashTimer();
         hideSplash();
         hideWelcome();
-        const first = openProjects[0] || DEMO_OPEN_PROJECTS[0];
-        setSelectedProjectId(first.id);
-        launchSession(first.id);
-        setStatus("Ready.");
-        setPose("idle");
-        if (settings.auto) runAutoDemo();
+        void refreshOpenProjects().then((projects) => {
+          const first = projects[0] || (pbiMode === "demo" ? DEMO_OPEN_PROJECTS[0] : null);
+          if (!first) {
+            showWelcome();
+            setStatus(pbiMode === "demo" ? "Choose a project" : "Open a model in Power BI Desktop");
+            setPose("idle");
+            return;
+          }
+          setSelectedProjectId(first.id);
+          launchSession(first.id);
+          setStatus("Ready.");
+          setPose("idle");
+          if (settings.auto) runAutoDemo();
+        });
         return;
       }
       markLoadReady();

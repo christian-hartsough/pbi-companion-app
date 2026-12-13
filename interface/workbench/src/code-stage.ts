@@ -11,6 +11,7 @@ import {
   exitTakeover,
   getRunePermissions,
   openProjects,
+  pbiMode,
   runePermissions,
   selectedProjectId,
   sendChatMessage,
@@ -236,10 +237,47 @@ export const DEMO_CALCS_BY_PROJECT: Record<string, CodeCalc[]> = {
   ],
 };
 
+/** Live Desktop calcs keyed by project id; Contoso DEMO_CALCS_BY_PROJECT stays for demo. */
+const LIVE_CALCS_BY_PROJECT: Record<string, CodeCalc[]> = {};
+
 export function activeCodeCalcs(): CodeCalc[] {
   const id = selectedProjectId || "contoso-sales";
+  if (pbiMode === "live" || pbiMode === "fake") {
+    if (!LIVE_CALCS_BY_PROJECT[id]) LIVE_CALCS_BY_PROJECT[id] = [];
+    return LIVE_CALCS_BY_PROJECT[id];
+  }
   if (!DEMO_CALCS_BY_PROJECT[id]) DEMO_CALCS_BY_PROJECT[id] = [];
   return DEMO_CALCS_BY_PROJECT[id];
+}
+
+export function applyLiveCalcs(raw: unknown) {
+  const id = selectedProjectId || "live-model";
+  const list: CodeCalc[] = [];
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (!item || typeof item !== "object") continue;
+      const row = item as Record<string, unknown>;
+      const name = String(row.name || "").trim();
+      const calcId = String(row.id || name).trim();
+      if (!calcId || !name) continue;
+      const kind = row.kind === "column" ? "column" : "measure";
+      list.push({
+        id: calcId,
+        kind,
+        name,
+        table: row.table != null ? String(row.table) : undefined,
+        formula: String(row.formula || `${name} =\n`),
+        ref: String(row.ref || `[${name}]`),
+      });
+    }
+  }
+  LIVE_CALCS_BY_PROJECT[id] = list;
+}
+
+export function resetCalcsToDemoFixtures() {
+  for (const key of Object.keys(LIVE_CALCS_BY_PROJECT)) {
+    delete LIVE_CALCS_BY_PROJECT[key];
+  }
 }
 export function refreshCodeForConnectedFile() {
   const calcs = activeCodeCalcs();
