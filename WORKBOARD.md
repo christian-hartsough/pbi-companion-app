@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 3, interface MVP (phase 2 exited; minimum Desktop product path confirmed) ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-12-13 (T-42 live-only Desktop model list)
+- **Last updated:** 2026-12-13 (B-15 mascot alpha holes; after T-42)
 
 ## How to use this board
 
@@ -60,6 +60,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 | When | What | Where |
 |---|---|---|
+| 2026-12-13 | **B-15:** Rune mascot PNGs — opaque silhouette interiors (no transparent robe holes on dark UI); dock/greet regenerated from fixed full | [Session note](docs/brainstorm/sessions/2026-12-13-b15-mascot-alpha.md), row 92 |
 | 2026-12-13 | **T-42:** live-only Desktop model list — `--profile` implies real PBI; Contoso stand-ins only for demo/fake; Model/Code from live inventory | [Session note](docs/brainstorm/sessions/2026-12-13-t42-live-only-desktop-models.md), row 91 |
 | 2026-12-06 | **B-14:** narrow workbench chrome — connected-file pill no longer overlaps stage nav; progressive label collapse | [Session note](docs/brainstorm/sessions/2026-12-06-b14-narrow-chrome.md), row 90 |
 | 2026-12-03 | **T-41:** split `workbench.ts` into stage modules (model / code / dock-chat / standards / health-efficiency) — no behavior change | [Session note](docs/brainstorm/sessions/2026-12-03-workbench-stage-modules.md), row 89 |
@@ -127,7 +128,8 @@ Every bug records its root cause, not just the fix. If it could happen again, it
 
 | ID | Found | Symptom | Root cause | Fix | Status |
 |---|---|---|---|---|---|
-| B-14 | 2026-12-06 | On a narrow vertical monitor (~900–1100px), Connected · file pill overlapped stage nav (chevron under Standards “S”) | Rune band used equal `1fr` side tracks with `overflow: visible`; wide left chrome painted over centered stage buttons; stage nav `flex-wrap` did not prevent the collision | Contain band overflow; progressive collapse (hide Connected word → icon-only stages + hide Rune identity); nowrap stage nav with thin scroll fallback; tighten model/code/health/canvas/history chrome; keep `.dock-head` overflow visible so Permissions/Skills menus are not clipped | Done (this PR) |
+| B-15 | 2026-12-13 | Chat empty-state / Expand takeover Rune (`rune-mascot-full.png`) showed dark UI through white hood/robe; dock + greet crops had the same holes | Background removal keyed light robe fills (and zeroed RGB on dock/greet hole pixels) so interior alpha was 0 while outlines stayed opaque | Flood-fill exterior from the border; keep outside transparent + AA fringe; set silhouette interiors opaque. Full kept existing white RGB. Dock/greet regenerated as head crops from the fixed full (pose-preserving inpaint was mottled). No CSS backing hack | Done (this PR) |
+| B-14 | 2026-12-06 | On a narrow vertical monitor (~900–1100px), Connected · file pill overlapped stage nav (chevron under Standards “S”) | Rune band used equal `1fr` side tracks with `overflow: visible`; wide left chrome painted over centered stage buttons; stage nav `flex-wrap` did not prevent the collision | Contain band overflow; progressive collapse (hide Connected word → icon-only stages + hide Rune identity); nowrap stage nav with thin scroll fallback; tighten model/code/health/canvas/history chrome; keep `.dock-head` overflow visible so Permissions/Skills menus are not clipped | Done |
 | B-13 | 2026-12-03 | Read only / Auto approve looked real but Apply and demo writes still ran; Code inspect History stuck on Sales Amount; Throwaway Model showed Contoso star with no label; Export PNG silently saved a wireframe | Permission toggles only updated status copy; `openCodeCalc` never set `codeHistObjectKey`; Model has one Contoso fixture; `exportMockupPng` fell back without status | Gate demo writes on Read only + mutual-exclude Auto approve; sync History key on open/New Calc; Contoso-only banner for Throwaway; status before wireframe PNG fallback | Done |
 | B-12 | 2026-12-02 | During New Calc, Improve/Explain/Optimize and dock suggestions became the calc name | `isReservedNewCalcChat` only skipped takeover starters; chip prompts matched the bare-name regex via `sendChatMessage` | Reserve suggestion + AI action prompts (constants + live chip attrs) and formula-toolbelt AI stems | Done |
 | B-08 | 2026-11-29 | Concurrent writes could capture another call's before-state | `Governance.injected_before` was a shared mutable slot set and cleared around `take_snapshot` | Per-call `before` parameter into `take_snapshot`; production `call_tool` never writes the shared field | Done (this PR) |
@@ -148,6 +150,7 @@ Things that bit us, or nearly did, and the rule each one produced.
 
 | ID | What happened | What we do now |
 |---|---|---|
+| PH-22 | Background removal on Rune mascot crops treated white robe fills as background, leaving transparent holes inside the silhouette (B-15). Dock/greet hole pixels also lost RGB (black under alpha 0), so alpha-only repair was not enough for those two. | After any mascot cutout, flood-fill from the image border and confirm deep-interior alpha is 255 on dark and light composites before shipping. Prefer regenerating small crops from a known-good full pose over inpainting black holes. Do not paper over bad alpha with a CSS backing plate ([R-18](#5-working-rules)). |
 | PH-01 | Two different things were both called "Option B": the UI choice and option B of D-01. | Name things for what they are. Letters only label options inside one question ([R-04](#5-working-rules)). |
 | PH-03 | tabulareditor.com didn't resolve from the cloud session, so vendor pages couldn't be read. | Fall back to search results and label the findings as unverified, or paste the page text into the chat. |
 | PH-04 | "Fallback" meant three different things: another endpoint, another model on refusal, and a retry. | Define terms in the ADR. A retry is never a fallback ([ADR-0001](docs/adr/0001-single-llm-endpoint-no-fallback.md)). |
@@ -200,6 +203,7 @@ Things that bit us, or nearly did, and the rule each one produced.
 - **R-11** Everything committed must be fit to publish: the repo is a public demo (decision log row 44). No secrets, real customer data or real model content, and none of an employer's internal details: internal paths, sites, systems or people. Examples use Contoso and `.example` domains.
 - **R-12** The one-endpoint rule applies to tooling too: no example, script or test configures a fallback. The ChatGPT version is an alternative endpoint, never a fallback ([ADR-0004](docs/adr/0004-claude-first-chatgpt-later.md)).
 - **R-13** DAX in the docs starts with the measure name (`Measure Name =`), so it pastes cleanly into Power BI.
+- **R-18** Mascot (and other keyed) PNGs must keep a solid silhouette: after cutout, flood-fill from the border and prove deep-interior alpha is opaque on dark and light composites. Fix the asset; do not hide holes with a CSS backing plate ([PH-22](#4-potholes)).
 
 **Checks to run before committing**
 
@@ -214,6 +218,7 @@ When `core/` changed, also `cd core && python -m pytest`.
 
 ## 6. Session notes
 
+- [2026-12-13: B-15 mascot alpha holes](docs/brainstorm/sessions/2026-12-13-b15-mascot-alpha.md)
 - [2026-12-13: T-42 live-only Desktop models](docs/brainstorm/sessions/2026-12-13-t42-live-only-desktop-models.md)
 - [2026-12-02: T-38 History live ledger](docs/brainstorm/sessions/2026-12-02-t38-history-live-ledger.md)
 - [2026-12-02: T-37 History stage](docs/brainstorm/sessions/2026-12-02-t37-history-stage.md)
