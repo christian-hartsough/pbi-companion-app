@@ -1,5 +1,5 @@
 import React from "react";
-import {AbsoluteFill, Sequence} from "remotion";
+import {AbsoluteFill, Sequence, useCurrentFrame} from "remotion";
 import {BEATS, shortBeats, SHORT_TOTAL_FRAMES, TOTAL_FRAMES, type Beat} from "../beats";
 import {CaptionBar} from "../components/CaptionBar";
 import {ConditionalAudio} from "../components/ConditionalAudio";
@@ -34,7 +34,6 @@ export type DemoProps = {
   captions?: boolean;
   audio?: boolean;
   cut?: "main" | "short";
-  square?: boolean;
 };
 
 const Timeline: React.FC<{beats: Beat[]; captions: boolean}> = ({beats, captions}) => (
@@ -50,7 +49,7 @@ const Timeline: React.FC<{beats: Beat[]; captions: boolean}> = ({beats, captions
         >
           <AbsoluteFill>
             <Comp />
-            {captions && <CaptionBar text={beat.caption} compact={false} />}
+            {captions && <CaptionBar text={beat.caption} />}
           </AbsoluteFill>
         </Sequence>
       );
@@ -62,7 +61,6 @@ export const ProductDemo: React.FC<DemoProps> = ({
   captions = true,
   audio = true,
   cut = "main",
-  square = false,
 }) => {
   const beats = cut === "short" ? shortBeats() : BEATS;
   const audioFile = cut === "short" ? "audio/soundtrack-short.wav" : "audio/soundtrack.wav";
@@ -70,12 +68,27 @@ export const ProductDemo: React.FC<DemoProps> = ({
     <AbsoluteFill style={{background: colors.obsidian, overflow: "hidden"}}>
       {audio && <ConditionalAudio enabled file={audioFile} />}
       <Timeline beats={beats} captions={captions} />
-      {square ? null : null}
     </AbsoluteFill>
   );
 };
 
-export const ProductSquare: React.FC<DemoProps> = (props) => {
+const captionForFrame = (beats: Beat[], frame: number): string => {
+  const beat = beats.find((b) => {
+    const start = sec(b.startSec);
+    const end = start + Math.max(1, sec(b.durationSec));
+    return frame >= start && frame < end;
+  });
+  return (beat ?? beats[beats.length - 1]).caption;
+};
+
+/** 1080×1080: scale the 16:9 picture, then draw captions on the square so they are not cropped. */
+export const ProductSquare: React.FC<DemoProps> = ({
+  captions = true,
+  audio = true,
+  cut = "main",
+}) => {
+  const frame = useCurrentFrame();
+  const beats = cut === "short" ? shortBeats() : BEATS;
   return (
     <AbsoluteFill style={{background: colors.obsidian, overflow: "hidden"}}>
       <div
@@ -89,8 +102,9 @@ export const ProductSquare: React.FC<DemoProps> = (props) => {
           transformOrigin: "center center",
         }}
       >
-        <ProductDemo {...props} />
+        <ProductDemo captions={false} audio={audio} cut={cut} />
       </div>
+      {captions ? <CaptionBar text={captionForFrame(beats, frame)} compact /> : null}
     </AbsoluteFill>
   );
 };

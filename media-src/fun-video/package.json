@@ -11,7 +11,7 @@
     "render:v2": "npm run copy-assets && remotion render remotion/index.tsx ProductDemoCaptions out/product-demo-v2.mp4 --public-dir=remotion/public --concurrency=1",
     "render:v3": "npm run copy-assets && remotion render remotion/index.tsx ProductDemo out/product-demo-v3.mp4 --public-dir=remotion/public --concurrency=1",
     "render:short": "npm run copy-assets && remotion render remotion/index.tsx ProductDemoShort out/product-demo-short-v3.mp4 --public-dir=remotion/public --concurrency=1",
-    "render:square": "npm run copy-assets && remotion render remotion/index.tsx ProductDemoSquare out/product-demo-square-v3.mp4 --public-dir=remotion/public --concurrency=1"
+    "render:square": "npm run copy-assets && remotion render remotion/index.tsx ProductDemoSquare out/product-demo-square-v4.mp4 --public-dir=remotion/public --concurrency=1"
   },
   "dependencies": {
     "@remotion/cli": "4.0.286",

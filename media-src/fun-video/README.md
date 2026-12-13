@@ -21,7 +21,8 @@ media-src/fun-video/
 | `out/product-demo-v2.mp4` | Picture + caption bar |
 | `out/product-demo-v3.mp4` | Picture + captions + VO + music (shipped) |
 | `out/product-demo-short-v3.mp4` | ~31.5 s cut from the same beats |
-| `out/product-demo-square-v3.mp4` | 1080×1080 crop of the main v3 picture |
+| `out/product-demo-square-v3.mp4` | 1080×1080 crop of the main v3 picture (captions clipped; kept) |
+| `out/product-demo-square-v4.mp4` | Same crop with captions drawn on the square frame |
 
 Shipped mp4s are copied to the Project store `media/` folder. They are not committed.
 
