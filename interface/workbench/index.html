@@ -68,8 +68,13 @@
         <span class="session-connection-light" id="session-connection-light" title="Connected" aria-hidden="true"></span>
         <span class="session-connection-word" id="session-connection-word">Connected</span>
         <label class="visually-hidden" for="session-file">Connected Power BI file</label>
-        <select id="session-file" class="session-file-select" title="Connect another file" aria-label="Connected Power BI file">
-        </select>
+        <span class="session-file-shell">
+          <select id="session-file" class="session-file-select" title="Connect another file" aria-label="Connected Power BI file">
+          </select>
+          <svg class="session-file-caret" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
+            <path d="M2.2 3.6 5 6.4 7.8 3.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
       </div>
     </div>
     <nav class="stage-nav" aria-label="Stages">
