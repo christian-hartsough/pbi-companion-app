@@ -51,8 +51,10 @@ export type BandFitMetrics = {
 export function densityFits(metrics: BandFitMetrics, density: BandDensity): boolean {
   if (metrics.overlap > 0) return false;
   if (metrics.gap < metrics.minGap) return false;
-  // Prefer freeing space for the file name before living with a truncated select.
-  if (metrics.selectTruncated && (density === "full" || density === "hide-word")) {
+  // Hide "Connected" so the pill can show more of a long file name. Further
+  // density steps do not grow the pill (max-width cap), so truncation alone
+  // must not force icon-only stages when the pill↔nav gap is already fine.
+  if (metrics.selectTruncated && density === "full") {
     return false;
   }
   return true;

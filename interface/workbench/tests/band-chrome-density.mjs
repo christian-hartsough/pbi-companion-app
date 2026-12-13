@@ -48,14 +48,16 @@ const mod = await loadBandChrome();
     mod.densityFits({ gap: 10, overlap: 0, selectTruncated: false, minGap: 16 }, "full"),
     false,
   );
-  // Truncated file name while Connected word still shown → not a fit.
+  // Truncated file name while Connected word still shown → hide the word.
   assert.equal(
     mod.densityFits({ gap: 20, overlap: 0, selectTruncated: true, minGap: 16 }, "full"),
     false,
   );
+  // After Connected is hidden, truncation alone must not force icon-only stages
+  // on a wide band (pill max-width caps the select either way).
   assert.equal(
     mod.densityFits({ gap: 20, overlap: 0, selectTruncated: true, minGap: 16 }, "hide-word"),
-    false,
+    true,
   );
   assert.equal(
     mod.densityFits({ gap: 20, overlap: 0, selectTruncated: true, minGap: 16 }, "compact"),

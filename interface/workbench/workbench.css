@@ -3246,6 +3246,7 @@ button.linkish {
 .session-file-select {
   -webkit-appearance: none;
   appearance: none;
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -3254,6 +3255,7 @@ button.linkish {
   color: var(--rune-ink);
   font: 500 12px/1.2 var(--rune-font);
   margin: 0;
+  /* Right pad reserves room for .session-file-caret inside the shell (border-box). */
   padding: 0 14px 0 0;
   overflow: hidden;
   text-overflow: ellipsis;
