@@ -1,0 +1,22 @@
+{
+  "voice": "af_heart",
+  "speed": 0.94,
+  "lang": "en-us",
+  "main": [
+    {"id": "hook", "scene": "hook", "text": "Okay, this is Rune. It's the AI that sits next to Power BI Desktop, and you stay in charge.", "startSec": 0.32, "sceneEndSec": 7.6},
+    {"id": "greet", "scene": "greet", "text": "Open the file in Desktop, pick it here, and hit Launch. That's the whole front door.", "startSec": 7.82, "sceneEndSec": 13.366667},
+    {"id": "chat", "scene": "chat", "text": "Then you just talk to it. Normal words. It'll show the change and wait before anything gets written.", "startSec": 13.62, "sceneEndSec": 21.466667},
+    {"id": "standards", "scene": "standards", "text": "Standards is where your rules live, so the drafts already sound like your team.", "startSec": 21.72, "sceneEndSec": 30.766667},
+    {"id": "model", "scene": "model", "text": "This is the part I love. Model is the map. Tables, the fields inside them, and the lines that tie them together.", "startSec": 31.05, "sceneEndSec": 41.833333},
+    {"id": "code", "scene": "code", "text": "Code's a real formula box. Rune drafts it, and undo's right there if you don't like it.", "startSec": 42.12, "sceneEndSec": 49.8},
+    {"id": "history", "scene": "history", "text": "History keeps a log you can actually read. Who changed what, and what else it touches.", "startSec": 50.08, "sceneEndSec": 58.366667},
+    {"id": "health", "scene": "health", "text": "And Health is the checkup. You can see what's in good shape, and what wants a look.", "startSec": 58.64, "sceneEndSec": 67.0},
+    {"id": "outro", "scene": "outro", "text": "The code lives on GitHub. Link's on the card.", "startSec": 67.35, "sceneEndSec": 75.0}
+  ],
+  "short": [
+    {"id": "hook", "scene": "hook", "text": "Okay, this is Rune. It's the AI that sits next to Power BI Desktop, and you stay in charge.", "startSec": 0.32, "sceneEndSec": 7.6},
+    {"id": "model", "scene": "model", "text": "This is the part I love. Model is the map. Tables, the fields inside them, and the lines that tie them together.", "startSec": 7.95, "sceneEndSec": 16.6},
+    {"id": "code", "scene": "code", "text": "Code's a real formula box. Rune drafts it, and undo's right there if you don't like it.", "startSec": 16.95, "sceneEndSec": 23.6},
+    {"id": "outro", "scene": "outro", "text": "The code lives on GitHub. Link's on the card.", "startSec": 24.0, "sceneEndSec": 30.1}
+  ]
+}

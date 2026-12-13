@@ -1,0 +1,51 @@
+{
+  "cut": "v5-short",
+  "voice": "af_heart@0.94",
+  "totalSec": 30.1,
+  "segments": [
+    {
+      "id": "hook",
+      "scene": "hook",
+      "text": "Okay, this is Rune. It's the AI that sits next to Power BI Desktop, and you stay in charge.",
+      "startSec": 0.32,
+      "sceneEndSec": 7.6,
+      "durationSec": 6.421,
+      "endSec": 6.741,
+      "limitSec": 7.3,
+      "wav": "audio/vo/v5-short/hook.wav"
+    },
+    {
+      "id": "model",
+      "scene": "model",
+      "text": "This is the part I love. Model is the map. Tables, the fields inside them, and the lines that tie them together.",
+      "startSec": 7.95,
+      "sceneEndSec": 16.6,
+      "durationSec": 7.235,
+      "endSec": 15.185,
+      "limitSec": 16.3,
+      "wav": "audio/vo/v5-short/model.wav"
+    },
+    {
+      "id": "code",
+      "scene": "code",
+      "text": "Code's a real formula box. Rune drafts it, and undo's right there if you don't like it.",
+      "startSec": 16.95,
+      "sceneEndSec": 23.6,
+      "durationSec": 5.543,
+      "endSec": 22.493,
+      "limitSec": 23.3,
+      "wav": "audio/vo/v5-short/code.wav"
+    },
+    {
+      "id": "outro",
+      "scene": "outro",
+      "text": "The code lives on GitHub. Link's on the card.",
+      "startSec": 24.0,
+      "sceneEndSec": 30.1,
+      "durationSec": 2.843,
+      "endSec": 26.843,
+      "limitSec": 29.8,
+      "wav": "audio/vo/v5-short/outro.wav"
+    }
+  ]
+}

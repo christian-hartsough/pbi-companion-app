@@ -102,6 +102,7 @@ Tracked files stand alone ([decision log row 45](docs/decisions.md)). Git histor
 | [`docs/brainstorm/open-questions.md`](docs/brainstorm/open-questions.md) | Decision backlog with options, recommendations and status. |
 | [`docs/brainstorm/sessions/`](docs/brainstorm/sessions/) | Dated notes from each working session. |
 | [`docs/media/screenshots/`](docs/media/screenshots/) | Screenshot placeholders for the public landing (files land after UI polish). |
+| [`media-src/fun-video/`](media-src/fun-video/README.md) | General-audience Remotion marketing video (T-44). Source only; rendered mp4s are not in git. |
 | [`config/`](config/) | JSON Schemas and commented examples for endpoint profiles and endpoint policy. |
 | [`tools/validate_config.py`](tools/validate_config.py) | Checks the examples against the schemas and proves bad configs (including fallbacks) are rejected. |
 | [`tools/check_links.py`](tools/check_links.py) | Checks that every relative link and anchor in the docs resolves. |

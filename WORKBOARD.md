@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 3, interface MVP (phase 2 exited; minimum Desktop product path confirmed) ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-12-13 (B-14 round two: measured-fit header chrome; after B-15 / T-42)
+- **Last updated:** 2026-12-13 (T-44 fun marketing video)
 
 ## How to use this board
 
@@ -39,6 +39,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | T-40 | Model Health dashboard: Contoso audit fixture + score/coverage engine; Health → Model Health instrument panel (callouts, categories + Ask Rune, recommendations, history, Report Center); AI Efficiency stays separate | P1 | Done | | [Session](docs/brainstorm/sessions/2026-12-02-t40-model-health.md), row 83 |
 | T-41 | Split `workbench.ts` into stage modules (model / code+toolbelt / dock-chat / standards / health-efficiency) with no behavior change | P1 | Done | | [Session](docs/brainstorm/sessions/2026-12-03-workbench-stage-modules.md), row 89 |
 | T-42 | Live-only Desktop models: `--profile` ⇒ `--pbi real`; launch/header list from `ListLocalInstances`; honest empty/error + Refresh; Model/Code from live inventory; Contoso only for `--demo`/`--pbi fake` with Demo label; EULA refuse message | P1 | Done | Windows verify by owner | [Session](docs/brainstorm/sessions/2026-12-13-t42-live-only-desktop-models.md), row 91 |
+| T-44 | Fun marketing video (general audience): Remotion 4.0.286 in `media-src/fun-video/`. v5 is real workbench footage (Playwright) with callouts; Kokoro af_heart @ 0.94; original music; versioned store mp4s. Independent of the enterprise pitch | P2 | Done | | [Session](docs/brainstorm/sessions/2026-12-13-t44-fun-video.md), rows 94–95 |
 | T-03 | Tag every feature in the feature list as v1, later or cut | P1 | Todo | | [Feature list](docs/feature-list.md) |
 | T-26 | Accessibility of the interface: keyboard and screen reader use of the chat page, the approval cards and the DAX editor. First an automated scan in the headless check (axe-core 4.14.0, dev-only, MPL-2.0), then a pass with Windows Narrator. Not part of the D-22 comparison: the approval card is our own component on either page | P2 | Todo | Your go-ahead to add axe-core as a dev-only dependency | [ADR-0006](docs/adr/0006-window-shell-and-chat-page.md) |
 | T-16 | Vet keyless enterprise sign-in end to end: Entra ID through the Windows broker (MSAL) to a real Claude deployment in Microsoft Foundry, with the endpoint locked by machine policy | P2 | Later: enterprise | An Azure tenant with a Foundry Claude deployment, and admin rights for the app registration | [Brief §6.1](docs/enterprise/enterprise-readiness-brief.md#61-who-holds-the-keys) |
@@ -60,6 +61,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 | When | What | Where |
 |---|---|---|
+| 2026-12-13 | **T-44:** fun video v5 — real offline workbench footage, callouts only, no Contoso/demo language in the cut; v1–v4 kept | [Session note](docs/brainstorm/sessions/2026-12-13-t44-fun-video.md), row 95 |
 | 2026-12-13 | **B-14 (round two):** header chrome collapses from container width + ResizeObserver fit (not viewport media alone); custom in-pill caret; overlap geometry tests | [Session note](docs/brainstorm/sessions/2026-12-13-b14-header-overlap-robust.md), row 93 |
 | 2026-12-13 | **B-15:** Rune mascot PNGs — opaque silhouette interiors (no transparent robe holes on dark UI); dock/greet regenerated from fixed full | [Session note](docs/brainstorm/sessions/2026-12-13-b15-mascot-alpha.md), row 92 |
 | 2026-12-13 | **T-42:** live-only Desktop model list — `--profile` implies real PBI; Contoso stand-ins only for demo/fake; Model/Code from live inventory | [Session note](docs/brainstorm/sessions/2026-12-13-t42-live-only-desktop-models.md), row 91 |
@@ -219,6 +221,7 @@ When `core/` changed, also `cd core && python -m pytest`.
 
 ## 6. Session notes
 
+- [2026-12-13: T-44 fun marketing video](docs/brainstorm/sessions/2026-12-13-t44-fun-video.md)
 - [2026-12-13: B-15 mascot alpha holes](docs/brainstorm/sessions/2026-12-13-b15-mascot-alpha.md)
 - [2026-12-13: T-42 live-only Desktop models](docs/brainstorm/sessions/2026-12-13-t42-live-only-desktop-models.md)
 - [2026-12-02: T-38 History live ledger](docs/brainstorm/sessions/2026-12-02-t38-history-live-ledger.md)
