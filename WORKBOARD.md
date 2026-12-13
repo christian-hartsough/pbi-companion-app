@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 3, interface MVP (phase 2 exited; minimum Desktop product path confirmed) ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-12-13 (T-43 pitch v2 narration)
+- **Last updated:** 2026-12-13 (T-43 pitch v3 Kokoro VO)
 
 ## How to use this board
 
@@ -38,7 +38,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 | T-39 | Canvas Phase 1: center workspace (Blockout/Mockup/Blueprint) + design dock; validated design spec + `{data_root}/canvas/` persistence; manual blockout; deterministic prompt/blueprint; image-gen capability gate; approve/lock; no PBIP writes (workflow steps 1–5) | P1 | Done | | [Session](docs/brainstorm/sessions/2026-12-02-t39-canvas-phase1.md), row 82 |
 | T-40 | Model Health dashboard: Contoso audit fixture + score/coverage engine; Health → Model Health instrument panel (callouts, categories + Ask Rune, recommendations, history, Report Center); AI Efficiency stays separate | P1 | Done | | [Session](docs/brainstorm/sessions/2026-12-02-t40-model-health.md), row 83 |
 | T-41 | Split `workbench.ts` into stage modules (model / code+toolbelt / dock-chat / standards / health-efficiency) with no behavior change | P1 | Done | | [Session](docs/brainstorm/sessions/2026-12-03-workbench-stage-modules.md), row 89 |
-| T-43 | First-draft pitch picture lock: silent Arcane motion graphic, no invented customers, logos, metrics, or certifications. Founder voice and talking-head plates are recorded later | P2 | Done | Real address, real stories, and attestations before anyone treats it as a finished pitch | [Session](docs/brainstorm/sessions/2026-12-13-t43-pitch-picture-lock.md), row 96 |
+| T-43 | First-draft pitch picture lock: silent Arcane motion graphic, no invented customers, logos, metrics, or certifications. Founder voice and talking-head plates are recorded later; v3 is Kokoro `af_heart` @ 0.94 | P2 | Done | Real address, real stories, and attestations before anyone treats it as a finished pitch | [Session](docs/brainstorm/sessions/2026-12-13-t43-pitch-v3-kokoro.md), rows 96–98 |
 | T-42 | Live-only Desktop models: `--profile` ⇒ `--pbi real`; launch/header list from `ListLocalInstances`; honest empty/error + Refresh; Model/Code from live inventory; Contoso only for `--demo`/`--pbi fake` with Demo label; EULA refuse message | P1 | Done | Windows verify by owner | [Session](docs/brainstorm/sessions/2026-12-13-t42-live-only-desktop-models.md), row 91 |
 | T-44 | Fun marketing video (general audience): Remotion 4.0.286 in `media-src/fun-video/`. v5 is real workbench footage (Playwright) with callouts; Kokoro af_heart @ 0.94; original music; versioned store mp4s. Independent of the enterprise pitch | P2 | Done | | [Session](docs/brainstorm/sessions/2026-12-13-t44-fun-video.md), rows 94–95 |
 | T-03 | Tag every feature in the feature list as v1, later or cut | P1 | Todo | | [Feature list](docs/feature-list.md) |
@@ -62,6 +62,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 | When | What | Where |
 |---|---|---|
+| 2026-12-13 | **T-43:** pitch v3 Kokoro `af_heart` @ 0.94, value-led VO, no stretch; v1/v2 files kept | [Session note](docs/brainstorm/sessions/2026-12-13-t43-pitch-v3-kokoro.md), row 98 |
 | 2026-12-13 | **T-43:** pitch v2 narrated cut (Piper VO, 64 s / 32 s / square; GitHub CTA). v1 silent mp4s kept | [Session note](docs/brainstorm/sessions/2026-12-13-t43-pitch-v2-narration.md), rows 96–97 |
 | 2026-12-13 | **T-43:** silent pitch picture lock (Arcane motion graphics, lab story, no music bed). Rendered files stay out of git | [Session note](docs/brainstorm/sessions/2026-12-13-t43-pitch-picture-lock.md), row 96 |
 | 2026-12-13 | **T-44:** fun video v5 — real offline workbench footage, callouts only, no Contoso/demo language in the cut; v1–v4 kept | [Session note](docs/brainstorm/sessions/2026-12-13-t44-fun-video.md), row 95 |
@@ -224,6 +225,7 @@ When `core/` changed, also `cd core && python -m pytest`.
 
 ## 6. Session notes
 
+- [2026-12-13: T-43 pitch v3 Kokoro](docs/brainstorm/sessions/2026-12-13-t43-pitch-v3-kokoro.md)
 - [2026-12-13: T-43 pitch v2 narration](docs/brainstorm/sessions/2026-12-13-t43-pitch-v2-narration.md)
 - [2026-12-13: T-43 pitch picture lock](docs/brainstorm/sessions/2026-12-13-t43-pitch-picture-lock.md)
 - [2026-12-13: T-44 fun marketing video](docs/brainstorm/sessions/2026-12-13-t44-fun-video.md)

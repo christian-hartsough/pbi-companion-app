@@ -1,0 +1,110 @@
+{
+  "voice": {
+    "id": "af_heart",
+    "engine": "kokoro-onnx (Kokoro-82M)",
+    "source": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/",
+    "model": "kokoro-v1.0.onnx",
+    "voices_bin": "voices-v1.0.bin",
+    "license": "Kokoro-82M Apache-2.0 (hexgrad/Kokoro-82M). ONNX export thewh1teagle/kokoro-onnx (MIT).",
+    "speed": 0.94,
+    "lang": "en-us",
+    "why": "Playbook 5.5–5.9: af_heart @ 0.94, lang en-us. Trialed af_heart 0.94, af_bella 0.96, am_adam 0.98 on the same line; kept af_heart. Piper skipped (sounds amateur). No time-stretch; adelay + amix normalize=0."
+  },
+  "lead_in_sec": 0.2,
+  "line_gap_sec": 0.12,
+  "end_guard_sec": 0.3,
+  "tail_sec": 0.8,
+  "cuts": {
+    "main": {
+      "scenes": [
+        {
+          "id": "hook",
+          "min_sec": 5.5,
+          "lines": [
+            "Let your team use AI on a real Power BI model.",
+            "And still stay in charge."
+          ]
+        },
+        {
+          "id": "arch",
+          "min_sec": 13.0,
+          "lines": [
+            "Rune sits on the same PC as Desktop.",
+            "You see what the assistant wants to change.",
+            "You approve it.",
+            "You can look back. You can undo it.",
+            "One model you already trust. No surprises."
+          ]
+        },
+        {
+          "id": "wall",
+          "min_sec": 9.0,
+          "lines": [
+            "That's the point.",
+            "Trust AI near live work.",
+            "See exactly what changed, and reverse it.",
+            "Keep data and keys where they belong."
+          ]
+        },
+        {
+          "id": "story",
+          "min_sec": 8.5,
+          "lines": [
+            "This is a lab walk-through, not a customer story.",
+            "We approved a small change on a throwaway file.",
+            "We undid it, and we stopped when Desktop had already moved on."
+          ]
+        },
+        {
+          "id": "security",
+          "min_sec": 10.0,
+          "lines": [
+            "Keys stay on the machine, not in a config file.",
+            "Numbers stay on the machine.",
+            "One approved model.",
+            "There's no SOC 2 report, and no installer yet.",
+            "We say that up front."
+          ]
+        },
+        {
+          "id": "close",
+          "min_sec": 10.0,
+          "lines": [
+            "The project's open.",
+            "Read the decisions.",
+            "github.com slash christian-hartsough slash pbi-companion-app."
+          ]
+        }
+      ]
+    },
+    "short": {
+      "scenes": [
+        {
+          "id": "hook",
+          "min_sec": 5.5,
+          "lines": [
+            "Let your team use AI on a real Power BI model.",
+            "And still stay in charge."
+          ]
+        },
+        {
+          "id": "wall",
+          "min_sec": 14.0,
+          "lines": [
+            "Approve the change. See it. Undo it.",
+            "Keep data and keys where they belong.",
+            "One approved model. No surprises."
+          ]
+        },
+        {
+          "id": "close",
+          "min_sec": 12.0,
+          "lines": [
+            "Open the repo.",
+            "github.com slash christian-hartsough slash pbi-companion-app."
+          ]
+        }
+      ]
+    }
+  }
+}
