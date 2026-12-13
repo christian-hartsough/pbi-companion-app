@@ -1,0 +1,106 @@
+{
+  "cut": "v5",
+  "voice": "af_heart@0.94",
+  "totalSec": 75.0,
+  "segments": [
+    {
+      "id": "hook",
+      "scene": "hook",
+      "text": "Okay, this is Rune. It's the AI that sits next to Power BI Desktop, and you stay in charge.",
+      "startSec": 0.32,
+      "sceneEndSec": 7.6,
+      "durationSec": 6.421,
+      "endSec": 6.741,
+      "limitSec": 7.3,
+      "wav": "audio/vo/v5/hook.wav"
+    },
+    {
+      "id": "greet",
+      "scene": "greet",
+      "text": "Open the file in Desktop, pick it here, and hit Launch. That's the whole front door.",
+      "startSec": 7.82,
+      "sceneEndSec": 13.366667,
+      "durationSec": 4.795,
+      "endSec": 12.615,
+      "limitSec": 13.067,
+      "wav": "audio/vo/v5/greet.wav"
+    },
+    {
+      "id": "chat",
+      "scene": "chat",
+      "text": "Then you just talk to it. Normal words. It'll show the change and wait before anything gets written.",
+      "startSec": 13.62,
+      "sceneEndSec": 21.466667,
+      "durationSec": 5.807,
+      "endSec": 19.427,
+      "limitSec": 21.167,
+      "wav": "audio/vo/v5/chat.wav"
+    },
+    {
+      "id": "standards",
+      "scene": "standards",
+      "text": "Standards is where your rules live, so the drafts already sound like your team.",
+      "startSec": 21.72,
+      "sceneEndSec": 30.766667,
+      "durationSec": 4.29,
+      "endSec": 26.01,
+      "limitSec": 30.467,
+      "wav": "audio/vo/v5/standards.wav"
+    },
+    {
+      "id": "model",
+      "scene": "model",
+      "text": "This is the part I love. Model is the map. Tables, the fields inside them, and the lines that tie them together.",
+      "startSec": 31.05,
+      "sceneEndSec": 41.833333,
+      "durationSec": 7.235,
+      "endSec": 38.285,
+      "limitSec": 41.533,
+      "wav": "audio/vo/v5/model.wav"
+    },
+    {
+      "id": "code",
+      "scene": "code",
+      "text": "Code's a real formula box. Rune drafts it, and undo's right there if you don't like it.",
+      "startSec": 42.12,
+      "sceneEndSec": 49.8,
+      "durationSec": 5.543,
+      "endSec": 47.663,
+      "limitSec": 49.5,
+      "wav": "audio/vo/v5/code.wav"
+    },
+    {
+      "id": "history",
+      "scene": "history",
+      "text": "History keeps a log you can actually read. Who changed what, and what else it touches.",
+      "startSec": 50.08,
+      "sceneEndSec": 58.366667,
+      "durationSec": 5.269,
+      "endSec": 55.349,
+      "limitSec": 58.067,
+      "wav": "audio/vo/v5/history.wav"
+    },
+    {
+      "id": "health",
+      "scene": "health",
+      "text": "And Health is the checkup. You can see what's in good shape, and what wants a look.",
+      "startSec": 58.64,
+      "sceneEndSec": 67.0,
+      "durationSec": 4.39,
+      "endSec": 63.03,
+      "limitSec": 66.7,
+      "wav": "audio/vo/v5/health.wav"
+    },
+    {
+      "id": "outro",
+      "scene": "outro",
+      "text": "The code lives on GitHub. Link's on the card.",
+      "startSec": 67.35,
+      "sceneEndSec": 75.0,
+      "durationSec": 2.843,
+      "endSec": 70.193,
+      "limitSec": 74.7,
+      "wav": "audio/vo/v5/outro.wav"
+    }
+  ]
+}

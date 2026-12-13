@@ -14,7 +14,8 @@ import soundfile as sf
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 MODELS = ROOT / "models"
-SCRIPT = json.loads((HERE / "vo_script.json").read_text(encoding="utf-8"))
+SCRIPT_NAME = "vo_script_v5.json" if "--v5" in sys.argv else "vo_script.json"
+SCRIPT = json.loads((HERE / SCRIPT_NAME).read_text(encoding="utf-8"))
 ONNX = MODELS / "kokoro-v1.0.onnx"
 VOICES = MODELS / "voices-v1.0.bin"
 PAD = 0.3
@@ -134,6 +135,10 @@ def main() -> int:
         trial()
         if "--trial-only" in sys.argv:
             return 0
+    if "--v5" in sys.argv:
+        mix_cut("v5", SCRIPT["main"], "vo-v5.wav")
+        mix_cut("v5-short", SCRIPT["short"], "vo-v5-short.wav")
+        return 0
     mix_cut("main", SCRIPT["main"], "vo.wav")
     mix_cut("short", SCRIPT["short"], "vo-short.wav")
     return 0

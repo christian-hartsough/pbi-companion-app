@@ -84,8 +84,11 @@ def write(path: Path, seconds: float) -> None:
 
 
 def main() -> int:
-    main_s, short_s = beats_total()
     audio = ROOT / "remotion" / "public" / "audio"
+    if len(sys.argv) >= 4 and sys.argv[1] == "--write":
+        write(Path(sys.argv[2]), float(sys.argv[3]))
+        return 0
+    main_s, short_s = beats_total()
     write(audio / "music.wav", main_s)
     write(audio / "music-short.wav", short_s)
     return 0

@@ -3,6 +3,7 @@ import {Composition, Folder} from "remotion";
 import {TOTAL_FRAMES} from "./beats";
 import {SkeletonDemo} from "./compositions/SkeletonDemo";
 import {demoFrames, ProductDemo, ProductSquare} from "./compositions/ProductDemo";
+import {ProductV5, ProductV5Square, V5_MAIN_FRAMES, V5_SHORT_FRAMES} from "./compositions/ProductV5";
 import {FPS, HEIGHT, WIDTH} from "./theme";
 
 export const RemotionRoot: React.FC = () => {
@@ -51,6 +52,33 @@ export const RemotionRoot: React.FC = () => {
         width={WIDTH}
         height={HEIGHT}
         defaultProps={{captions: true, audio: true, cut: "short"}}
+      />
+      <Composition
+        id="ProductV5"
+        component={ProductV5}
+        durationInFrames={V5_MAIN_FRAMES}
+        fps={FPS}
+        width={WIDTH}
+        height={HEIGHT}
+        defaultProps={{audio: true, callouts: true, cut: "main"}}
+      />
+      <Composition
+        id="ProductV5Short"
+        component={ProductV5}
+        durationInFrames={V5_SHORT_FRAMES}
+        fps={FPS}
+        width={WIDTH}
+        height={HEIGHT}
+        defaultProps={{audio: true, callouts: true, cut: "short"}}
+      />
+      <Composition
+        id="ProductV5Square"
+        component={ProductV5Square}
+        durationInFrames={V5_MAIN_FRAMES}
+        fps={FPS}
+        width={HEIGHT}
+        height={HEIGHT}
+        defaultProps={{audio: true, callouts: true}}
       />
       <Composition
         id="ProductDemoSquare"
