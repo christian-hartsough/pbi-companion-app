@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 3, interface MVP (phase 2 exited; minimum Desktop product path confirmed) ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-12-13 (B-15 mascot alpha holes; after T-42)
+- **Last updated:** 2026-12-13 (B-14 round two: measured-fit header chrome; after B-15 / T-42)
 
 ## How to use this board
 
@@ -60,6 +60,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 | When | What | Where |
 |---|---|---|
+| 2026-12-13 | **B-14 (round two):** header chrome collapses from container width + ResizeObserver fit (not viewport media alone); custom in-pill caret; overlap geometry tests | [Session note](docs/brainstorm/sessions/2026-12-13-b14-header-overlap-robust.md), row 93 |
 | 2026-12-13 | **B-15:** Rune mascot PNGs — opaque silhouette interiors (no transparent robe holes on dark UI); dock/greet regenerated from fixed full | [Session note](docs/brainstorm/sessions/2026-12-13-b15-mascot-alpha.md), row 92 |
 | 2026-12-13 | **T-42:** live-only Desktop model list — `--profile` implies real PBI; Contoso stand-ins only for demo/fake; Model/Code from live inventory | [Session note](docs/brainstorm/sessions/2026-12-13-t42-live-only-desktop-models.md), row 91 |
 | 2026-12-06 | **B-14:** narrow workbench chrome — connected-file pill no longer overlaps stage nav; progressive label collapse | [Session note](docs/brainstorm/sessions/2026-12-06-b14-narrow-chrome.md), row 90 |
@@ -128,8 +129,8 @@ Every bug records its root cause, not just the fix. If it could happen again, it
 
 | ID | Found | Symptom | Root cause | Fix | Status |
 |---|---|---|---|---|---|
-| B-15 | 2026-12-13 | Chat empty-state / Expand takeover Rune (`rune-mascot-full.png`) showed dark UI through white hood/robe; dock + greet crops had the same holes | Background removal keyed light robe fills (and zeroed RGB on dock/greet hole pixels) so interior alpha was 0 while outlines stayed opaque | Flood-fill exterior from the border; keep outside transparent + AA fringe; set silhouette interiors opaque. Full kept existing white RGB. Dock/greet regenerated as head crops from the fixed full (pose-preserving inpaint was mottled). No CSS backing hack | Done (this PR) |
-| B-14 | 2026-12-06 | On a narrow vertical monitor (~900–1100px), Connected · file pill overlapped stage nav (chevron under Standards “S”) | Rune band used equal `1fr` side tracks with `overflow: visible`; wide left chrome painted over centered stage buttons; stage nav `flex-wrap` did not prevent the collision | Contain band overflow; progressive collapse (hide Connected word → icon-only stages + hide Rune identity); nowrap stage nav with thin scroll fallback; tighten model/code/health/canvas/history chrome; keep `.dock-head` overflow visible so Permissions/Skills menus are not clipped | Done |
+| B-15 | 2026-12-13 | Chat empty-state / Expand takeover Rune (`rune-mascot-full.png`) showed dark UI through white hood/robe; dock + greet crops had the same holes | Background removal keyed light robe fills (and zeroed RGB on dock/greet hole pixels) so interior alpha was 0 while outlines stayed opaque | Flood-fill exterior from the border; keep outside transparent + AA fringe; set silhouette interiors opaque. Full kept existing white RGB. Dock/greet regenerated as head crops from the fixed full (pose-preserving inpaint was mottled). No CSS backing hack | Done |
+| B-14 | 2026-12-06 / 2026-12-13 | Connected · file pill (caret) still met Standards at narrow / mid widths after #33; labels could remain while the pill jammed the column-gap | #33 collapsed only on **viewport** `@media`; danger zone just above 1140/1240 left Connected + stage labels on while the left `1fr` track filled (gap ≈ column-gap). Native `<select>` caret could paint past overflow; long names / Segoe / DPI made “window ~990” disagree with media queries | Container queries on `.rune-band` + ResizeObserver density classes from measured gap/truncation; `appearance:none` select + in-pill caret; keep `.dock-head` overflow visible | Done (this PR) |
 | B-13 | 2026-12-03 | Read only / Auto approve looked real but Apply and demo writes still ran; Code inspect History stuck on Sales Amount; Throwaway Model showed Contoso star with no label; Export PNG silently saved a wireframe | Permission toggles only updated status copy; `openCodeCalc` never set `codeHistObjectKey`; Model has one Contoso fixture; `exportMockupPng` fell back without status | Gate demo writes on Read only + mutual-exclude Auto approve; sync History key on open/New Calc; Contoso-only banner for Throwaway; status before wireframe PNG fallback | Done |
 | B-12 | 2026-12-02 | During New Calc, Improve/Explain/Optimize and dock suggestions became the calc name | `isReservedNewCalcChat` only skipped takeover starters; chip prompts matched the bare-name regex via `sendChatMessage` | Reserve suggestion + AI action prompts (constants + live chip attrs) and formula-toolbelt AI stems | Done |
 | B-08 | 2026-11-29 | Concurrent writes could capture another call's before-state | `Governance.injected_before` was a shared mutable slot set and cleared around `take_snapshot` | Per-call `before` parameter into `take_snapshot`; production `call_tool` never writes the shared field | Done (this PR) |

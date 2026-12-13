@@ -6,6 +6,7 @@
 // Canvas / Model Health / history-ledger remain dedicated modules.
 
 import { SESSION_OPENER } from "./session-opener.generated";
+import { wireBandChromeDensity, syncBandChromeDensity } from "./band-chrome";
 import { $ } from "./dom";
 import {
   DEMO_OPEN_PROJECTS,
@@ -595,13 +596,20 @@ function syncConnectionChrome() {
   const word = $("session-connection-word");
   const light = $("session-connection-light");
   const wrap = $("session-connection");
+  const select = $("session-file") as HTMLSelectElement | null;
   const project = openProjects.find((p) => p.id === selectedProjectId) || null;
   if (wrap) wrap.classList.remove("is-switching");
   if (word) word.textContent = project ? "Connected" : "No file";
   if (light) {
     light.title = project ? "Connected · " + project.name : "No connected file";
   }
+  if (select) {
+    select.title = project
+      ? "Connected · " + project.name + " — choose another file"
+      : "Connect a Power BI file";
+  }
   syncModelFileBanner();
+  syncBandChromeDensity();
 }
 
 /** Full AI/session reset when the connected file changes. */
@@ -1038,6 +1046,7 @@ function installCanvasPersistBridge() {
 
 wireLaunch();
 wireChrome();
+wireBandChromeDensity();
 wireLocalChat();
 wireSessionFileSelect();
 wireModelStage();

@@ -87,9 +87,14 @@ jobs:
           cache-dependency-path: interface/package-lock.json
       - name: Install shell dependencies
         run: pip install -r shell/requirements.txt
+      - name: Install Playwright for header chrome geometry (B-14)
+        run: pip install "playwright==1.66.0" && python -m playwright install --with-deps chromium
       - name: Install interface packages (markdown safety check)
         working-directory: interface
         run: npm ci
+      - name: Build interface pages (header overlap geometry needs dist/)
+        working-directory: interface
+        run: npm run build
       - name: Run shell tests (offline)
         working-directory: shell
         run: python -m pytest -q
