@@ -8,6 +8,10 @@ export type OpenProject = {
   name: string;
   path?: string;
   source?: string;
+  /** Desktop Analysis Services port when discovered live. */
+  port?: string;
+  /** MCP connection string when ListLocalInstances provided one. */
+  connection_string?: string;
 };
 
 /** Workflow / menu order: Standards → Model → Code → History → Canvas → Health */
@@ -65,7 +69,7 @@ export const DOCK_DEFAULT_PCT = 28;
 
 export const DEFAULT_SPLASH_MS = 5000;
 
-/** Contoso demo stand-ins until Desktop open-project discovery is wired. */
+/** Contoso demo stand-ins — only for `--demo` / offline UI (T-42 live mode never uses these). */
 export const DEMO_OPEN_PROJECTS: OpenProject[] = [
   {
     id: "contoso-sales",

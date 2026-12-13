@@ -378,7 +378,8 @@ def test_workbench_launch_entry_scaffold():
     assert "System Persona: Rune" in persona
     assert (WORKBENCH_SRC / "src" / "session-opener.generated.ts").is_file()
     assert 'id="rune-expand"' in html and 'id="rune-edge"' in html
-    from shell.workbench import DEMO_OPEN_PROJECTS, workbench_functions, workbench_page_config
+    from shell.discovery import DEMO_OPEN_PROJECTS
+    from shell.workbench import workbench_functions, workbench_page_config
     from shell.chat import ChatApp, parse_args
     from shell.reporter import Reporter
 
@@ -386,9 +387,13 @@ def test_workbench_launch_entry_scaffold():
     opts.force_splash = False
     cfg = workbench_page_config(opts)
     assert cfg["demo"] is True
+    assert cfg["pbiMode"] == "demo"
     assert len(cfg["openProjects"]) >= 2
     assert cfg["openProjects"][0]["name"] == "Contoso Sales"
     assert "Contoso" in DEMO_OPEN_PROJECTS[0]["path"]
+    assert 'id="launch-projects-refresh"' in html
+    assert 'id="launch-demo-badge"' in html
+    assert "Open a model in Power BI Desktop" in html
     opts_force = parse_args(["--demo"])
     opts_force.force_splash = True
     forced = workbench_page_config(opts_force)
@@ -397,7 +402,13 @@ def test_workbench_launch_entry_scaffold():
     app = ChatApp(session=object(), reporter=Reporter(None))
     names = [fn.__name__ for fn in workbench_functions(app, opts)]
     assert "list_open_projects" in names
+    assert "connect_open_project" in names
+    assert "get_model_inventory" in names
     assert "send" in names and "undo" in names
+    # Live profile config must not seed Contoso stand-ins into the page.
+    live_opts = parse_args(["--profile", "endpoint.json"])
+    live_cfg = workbench_page_config(live_opts)
+    assert live_cfg["pbiMode"] == "live" and live_cfg["openProjects"] == []
 
 
 def test_model_health_chip_and_offline_export_align():

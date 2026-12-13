@@ -49,6 +49,14 @@ def test_shell_parse_args_defaults_to_fake_pbi():
     assert opts.mcp_node_modules is None
 
 
+def test_shell_parse_args_profile_defaults_to_real_pbi():
+    """T-42: --profile implies live Desktop (--pbi real); --pbi fake remains an explicit opt-out."""
+    opts = parse_args(["--profile", "endpoint.json"])
+    assert opts.pbi == "real"
+    opted = parse_args(["--profile", "endpoint.json", "--pbi", "fake"])
+    assert opted.pbi == "fake"
+
+
 def test_shell_parse_args_accepts_real_pbi_and_file():
     opts = parse_args(["--profile", "endpoint.json", "--pbi", "real", "--file", "Throwaway Model",
                        "--port", "54321", "--mcp-node-modules", "/tmp/nm", "--file-key", "keep-me"])
