@@ -175,13 +175,29 @@ const Film: React.FC<{clips: Clip[]; callouts: boolean; compact?: boolean}> = ({
   );
 };
 
-export const ProductV5: React.FC<{audio?: boolean; callouts?: boolean; cut?: "main" | "short"}> = ({
+export type ProductV5Props = {
+  audio?: boolean;
+  callouts?: boolean;
+  cut?: "main" | "short";
+  /** Which soundtrack to bake. Keep v5 and v6 mixes distinct for re-renders. */
+  mix?: "v5" | "v6";
+};
+
+export const ProductV5: React.FC<ProductV5Props> = ({
   audio = true,
   callouts = true,
   cut = "main",
+  mix = "v6",
 }) => {
   const clips = cut === "short" ? SHORT : MAIN;
-  const file = cut === "short" ? "audio/soundtrack-v6-short.wav" : "audio/soundtrack-v6.wav";
+  const file =
+    cut === "short"
+      ? mix === "v5"
+        ? "audio/soundtrack-v5-short.wav"
+        : "audio/soundtrack-v6-short.wav"
+      : mix === "v5"
+        ? "audio/soundtrack-v5.wav"
+        : "audio/soundtrack-v6.wav";
   return (
     <AbsoluteFill style={{background: colors.obsidian}}>
       {audio ? <ConditionalAudio enabled file={file} /> : null}
@@ -218,9 +234,10 @@ const squareView = (frame: number): {originX: number; scale: number} => {
   return {originX: (1920 - 1080) / 2, scale: 1};
 };
 
-export const ProductV5Square: React.FC<{audio?: boolean; callouts?: boolean}> = ({
+export const ProductV5Square: React.FC<Omit<ProductV5Props, "cut">> = ({
   audio = true,
   callouts = true,
+  mix = "v6",
 }) => {
   const frame = useCurrentFrame();
   const view = squareView(frame);
@@ -237,7 +254,7 @@ export const ProductV5Square: React.FC<{audio?: boolean; callouts?: boolean}> = 
           transformOrigin: "top left",
         }}
       >
-        <ProductV5 audio={audio} callouts={false} cut="main" />
+        <ProductV5 audio={audio} callouts={false} cut="main" mix={mix} />
       </div>
       {callouts ? <Callout text={calloutAt(MAIN, frame)} compact /> : null}
     </AbsoluteFill>

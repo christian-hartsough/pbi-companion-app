@@ -12,12 +12,12 @@
     "render:v3": "npm run copy-assets && remotion render remotion/index.tsx ProductDemo out/product-demo-v3.mp4 --public-dir=remotion/public --concurrency=1",
     "render:short": "npm run copy-assets && remotion render remotion/index.tsx ProductDemoShort out/product-demo-short-v3.mp4 --public-dir=remotion/public --concurrency=1",
     "render:square": "npm run copy-assets && remotion render remotion/index.tsx ProductDemoSquare out/product-demo-square-v4.mp4 --public-dir=remotion/public --concurrency=1",
-    "render:v5": "npm run copy-assets && remotion render remotion/index.tsx ProductV5 out/product-demo-v5.mp4 --public-dir=remotion/public --concurrency=1",
-    "render:short-v5": "npm run copy-assets && remotion render remotion/index.tsx ProductV5Short out/product-demo-short-v5.mp4 --public-dir=remotion/public --concurrency=1",
-    "render:square-v5": "npm run copy-assets && remotion render remotion/index.tsx ProductV5Square out/product-demo-square-v5.mp4 --public-dir=remotion/public --concurrency=1",
-    "render:v6": "npm run copy-assets && remotion render remotion/index.tsx ProductV5 out/product-demo-v6.mp4 --public-dir=remotion/public --concurrency=1",
-    "render:short-v6": "npm run copy-assets && remotion render remotion/index.tsx ProductV5Short out/product-demo-short-v6.mp4 --public-dir=remotion/public --concurrency=1",
-    "render:square-v6": "npm run copy-assets && remotion render remotion/index.tsx ProductV5Square out/product-demo-square-v6.mp4 --public-dir=remotion/public --concurrency=1"
+    "render:v5": "npm run copy-assets && remotion render remotion/index.tsx ProductV5 out/product-demo-v5.mp4 --public-dir=remotion/public --concurrency=1 --props={\\\"mix\\\":\\\"v5\\\"}",
+    "render:short-v5": "npm run copy-assets && remotion render remotion/index.tsx ProductV5Short out/product-demo-short-v5.mp4 --public-dir=remotion/public --concurrency=1 --props={\\\"mix\\\":\\\"v5\\\"}",
+    "render:square-v5": "npm run copy-assets && remotion render remotion/index.tsx ProductV5Square out/product-demo-square-v5.mp4 --public-dir=remotion/public --concurrency=1 --props={\\\"mix\\\":\\\"v5\\\"}",
+    "render:v6": "npm run copy-assets && remotion render remotion/index.tsx ProductV5 out/product-demo-v6.mp4 --public-dir=remotion/public --concurrency=1 --props={\\\"mix\\\":\\\"v6\\\"}",
+    "render:short-v6": "npm run copy-assets && remotion render remotion/index.tsx ProductV5Short out/product-demo-short-v6.mp4 --public-dir=remotion/public --concurrency=1 --props={\\\"mix\\\":\\\"v6\\\"}",
+    "render:square-v6": "npm run copy-assets && remotion render remotion/index.tsx ProductV5Square out/product-demo-square-v6.mp4 --public-dir=remotion/public --concurrency=1 --props={\\\"mix\\\":\\\"v6\\\"}"
   },
   "dependencies": {
     "@remotion/cli": "4.0.286",

@@ -60,7 +60,7 @@ export const RemotionRoot: React.FC = () => {
         fps={FPS}
         width={WIDTH}
         height={HEIGHT}
-        defaultProps={{audio: true, callouts: true, cut: "main"}}
+        defaultProps={{audio: true, callouts: true, cut: "main", mix: "v6"}}
       />
       <Composition
         id="ProductV5Short"
@@ -69,7 +69,7 @@ export const RemotionRoot: React.FC = () => {
         fps={FPS}
         width={WIDTH}
         height={HEIGHT}
-        defaultProps={{audio: true, callouts: true, cut: "short"}}
+        defaultProps={{audio: true, callouts: true, cut: "short", mix: "v6"}}
       />
       <Composition
         id="ProductV5Square"
@@ -78,7 +78,7 @@ export const RemotionRoot: React.FC = () => {
         fps={FPS}
         width={HEIGHT}
         height={HEIGHT}
-        defaultProps={{audio: true, callouts: true}}
+        defaultProps={{audio: true, callouts: true, mix: "v6"}}
       />
       <Composition
         id="ProductDemoSquare"
