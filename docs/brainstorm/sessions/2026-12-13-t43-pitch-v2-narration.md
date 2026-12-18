@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-13 (America/New_York)
 - **Workboard:** T-43 (continuation)
-- **Decisions:** rows 96 (v1, unchanged intent), 97 (v2 narrated)
+- **Decisions:** rows 97 (v1, unchanged intent), 98 (v2 narrated)
 - **Frontend-design skill:** snappier easing, punchier hook copy, GitHub-only CTA
 
 ## What landed

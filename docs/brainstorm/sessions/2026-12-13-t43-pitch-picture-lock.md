@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-13 (America/New_York)
 - **Workboard:** T-43
-- **Decision:** row 96
+- **Decision:** row 97
 - **Frontend-design skill:** applied to the motion-graphic direction (Arcane tokens, cyan only on wires and the address, left-aligned workbench layout, one centered close card)
 
 ## What this is
