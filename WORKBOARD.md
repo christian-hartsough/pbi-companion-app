@@ -3,7 +3,7 @@
 One place to see what we do next, what broke, what we learned, and how we work. Decisions live in the [decision log](docs/decisions.md); this board links to it rather than copying it.
 
 - **Current phase:** 3, interface MVP (phase 2 exited; minimum Desktop product path confirmed) ([delivery plan](docs/plan/delivery-plan.md#2-native-desktop-app-phases))
-- **Last updated:** 2026-12-13 (T-44 fun marketing video)
+- **Last updated:** 2026-12-18 (employer-domain emails rewritten off `main`)
 
 ## How to use this board
 
@@ -61,6 +61,7 @@ Status values: **Todo**, **Doing**, **Blocked**, **Done**, **Later**.
 
 | When | What | Where |
 |---|---|---|
+| 2026-12-18 | **History:** seven commits on `main` — employer-domain author/committer emails rewritten to personal gmail; force-pushed `main` (SHAs changed); open PR branches need rebase | [Session note](docs/brainstorm/sessions/2026-12-18-employer-email-history-rewrite.md), row 96 |
 | 2026-12-13 | **T-44:** fun video v5 — real offline workbench footage, callouts only, no Contoso/demo language in the cut; v1–v4 kept | [Session note](docs/brainstorm/sessions/2026-12-13-t44-fun-video.md), row 95 |
 | 2026-12-13 | **B-14 (round two):** header chrome collapses from container width + ResizeObserver fit (not viewport media alone); custom in-pill caret; overlap geometry tests | [Session note](docs/brainstorm/sessions/2026-12-13-b14-header-overlap-robust.md), row 93 |
 | 2026-12-13 | **B-15:** Rune mascot PNGs — opaque silhouette interiors (no transparent robe holes on dark UI); dock/greet regenerated from fixed full | [Session note](docs/brainstorm/sessions/2026-12-13-b15-mascot-alpha.md), row 92 |
